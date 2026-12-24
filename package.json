@@ -54,7 +54,8 @@
     "db:reset": "supabase db reset",
     "db:status": "supabase status",
     "test": "vitest run",
-    "seed:build": "node scripts/seed/index.ts"
+    "seed:build": "node scripts/seed/index.ts",
+    "db:test": "supabase test db"
   },
   "private": true
 }
