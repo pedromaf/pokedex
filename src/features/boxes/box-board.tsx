@@ -1,4 +1,4 @@
-import { type ComponentRef, useEffect, useMemo, useRef } from 'react';
+import { type ComponentRef, useEffect, useId, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -21,6 +21,7 @@ type BoxBoardProps = {
   onBoxIndexChange: (update: (index: number) => number) => void;
   slotSize: number;
   zoneId: string;
+  active: boolean;
   testPrefix: string;
   slotLabel: (pokemon: OwnedPokemon | null, slot: number) => string;
   onSlotPress: (box: Box, slot: number, pokemon: OwnedPokemon | null) => void;
@@ -35,6 +36,7 @@ export function BoxBoard({
   onBoxIndexChange,
   slotSize,
   zoneId,
+  active,
   testPrefix,
   slotLabel,
   onSlotPress,
@@ -45,6 +47,7 @@ export function BoxBoard({
   const drag = useDragApi();
   const { item, hover } = useDragState();
   const titleHover = useHover();
+  const boardId = useId();
   const gridRef = useRef<ComponentRef<typeof View>>(null);
   const previousRef = useRef<ComponentRef<typeof View>>(null);
   const nextRef = useRef<ComponentRef<typeof View>>(null);
@@ -57,22 +60,29 @@ export function BoxBoard({
   );
   const fill = useMemo(() => boxFill(pokemon), [pokemon]);
 
-  useEffect(() => drag.registerZone(zoneId, { ref: gridRef, columns: BOX_COLUMNS, rows }), [drag, rows, zoneId]);
   useEffect(
-    () =>
-      drag.registerFlipZone(`${zoneId}-previous`, {
-        ref: previousRef,
-        onFlip: () => onBoxIndexChange((index) => (index - 1 + boxCount) % boxCount),
-      }),
-    [boxCount, drag, onBoxIndexChange, zoneId],
+    () => (active ? drag.registerZone(zoneId, { ref: gridRef, columns: BOX_COLUMNS, rows }) : undefined),
+    [active, drag, rows, zoneId],
   );
   useEffect(
     () =>
-      drag.registerFlipZone(`${zoneId}-next`, {
-        ref: nextRef,
-        onFlip: () => onBoxIndexChange((index) => (index + 1) % boxCount),
-      }),
-    [boxCount, drag, onBoxIndexChange, zoneId],
+      active
+        ? drag.registerFlipZone(`${zoneId}-previous`, {
+            ref: previousRef,
+            onFlip: () => onBoxIndexChange((index) => (index - 1 + boxCount) % boxCount),
+          })
+        : undefined,
+    [active, boxCount, drag, onBoxIndexChange, zoneId],
+  );
+  useEffect(
+    () =>
+      active
+        ? drag.registerFlipZone(`${zoneId}-next`, {
+            ref: nextRef,
+            onFlip: () => onBoxIndexChange((index) => (index + 1) % boxCount),
+          })
+        : undefined,
+    [active, boxCount, drag, onBoxIndexChange, zoneId],
   );
 
   if (!box) return null;
@@ -137,6 +147,8 @@ export function BoxBoard({
             label={slotLabel(occupant, slot)}
             hovered={hover !== null && hover.zoneId === zoneId && hover.slot === slot}
             dragging={occupant !== null && item?.pokemonId === occupant.id}
+            sourceKey={`${boardId}:${slot}`}
+            dragSource={item?.sourceKey === `${boardId}:${slot}`}
             onPress={() => onSlotPress(box, slot, occupant)}
             testID={`${testPrefix}-slot-${slot}`}
           />

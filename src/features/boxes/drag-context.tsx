@@ -19,6 +19,7 @@ import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { type Measurable, measure } from './measure';
 
 export type DragItem = {
+  sourceKey: string;
   pokemonId: string;
   formId: number;
   shiny: boolean;
@@ -51,7 +52,7 @@ type DragApi = {
   begin: (item: DragItem, x: number, y: number) => void;
   update: (x: number, y: number) => void;
   end: (x: number, y: number, canceled: boolean) => void;
-  recentlyDragged: (pokemonId: string | null) => boolean;
+  recentlyDragged: (sourceKey: string) => boolean;
 };
 
 const DragStateContext = createContext<DragState>({ item: null, hover: null });
@@ -74,7 +75,7 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const flipTimer = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   const endedAt = useRef(0);
-  const lastDragged = useRef<string | null>(null);
+  const lastSource = useRef<string | null>(null);
   const item = useRef<DragItem | null>(null);
   const hover = useRef<DropTarget | null>(null);
   const onDropRef = useRef(onDrop);
@@ -150,6 +151,7 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
     () => ({
       registerZone: (id, zone) => {
         zones.current.set(id, zone);
+        if (item.current) void measureAll();
         return () => {
           zones.current.delete(id);
           frames.current.delete(id);
@@ -157,6 +159,7 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
       },
       registerFlipZone: (id, zone) => {
         flipZones.current.set(id, zone);
+        if (item.current) void measureAll();
         return () => {
           flipZones.current.delete(id);
           flipFrames.current.delete(id);
@@ -184,13 +187,12 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
         item.current = null;
         hover.current = null;
         endedAt.current = Date.now();
-        lastDragged.current = dragged?.pokemonId ?? null;
+        lastSource.current = dragged?.sourceKey ?? null;
         setState({ item: null, hover: null });
         if (dragged && target) onDropRef.current(dragged, target);
       },
-      recentlyDragged: (pokemonId) =>
-        item.current !== null ||
-        (pokemonId !== null && lastDragged.current === pokemonId && Date.now() - endedAt.current < CLICK_GUARD_MS),
+      recentlyDragged: (sourceKey) =>
+        item.current !== null || (lastSource.current === sourceKey && Date.now() - endedAt.current < CLICK_GUARD_MS),
     }),
     [clearFlip, measureAll, pointerX, pointerY, setHover, targetAt, trackFlip],
   );
