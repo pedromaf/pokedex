@@ -1,0 +1,27 @@
+import { useIsFocused } from 'expo-router';
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
+
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
+export function useArrowKeys(enabled: boolean, onStep: (step: number) => void) {
+  const screenFocused = useIsFocused();
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !enabled || !screenFocused) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (isTyping(event.target) || document.querySelector('[aria-modal="true"]')) return;
+      event.preventDefault();
+      onStep(event.key === 'ArrowLeft' ? -1 : 1);
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [enabled, onStep, screenFocused]);
+}
