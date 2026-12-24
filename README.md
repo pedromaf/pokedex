@@ -34,4 +34,4 @@ To open the app on a phone on the same network, set `EXPO_PUBLIC_SUPABASE_URL` t
 | `npm run db:status` | Show local Supabase URLs and keys |
 | `npm run db:test` | Run the pgTAP database tests |
 | `npm test` | Run the Vitest unit tests |
-| `npm run seed:build` | Regenerate `supabase/seeds` from PokeAPI data and `data/overrides` |
+| `npm run seed:build` | Regenerate `supabase/seeds` from PokeAPI and Pokémon Showdown data plus `data/overrides` |

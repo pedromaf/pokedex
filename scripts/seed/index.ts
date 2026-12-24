@@ -2,8 +2,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { buildCore, type VersionGroupOverrides } from './build-core.ts';
+import { buildPokedexes, type PokedexConfig } from './build-pokedexes.ts';
 import { type FormOverrides } from './classify.ts';
 import { loadPokeApi, POKEAPI_COMMIT } from './pokeapi.ts';
+import { loadShowdown, SHOWDOWN_COMMIT } from './showdown.ts';
 import { insertStatements } from './sql.ts';
 
 const root = join(import.meta.dirname, '..', '..');
@@ -29,12 +31,29 @@ async function main() {
     insertStatements('public.forms', core.forms),
   ].join('\n');
 
+  const dexes = buildPokedexes(
+    data,
+    await readJson<PokedexConfig[]>('data/overrides/pokedexes.json'),
+    core.versionGroups,
+    core.forms,
+    await loadShowdown(),
+  );
+
+  const dexSql = [
+    insertStatements('public.pokedexes', dexes.pokedexes),
+    insertStatements('public.pokedex_entries', dexes.entries),
+    insertStatements('public.pokedex_entry_forms', dexes.entryForms),
+  ].join('\n');
+
   const seedsDir = join(root, 'supabase', 'seeds');
   await mkdir(seedsDir, { recursive: true });
   await writeFile(join(seedsDir, '01_reference_core.sql'), sql);
+  await writeFile(join(seedsDir, '02_reference_pokedexes.sql'), dexSql);
 
-  console.log(`PokeAPI ${POKEAPI_COMMIT.slice(0, 7)}`);
+  console.log(`PokeAPI ${POKEAPI_COMMIT.slice(0, 7)}, Showdown ${SHOWDOWN_COMMIT.slice(0, 7)}`);
   for (const [table, rows] of Object.entries(core)) console.log(`${table}: ${rows.length}`);
+  console.log(`pokedexes: ${dexes.pokedexes.length}, entries: ${dexes.entries.length}, entry forms: ${dexes.entryForms.length}`);
+  for (const warning of dexes.warnings) console.warn(`warning: ${warning}`);
 }
 
 await main();
