@@ -45,6 +45,26 @@
       "title": "Account",
       "signedInAs": "Signed in as",
       "signOut": "Sign out"
+    },
+    "livingDex": {
+      "title": "Living Dex",
+      "intro": "Choose which forms count towards completing each living dex. Every species default form always counts.",
+      "normal": "Normal",
+      "shiny": "Shiny",
+      "kinds": {
+        "regional": "Regional forms",
+        "gender": "Gender differences",
+        "alternate": "Alternate forms",
+        "cosmetic": "Cosmetic forms",
+        "held_item": "Held item forms"
+      },
+      "examples": {
+        "regional": "Alola, Galar, Hisui and Paldea",
+        "gender": "Female Pikachu, female Hippowdon…",
+        "alternate": "Rotom, Deoxys, cap Pikachu…",
+        "cosmetic": "Vivillon, Unown, Shellos…",
+        "held_item": "Arceus, Silvally, Giratina…"
+      }
     }
   },
   "auth": {

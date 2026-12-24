@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { Screen } from '@/components/screen';
 import { AccountSection } from '@/features/settings/account-section';
 import { AssetsSection } from '@/features/settings/assets-section';
+import { LivingDexSection } from '@/features/settings/living-dex-section';
 import { spacing } from '@/theme';
 
 export default function SettingsScreen() {
@@ -12,6 +13,7 @@ export default function SettingsScreen() {
   return (
     <Screen title={t('tabs.settings')} size="narrow">
       <ScrollView contentContainerStyle={styles.content}>
+        <LivingDexSection />
         <AssetsSection />
         <AccountSection />
       </ScrollView>
