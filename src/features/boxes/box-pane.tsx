@@ -59,7 +59,6 @@ export function BoxPane({
   const storage = storages.find((candidate) => candidate.kind === tab.kind);
   const rows = storage ? storage.slotsPerBox / BOX_COLUMNS : 5;
   const bodyHeight = BOX_HEADER_HEIGHT + spacing.sm + slotSize * rows;
-  const innerWidth = width - PANE_PADDING * 2;
   const testPrefix = testPrefixFor(tab.kind, groupIndex);
 
   const change = useCallback(
@@ -101,16 +100,18 @@ export function BoxPane({
         />
         {storage ? (
           tab.mode === 'overview' ? (
-            <BoxOverview
-              storage={storage}
-              pokemon={pokemon}
-              currentIndex={tab.boxIndex}
-              width={innerWidth}
-              height={bodyHeight}
-              testPrefix={testPrefix}
-              onOpenBox={(index) => change({ mode: 'box', boxIndex: index })}
-              onBack={() => change({ mode: 'box' })}
-            />
+            <View style={[styles.boardFrame, { height: bodyHeight }]}>
+              <BoxOverview
+                key={tab.id}
+                storage={storage}
+                pokemon={pokemon}
+                currentIndex={tab.boxIndex}
+                slotSize={slotSize}
+                testPrefix={testPrefix}
+                onOpenBox={(index) => change({ mode: 'box', boxIndex: index })}
+                onBack={() => change({ mode: 'box' })}
+              />
+            </View>
           ) : (
             <View style={[styles.boardFrame, { height: bodyHeight }]}>
               <BoxBoard

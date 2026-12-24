@@ -1,25 +1,19 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useHover } from '@/components/use-hover';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
 import { colors, radius, spacing } from '@/theme';
 
-import { BOX_COLUMNS } from './box-board';
+import { BOX_COLUMNS, BOX_HEADER_HEIGHT } from './box-board';
 import { boxName } from './box-name';
-
-const TILE_MIN_WIDTH = 112;
-const TILE_GAP = spacing.sm;
-const TILE_PADDING = spacing.sm;
-const HEADER_HEIGHT = 40;
 
 type BoxOverviewProps = {
   storage: Storage;
   pokemon: OwnedPokemon[];
   currentIndex: number;
-  width: number;
-  height: number;
+  slotSize: number;
   testPrefix: string;
   onOpenBox: (index: number) => void;
   onBack: () => void;
@@ -29,19 +23,20 @@ export function BoxOverview({
   storage,
   pokemon,
   currentIndex,
-  width,
-  height,
+  slotSize,
   testPrefix,
   onOpenBox,
   onBack,
 }: BoxOverviewProps) {
   const { t } = useTranslation();
-  const columns = Math.max(2, Math.floor((width + TILE_GAP) / (TILE_MIN_WIDTH + TILE_GAP)));
-  const tileWidth = (width - TILE_GAP * (columns - 1)) / columns;
+  const titleHover = useHover();
   const rows = storage.slotsPerBox / BOX_COLUMNS;
-  const dot = Math.max(4, Math.min(12, Math.floor((tileWidth - TILE_PADDING * 2) / BOX_COLUMNS) - 2));
-  const tileHeight = TILE_PADDING * 2 + 18 + 4 + rows * (dot + 2) + 4 + 14;
-  const rowLength = tileHeight + TILE_GAP;
+  const pageSize = BOX_COLUMNS * rows;
+  const pageCount = Math.max(1, Math.ceil(storage.boxes.length / pageSize));
+  const [page, setPage] = useState(() => Math.floor(currentIndex / pageSize));
+  const first = page * pageSize;
+  const last = Math.min(first + pageSize, storage.boxes.length);
+  const cell = Math.max(3, Math.min(Math.floor((slotSize - 8) / BOX_COLUMNS), Math.floor((slotSize - 20) / rows)));
 
   const occupied = useMemo(() => {
     const map = new Map<string, Set<number>>();
@@ -54,45 +49,59 @@ export function BoxOverview({
     return map;
   }, [pokemon]);
 
+  const turn = (step: number) => setPage((current) => (current + step + pageCount) % pageCount);
+
   return (
-    <View style={[styles.container, { width, height }]} testID={`${testPrefix}-overview`}>
+    <View style={[styles.container, { width: slotSize * BOX_COLUMNS }]} testID={`${testPrefix}-overview`}>
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('boxes.backToBox')}
-          onPress={onBack}
-          style={styles.back}
-          testID={`${testPrefix}-overview-back`}>
-          <Text style={styles.backGlyph}>‹</Text>
+          accessibilityLabel={t('boxes.previousPage')}
+          onPress={() => turn(-1)}
+          style={styles.arrow}
+          testID={`${testPrefix}-overview-previous`}>
+          <Text style={styles.arrowGlyph}>‹</Text>
         </Pressable>
-        <Text style={styles.title}>{t('boxes.overview')}</Text>
-        <Text style={styles.count}>{t('boxes.boxCount', { count: storage.boxes.length })}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint={t('boxes.backToBox')}
+          onPress={onBack}
+          {...titleHover.hoverProps}
+          style={[styles.title, titleHover.hovered && styles.titleHovered]}
+          testID={`${testPrefix}-overview-title`}>
+          <Text style={styles.titleText}>{t('boxes.overviewRange', { from: first + 1, to: last })}</Text>
+          <Text style={styles.meta}>{t('boxes.overviewPage', { current: page + 1, total: pageCount })}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('boxes.nextPage')}
+          onPress={() => turn(1)}
+          style={styles.arrow}
+          testID={`${testPrefix}-overview-next`}>
+          <Text style={styles.arrowGlyph}>›</Text>
+        </Pressable>
       </View>
-      <FlatList
-        key={columns}
-        data={storage.boxes}
-        keyExtractor={(box) => box.id}
-        numColumns={columns}
-        columnWrapperStyle={styles.row}
-        contentContainerStyle={styles.list}
-        initialScrollIndex={Math.max(0, Math.floor(currentIndex / columns) - 1)}
-        getItemLayout={(_data, index) => ({ length: rowLength, offset: rowLength * index, index })}
-        initialNumToRender={columns * 6}
-        renderItem={({ item, index }) => (
-          <BoxTile
-            box={item}
-            index={index}
-            occupied={occupied.get(item.id)}
-            slotsPerBox={storage.slotsPerBox}
-            current={index === currentIndex}
-            width={tileWidth}
-            height={tileHeight}
-            dot={dot}
-            testID={`${testPrefix}-overview-box-${index}`}
-            onPress={onOpenBox}
-          />
-        )}
-      />
+      <View style={[styles.grid, { height: slotSize * rows }]}>
+        {Array.from({ length: pageSize }, (_value, offset) => {
+          const index = first + offset;
+          const box = storage.boxes[index];
+          if (!box) return <View key={offset} style={{ width: slotSize, height: slotSize }} />;
+          return (
+            <BoxTile
+              key={box.id}
+              box={box}
+              index={index}
+              occupied={occupied.get(box.id)}
+              slotsPerBox={storage.slotsPerBox}
+              current={index === currentIndex}
+              size={slotSize}
+              cell={cell}
+              testID={`${testPrefix}-overview-box-${index}`}
+              onPress={onOpenBox}
+            />
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -103,9 +112,8 @@ type BoxTileProps = {
   occupied: Set<number> | undefined;
   slotsPerBox: number;
   current: boolean;
-  width: number;
-  height: number;
-  dot: number;
+  size: number;
+  cell: number;
   testID: string;
   onPress: (index: number) => void;
 };
@@ -116,9 +124,8 @@ const BoxTile = memo(function BoxTile({
   occupied,
   slotsPerBox,
   current,
-  width,
-  height,
-  dot,
+  size,
+  cell,
   testID,
   onPress,
 }: BoxTileProps) {
@@ -128,33 +135,32 @@ const BoxTile = memo(function BoxTile({
   const name = boxName(box, t);
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${name}, ${count}/${slotsPerBox}`}
-      accessibilityState={{ selected: current }}
-      onPress={() => onPress(index)}
-      {...hoverProps}
-      style={[styles.tile, { width, height }, hovered && styles.tileHovered, current && styles.tileCurrent]}
-      testID={testID}>
-      <Text style={styles.tileName} numberOfLines={1}>
-        {name}
-      </Text>
-      <View style={[styles.dots, { width: BOX_COLUMNS * (dot + 2) }]}>
-        {Array.from({ length: slotsPerBox }, (_value, slot) => (
-          <View
-            key={slot}
-            style={[
-              styles.dot,
-              { width: dot, height: dot, borderRadius: dot / 3 },
-              occupied?.has(slot) && styles.dotFilled,
-            ]}
-          />
-        ))}
-      </View>
-      <Text style={[styles.tileCount, count === slotsPerBox && styles.full]}>
-        {count}/{slotsPerBox}
-      </Text>
-    </Pressable>
+    <View style={{ width: size, height: size, padding: 1 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${name}, ${count}/${slotsPerBox}`}
+        accessibilityState={{ selected: current }}
+        onPress={() => onPress(index)}
+        {...hoverProps}
+        style={[styles.tile, hovered && styles.tileHovered, current && styles.tileCurrent]}
+        testID={testID}>
+        <Text style={styles.tileName} numberOfLines={1}>
+          {name}
+        </Text>
+        <View style={[styles.dots, { width: BOX_COLUMNS * cell }]}>
+          {Array.from({ length: slotsPerBox }, (_value, slot) => (
+            <View
+              key={slot}
+              style={[
+                styles.dot,
+                { width: cell - 2, height: cell - 2, borderRadius: (cell - 2) / 3 },
+                occupied?.has(slot) && styles.dotFilled,
+              ]}
+            />
+          ))}
+        </View>
+      </Pressable>
+    </View>
   );
 });
 
@@ -163,12 +169,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   header: {
-    height: HEADER_HEIGHT,
+    height: BOX_HEADER_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  back: {
+  arrow: {
     width: 40,
     height: 40,
     borderRadius: radius.sm,
@@ -176,36 +182,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backGlyph: {
+  arrowGlyph: {
     color: colors.text,
     fontSize: 26,
     lineHeight: 28,
   },
   title: {
     flex: 1,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.sm,
+  },
+  titleHovered: {
+    backgroundColor: colors.surfaceRaised,
+  },
+  titleText: {
     color: colors.text,
     fontSize: 16,
     fontWeight: '700',
   },
-  count: {
+  meta: {
     color: colors.textMuted,
     fontSize: 12,
+    fontVariant: ['tabular-nums'],
   },
-  list: {
-    gap: TILE_GAP,
-    paddingBottom: spacing.sm,
-  },
-  row: {
-    gap: TILE_GAP,
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
   },
   tile: {
-    padding: TILE_PADDING,
+    flex: 1,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceRaised,
     borderWidth: 1,
     borderColor: 'transparent',
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'center',
+    gap: 2,
   },
   tileHovered: {
     borderColor: colors.textMuted,
@@ -217,9 +231,10 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     textAlign: 'center',
     color: colors.text,
-    fontSize: 13,
+    fontSize: 10,
     fontWeight: '600',
-    lineHeight: 18,
+    lineHeight: 12,
+    paddingHorizontal: 2,
   },
   dots: {
     flexDirection: 'row',
@@ -231,14 +246,5 @@ const styles = StyleSheet.create({
   },
   dotFilled: {
     backgroundColor: colors.caught,
-  },
-  tileCount: {
-    color: colors.textMuted,
-    fontSize: 11,
-    lineHeight: 14,
-    fontVariant: ['tabular-nums'],
-  },
-  full: {
-    color: colors.partial,
   },
 });
