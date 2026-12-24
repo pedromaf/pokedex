@@ -5,6 +5,7 @@ import { Screen } from '@/components/screen';
 import { AccountSection } from '@/features/settings/account-section';
 import { AssetsSection } from '@/features/settings/assets-section';
 import { BackupSection } from '@/features/settings/backup-section';
+import { LanguageSection } from '@/features/settings/language-section';
 import { LivingDexSection } from '@/features/settings/living-dex-section';
 import { spacing } from '@/theme';
 
@@ -17,6 +18,7 @@ export default function SettingsScreen() {
         <LivingDexSection />
         <AssetsSection />
         <BackupSection />
+        <LanguageSection />
         <AccountSection />
       </ScrollView>
     </Screen>
