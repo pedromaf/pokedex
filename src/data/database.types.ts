@@ -129,6 +129,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"layout_drafts": {
+                  Row: {
+                    "base_layout_version": number,"box_order": (string)[],"created_at": string,"id": string,"name": string,"placements": NonNullable<Json>,"storage_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_layout_version": number,"box_order": (string)[],"created_at"?: string,"id"?: string,"name": string,"placements"?: NonNullable<Json>,"storage_id": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "base_layout_version"?: number,"box_order"?: (string)[],"created_at"?: string,"id"?: string,"name"?: string,"placements"?: NonNullable<Json>,"storage_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "layout_drafts_storage_id_user_id_fkey"
+      columns: ["storage_id","user_id"]
+isOneToOne: false
+      referencedRelation: "storages"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"living_dex_settings": {
                   Row: {
                     "normal_kinds": (Database["public"]['Enums']["form_kind"])[],"shiny_kinds": (Database["public"]['Enums']["form_kind"])[],"updated_at": string,"user_id": string
@@ -385,7 +405,28 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "first_free_slot":
+            "apply_layout_draft":
+{ Args: { "draft_id": string,"force"?: boolean }; Returns: string
+                           },
+"create_layout_draft":
+{ Args: { "draft_name": string,"target_storage_id": string }; Returns: {
+              "base_layout_version": number,
+"box_order": (string)[],
+"created_at": string,
+"id": string,
+"name": string,
+"placements": NonNullable<Json>,
+"storage_id": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "layout_drafts"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"first_free_slot":
 { Args: { "storage": Database["public"]['Enums']["storage_kind"] }; Returns: {
               "box_id": string,"slot_index": number
             }[]
