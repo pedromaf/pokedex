@@ -1,4 +1,4 @@
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { useCatalog } from '@/data/catalog';
 import { type Save, useSaves } from '@/data/saves';
 import { type CatalogGroup } from '@/domain/catalog';
 import { useHover } from '@/components/use-hover';
+import { useSaveSummary } from '@/features/dex/use-save-summary';
 import { colors, radius, spacing, useLayout } from '@/theme';
 
 const CARD_MIN_WIDTH = 340;
@@ -18,10 +19,22 @@ export default function GamesScreen() {
   const catalog = useCatalog();
   const saves = useSaves();
   const { desktop, contentWidth } = useLayout();
-  const columns = desktop ? Math.max(1, Math.floor((contentWidth + spacing.lg) / (CARD_MIN_WIDTH + spacing.lg))) : 1;
+  const columns = desktop
+    ? Math.max(1, Math.floor((contentWidth + spacing.lg) / (CARD_MIN_WIDTH + spacing.lg)))
+    : 1;
 
-  if (catalog.error || saves.error) return <Screen title={t('tabs.games')}><EmptyState message={t('common.loadError')} /></Screen>;
-  if (!catalog.data || !saves.data) return <Screen title={t('tabs.games')}><EmptyState message={t('common.loading')} /></Screen>;
+  if (catalog.error || saves.error)
+    return (
+      <Screen title={t('tabs.games')}>
+        <EmptyState message={t('common.loadError')} />
+      </Screen>
+    );
+  if (!catalog.data || !saves.data)
+    return (
+      <Screen title={t('tabs.games')}>
+        <EmptyState message={t('common.loading')} />
+      </Screen>
+    );
 
   const savesByGame = saves.data;
 
@@ -35,7 +48,10 @@ export default function GamesScreen() {
         keyExtractor={(group) => String(group.id)}
         contentContainerStyle={[styles.list, desktop && styles.listDesktop]}
         renderItem={({ item }) => (
-          <View style={columns > 1 ? { width: (contentWidth - spacing.lg * (columns - 1)) / columns } : undefined}>
+          <View
+            style={
+              columns > 1 ? { width: (contentWidth - spacing.lg * (columns - 1)) / columns } : undefined
+            }>
             <GroupCard
               group={item}
               saves={savesByGame.filter((save) => item.games.some((game) => game.id === save.gameId))}
@@ -59,7 +75,7 @@ function GroupCard({ group, saves }: { group: CatalogGroup; saves: Save[] }) {
       </View>
       {saves.length === 0 ? <Text style={styles.noSaves}>{t('games.noSaves')}</Text> : null}
       {saves.map((save) => (
-        <SaveLink key={save.id} save={save} gameName={gameName(save.gameId)} />
+        <SaveRow key={save.id} save={save} group={group} gameName={gameName(save.gameId)} />
       ))}
       <View style={styles.spacer} />
       <Button
@@ -72,20 +88,39 @@ function GroupCard({ group, saves }: { group: CatalogGroup; saves: Save[] }) {
   );
 }
 
-function SaveLink({ save, gameName }: { save: Save; gameName: string }) {
+function SaveRow({ save, group, gameName }: { save: Save; group: CatalogGroup; gameName: string }) {
   const { hovered, hoverProps } = useHover();
+  const summary = useSaveSummary(save, group);
+  const caught = summary?.caught;
+  const ratio = caught && caught.total > 0 ? caught.done / caught.total : 0;
 
   return (
-    <Link href={{ pathname: '/games/save', params: { id: save.id } }} asChild>
-      <Pressable
-        accessibilityRole="link"
-        {...hoverProps}
-        style={({ pressed }) => [styles.save, hovered && styles.saveHovered, pressed && styles.pressed]}
-        testID={`save-${save.id}`}>
-        <Text style={styles.saveName}>{save.name}</Text>
-        <Text style={styles.saveGame}>{gameName}</Text>
-      </Pressable>
-    </Link>
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push({ pathname: '/games/save', params: { id: save.id } })}
+      {...hoverProps}
+      style={({ pressed }) => [styles.save, hovered && styles.saveHovered, pressed && styles.pressed]}
+      testID={`save-${save.id}`}>
+      <View style={styles.saveBody}>
+        <View style={styles.saveHeader}>
+          <Text style={styles.saveName} numberOfLines={1}>
+            {save.name}
+          </Text>
+          {caught ? (
+            <Text style={styles.saveCount}>
+              {caught.done}/{caught.total}
+            </Text>
+          ) : null}
+        </View>
+        <Text style={styles.saveGame} numberOfLines={1}>
+          {save.trainerName ? `${gameName} · ${save.trainerName}` : gameName}
+        </Text>
+        <View style={styles.saveTrack}>
+          <View style={[styles.saveFill, { width: `${ratio * 100}%` }]} />
+        </View>
+      </View>
+      <Text style={[styles.chevron, hovered && styles.chevronHovered]}>›</Text>
+    </Pressable>
   );
 }
 
@@ -133,7 +168,7 @@ const styles = StyleSheet.create({
   },
   save: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: spacing.md,
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderRadius: radius.sm,
@@ -145,11 +180,45 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.7,
   },
+  saveBody: {
+    flex: 1,
+    gap: 2,
+  },
+  saveHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.sm,
+  },
   saveName: {
+    flex: 1,
     color: colors.text,
     fontWeight: '600',
   },
+  saveCount: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
   saveGame: {
     color: colors.textMuted,
+    fontSize: 13,
+  },
+  saveTrack: {
+    height: 4,
+    marginTop: spacing.xs,
+    borderRadius: 2,
+    backgroundColor: colors.border,
+    overflow: 'hidden',
+  },
+  saveFill: {
+    height: '100%',
+    backgroundColor: colors.caught,
+  },
+  chevron: {
+    color: colors.textMuted,
+    fontSize: 22,
+  },
+  chevronHovered: {
+    color: colors.text,
   },
 });
