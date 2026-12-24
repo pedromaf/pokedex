@@ -62,7 +62,8 @@
     "test": "vitest run",
     "seed:build": "node scripts/seed/index.ts",
     "db:test": "supabase test db",
-    "assets:build": "node scripts/assets/index.ts"
+    "assets:build": "node scripts/assets/index.ts",
+    "e2e:web": "node scripts/e2e/smoke.ts"
   },
   "private": true
 }

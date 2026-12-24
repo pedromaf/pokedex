@@ -37,6 +37,7 @@ After `npm run db:reset`, run `npm run assets:build` to fill the `sprites` and `
 | `npm run db:reset` | Recreate the local database from migrations and seed |
 | `npm run db:status` | Show local Supabase URLs and keys |
 | `npm run db:test` | Run the pgTAP database tests |
+| `npm run e2e:web` | Export the web app and smoke-test every tab in headless Microsoft Edge (needs the local stack and assets) |
 | `npm test` | Run the Vitest unit tests |
 | `npm run assets:build` | Download HOME sprites and cries once, convert them to WebP/AAC and upload changed files to Supabase Storage |
 | `npm run seed:build` | Regenerate `supabase/seeds` from PokeAPI and Pokémon Showdown data plus `data/overrides` |
