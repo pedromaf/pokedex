@@ -215,6 +215,40 @@ try {
   await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
   console.log('checked drag across boxes');
 
+  step = 'move a selected group';
+  await addPokemon('home-slot-8', 'charm', 4);
+  await page.getByTestId('home-select-pokemon').click();
+  await page.getByTestId('home-slot-7').click();
+  await page.getByTestId('home-slot-8').click();
+  await expectText(page.getByTestId('home-box-title'), '2 selecionados');
+  await dragBetween('home-slot-7', 'home-slot-13');
+  await expectAttribute(page.getByTestId('home-slot-13'), 'aria-label', 'Pikachu');
+  await expectAttribute(page.getByTestId('home-slot-14'), 'aria-label', 'Charmander');
+  await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Espaço 8 vazio');
+  console.log('checked group move keeping its shape');
+
+  step = 'select an area';
+  await page.getByTestId('home-select-pokemon').click();
+  await page.getByTestId('home-select-pokemon').click();
+  await expectText(page.getByTestId('home-box-title'), '0 selecionados');
+  await dragBetween('home-slot-12', 'home-slot-14');
+  await expectText(page.getByTestId('home-box-title'), '2 selecionados');
+  console.log('checked area selection');
+
+  step = 'group into free slots';
+  await dragBetween('home-slot-13', 'home-slot-5');
+  await page.getByTestId('confirm-accept').click();
+  await expectAttribute(page.getByTestId('home-slot-0'), 'aria-label', 'Pikachu');
+  await expectAttribute(page.getByTestId('home-slot-1'), 'aria-label', 'Charmander');
+  await page.getByTestId('home-select-pokemon').click();
+  await dragBetween('home-slot-0', 'home-slot-7');
+  await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
+  await page.getByTestId('home-slot-1').click();
+  await page.getByTestId('pokemon-delete').click();
+  await page.getByTestId('pokemon-confirm-delete').click();
+  await expectAttribute(page.getByTestId('home-slot-1'), 'aria-label', 'Espaço 2 vazio');
+  console.log('checked group move into free slots');
+
   step = 'bank to home';
   await page.getByRole('radio', { name: 'Pokémon Bank' }).click();
   await addPokemon('bank-slot-0', 'bulba', 1);
