@@ -1,3 +1,5 @@
+import '@/i18n';
+
 import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 

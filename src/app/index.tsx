@@ -1,11 +1,13 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme';
 
 export default function Index() {
+  const { t } = useTranslation();
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Pokédex</Text>
+      <Text style={styles.title}>{t('app.name')}</Text>
     </View>
   );
 }
