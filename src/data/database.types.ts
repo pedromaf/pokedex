@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"forms": {
                   Row: {
-                    "form_name": string | null,"form_slug": string | null,"gender": Database["public"]['Enums']["form_gender"] | null,"id": number,"introduced_in_version_group_id": number,"is_default": boolean,"is_storable": boolean,"kind": Database["public"]['Enums']["form_kind"],"name": string,"pokemon_id": number,"region_id": number | null,"slug": string,"sort_order": number,"species_id": number,"sprite_female": boolean
+                    "form_name": string | null,"form_slug": string | null,"gender": Database["public"]['Enums']["form_gender"] | null,"id": number,"introduced_in_version_group_id": number,"is_default": boolean,"is_storable": boolean,"kind": Database["public"]['Enums']["form_kind"],"name": string,"pokemon_id": number,"region_id": number | null,"shiny_available": boolean,"slug": string,"sort_order": number,"species_id": number,"sprite_female": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "form_name"?: string | null,"form_slug"?: string | null,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id": number,"introduced_in_version_group_id": number,"is_default": boolean,"is_storable": boolean,"kind": Database["public"]['Enums']["form_kind"],"name": string,"pokemon_id": number,"region_id"?: number | null,"slug": string,"sort_order": number,"species_id": number,"sprite_female"?: boolean
+                    "form_name"?: string | null,"form_slug"?: string | null,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id": number,"introduced_in_version_group_id": number,"is_default": boolean,"is_storable": boolean,"kind": Database["public"]['Enums']["form_kind"],"name": string,"pokemon_id": number,"region_id"?: number | null,"shiny_available"?: boolean,"slug": string,"sort_order": number,"species_id": number,"sprite_female"?: boolean
                   }
                   Update: {
-                    "form_name"?: string | null,"form_slug"?: string | null,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: number,"introduced_in_version_group_id"?: number,"is_default"?: boolean,"is_storable"?: boolean,"kind"?: Database["public"]['Enums']["form_kind"],"name"?: string,"pokemon_id"?: number,"region_id"?: number | null,"slug"?: string,"sort_order"?: number,"species_id"?: number,"sprite_female"?: boolean
+                    "form_name"?: string | null,"form_slug"?: string | null,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: number,"introduced_in_version_group_id"?: number,"is_default"?: boolean,"is_storable"?: boolean,"kind"?: Database["public"]['Enums']["form_kind"],"name"?: string,"pokemon_id"?: number,"region_id"?: number | null,"shiny_available"?: boolean,"slug"?: string,"sort_order"?: number,"species_id"?: number,"sprite_female"?: boolean
                   }
                   Relationships: [
                     {

@@ -59,11 +59,18 @@ export function availableForms(
   const defaultId = defaultForm ? showdownIdByForm.get(defaultForm.id) : undefined;
   const defaultAvailable = defaultId !== undefined && available.has(defaultId);
 
-  return speciesForms.filter((form) => {
+  const bySlug = new Map(speciesForms.map((form) => [form.formSlug, form]));
+
+  const isAvailable = (form: FormRef): boolean => {
     if (!form.isStorable) return false;
     const showdownId = showdownIdByForm.get(form.id);
     if (showdownId !== undefined) return available.has(showdownId);
+    const baseSlug = form.formSlug?.endsWith('-female') ? form.formSlug.slice(0, -'-female'.length) : undefined;
+    const base = baseSlug ? bySlug.get(baseSlug) : undefined;
+    if (base) return isAvailable(base);
     if (form.kind === 'regional') return false;
     return defaultAvailable;
-  });
+  };
+
+  return speciesForms.filter(isAvailable);
 }

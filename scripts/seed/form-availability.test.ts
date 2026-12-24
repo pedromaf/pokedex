@@ -32,7 +32,16 @@ const vivillon = [
   form(10001, 666, 'polar', { kind: 'cosmetic' }),
 ];
 
+const sneasel = [
+  form(215, 215, null, { kind: 'default', isDefault: true }),
+  form(100215, 215, 'female', { kind: 'gender' }),
+  form(10404, 215, 'hisui', { kind: 'regional' }),
+  form(210404, 215, 'hisui-female', { kind: 'gender' }),
+];
+
 const showdown: ShowdownSpecies[] = [
+  { id: 'sneasel', num: 215, baseSpecies: null, forme: null },
+  { id: 'sneaselhisui', num: 215, baseSpecies: 'Sneasel', forme: 'Hisui' },
   { id: 'wooper', num: 194, baseSpecies: null, forme: null },
   { id: 'wooperpaldea', num: 194, baseSpecies: 'Wooper', forme: 'Paldea' },
   { id: 'tauros', num: 128, baseSpecies: null, forme: null },
@@ -48,7 +57,7 @@ const showdown: ShowdownSpecies[] = [
   { id: 'vivillon', num: 666, baseSpecies: null, forme: null },
 ];
 
-const allForms = [...wooper, ...tauros, ...necrozma, ...indeedee, ...darmanitan, ...vivillon];
+const allForms = [...sneasel, ...wooper, ...tauros, ...necrozma, ...indeedee, ...darmanitan, ...vivillon];
 
 describe('matchShowdownIds', () => {
   const ids = matchShowdownIds(allForms, showdown);
@@ -96,5 +105,10 @@ describe('availableForms', () => {
     expect(slugs(availableForms(darmanitan, ids, new Set(['darmanitan', 'darmanitangalar', 'darmanitangalarzen'])))).toEqual(
       ['standard', 'galar-standard'],
     );
+  });
+
+  it('lets the female variant of a regional form follow that regional form', () => {
+    expect(slugs(availableForms(sneasel, ids, new Set(['sneaselhisui'])))).toEqual(['hisui', 'hisui-female']);
+    expect(slugs(availableForms(sneasel, ids, new Set(['sneasel'])))).toEqual([null, 'female']);
   });
 });

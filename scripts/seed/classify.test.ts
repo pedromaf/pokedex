@@ -8,6 +8,9 @@ const overrides: FormOverrides = {
   battleOnly: ['koraidon-limited-build', 'minior-red'],
   unobtainable: ['pikachu-cosplay', 'eternatus-eternamax'],
   unobtainablePrefixes: ['scatterbug-'],
+  maleOnly: ['pikachu-original-cap'],
+  femaleRegional: ['sneasel-hisui'],
+  noShiny: [],
 };
 
 function facts(partial: Partial<FormFacts> & Pick<FormFacts, 'slug'>): FormFacts {
@@ -107,5 +110,17 @@ describe('classifyForm', () => {
       'alternate',
     );
     expect(classifyForm(facts({ slug: 'vivillon-polar', formSlug: 'polar' }), overrides).kind).toBe('cosmetic');
+  });
+
+  it('marks male-only alternate forms as male', () => {
+    expect(
+      classifyForm(facts({ slug: 'pikachu-original-cap', formSlug: 'original-cap', hasOwnPokemon: true }), overrides),
+    ).toMatchObject({ kind: 'alternate', gender: 'male' });
+  });
+
+  it('marks regional forms with a female variant as male', () => {
+    expect(
+      classifyForm(facts({ slug: 'sneasel-hisui', formSlug: 'hisui', hasOwnPokemon: true }), overrides),
+    ).toMatchObject({ kind: 'regional', gender: 'male' });
   });
 });

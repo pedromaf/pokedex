@@ -21,7 +21,7 @@ export function useLivingDexProgress() {
     const { forms, formOrder } = reference.data;
     const of = (mode: LivingDexMode): LivingDexProgress =>
       livingDexProgress(
-        livingDexEntries(forms.values(), new Set(settings.data[mode]), formOrder),
+        livingDexEntries(forms.values(), new Set(settings.data[mode]), formOrder, mode),
         obtainedForms(pokemon.data, mode),
       );
     return { normal: of('normal'), shiny: of('shiny') };

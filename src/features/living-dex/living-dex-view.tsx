@@ -50,8 +50,8 @@ export function LivingDexView() {
 
   const entries = useMemo(() => {
     if (!reference.data || !kinds) return null;
-    return livingDexEntries(reference.data.forms.values(), new Set(kinds), reference.data.formOrder);
-  }, [reference.data, kinds]);
+    return livingDexEntries(reference.data.forms.values(), new Set(kinds), reference.data.formOrder, mode);
+  }, [reference.data, kinds, mode]);
 
   const obtained = useMemo(
     () => (pokemonQuery.data ? obtainedForms(pokemonQuery.data, mode) : null),

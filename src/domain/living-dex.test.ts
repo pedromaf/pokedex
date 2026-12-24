@@ -39,6 +39,16 @@ describe('livingDexEntries', () => {
       { speciesId: 26, entryNumber: 26, formIds: [26] },
     ]);
   });
+
+  it('leaves forms that are never shiny out of the shiny living dex', () => {
+    const capForms = [
+      { id: 25, speciesId: 25, kind: 'default', isStorable: true },
+      { id: 10196, speciesId: 25, kind: 'alternate', isStorable: true, shinyAvailable: false },
+    ];
+    const kinds = new Set(['alternate']);
+    expect(livingDexEntries(capForms, kinds, order, 'shiny')[0].formIds).toEqual([25]);
+    expect(livingDexEntries(capForms, kinds, order)[0].formIds).toEqual([25, 10196]);
+  });
 });
 
 describe('obtainedForms', () => {
