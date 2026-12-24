@@ -99,19 +99,26 @@ async function dragBetween(fromTestId: string, toTestId: string) {
   await page.mouse.up();
 }
 
-async function dragVia(fromTestId: string, viaTestId: string, toTestId: string) {
-  const start = await centerOf(fromTestId);
-  const via = await centerOf(viaTestId);
-  const end = await centerOf(toTestId);
-  await page.mouse.move(start.x, start.y);
+async function dragThrough(fromTestId: string, stops: { testId: string; holdMs: number }[], toTestId: string) {
+  let at = await centerOf(fromTestId);
+  await page.mouse.move(at.x, at.y);
   await page.mouse.down();
-  await glide(start, via);
-  for (let tick = 0; tick < 20; tick += 1) {
-    await page.mouse.move(via.x + (tick % 2), via.y);
-    await page.waitForTimeout(40);
+  for (const stop of stops) {
+    const next = await centerOf(stop.testId);
+    await glide(at, next);
+    for (let elapsed = 0; elapsed < stop.holdMs; elapsed += 40) {
+      await page.mouse.move(next.x + ((elapsed / 40) % 2), next.y);
+      await page.waitForTimeout(40);
+    }
+    at = next;
   }
-  await glide(via, end);
+  const end = await centerOf(toTestId);
+  await glide(at, end);
   await page.mouse.up();
+}
+
+async function dragVia(fromTestId: string, viaTestId: string, toTestId: string) {
+  await dragThrough(fromTestId, [{ testId: viaTestId, holdMs: 800 }], toTestId);
 }
 
 async function expectSignedIn() {
@@ -240,14 +247,29 @@ try {
   await page.getByTestId('confirm-accept').click();
   await expectAttribute(page.getByTestId('home-slot-0'), 'aria-label', 'Pikachu');
   await expectAttribute(page.getByTestId('home-slot-1'), 'aria-label', 'Charmander');
-  await page.getByTestId('home-select-pokemon').click();
-  await dragBetween('home-slot-0', 'home-slot-7');
+  console.log('checked group move into free slots');
+
+  step = 'open boxes while dragging';
+  await dragThrough(
+    'home-slot-0',
+    [
+      { testId: 'home-box-title', holdMs: 900 },
+      { testId: 'home-overview-box-1', holdMs: 3500 },
+    ],
+    'home-slot-7',
+  );
+  await expectText(page.getByTestId('home-box-title'), 'Caixa 2');
   await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
-  await page.getByTestId('home-slot-1').click();
+  await expectAttribute(page.getByTestId('home-slot-8'), 'aria-label', 'Charmander');
+  await page.getByTestId('home-select-pokemon').click();
+  await page.getByTestId('home-slot-8').click();
   await page.getByTestId('pokemon-delete').click();
   await page.getByTestId('pokemon-confirm-delete').click();
-  await expectAttribute(page.getByTestId('home-slot-1'), 'aria-label', 'Espaço 2 vazio');
-  console.log('checked group move into free slots');
+  await expectAttribute(page.getByTestId('home-slot-8'), 'aria-label', 'Espaço 9 vazio');
+  await dragVia('home-slot-7', 'home-previous-box', 'home-slot-7');
+  await expectText(page.getByTestId('home-box-title'), 'Caixa 1');
+  await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
+  console.log('checked opening boxes while dragging');
 
   step = 'bank to home';
   await page.getByRole('radio', { name: 'Pokémon Bank' }).click();
@@ -335,6 +357,14 @@ try {
   await expectAttribute(page.getByTestId('home-split-overview-box-6'), 'aria-label', 'Caixa 3, 0/30');
   await expectAttribute(page.getByTestId('home-split-overview-box-0'), 'aria-label', 'Caixa 2, 0/30');
   console.log('checked reorder selected boxes');
+
+  step = 'select boxes by area';
+  await page.getByTestId('home-split-select-boxes').click();
+  await page.getByTestId('home-split-select-boxes').click();
+  await expectText(page.getByTestId('home-split-overview-title'), '0 selecionadas');
+  await dragBetween('home-split-overview-box-7', 'home-split-overview-box-14');
+  await expectText(page.getByTestId('home-split-overview-title'), '4 selecionadas');
+  console.log('checked box area selection');
 } catch (error) {
   failures.push(`${step}: ${error instanceof Error ? error.message : String(error)}`);
 } finally {
