@@ -52,3 +52,6 @@ assets-cache/
 .agents/skills/expo-sqlite
 .claude/skills/expo-sqlite
 # @generated expo skills end
+
+# pokeapi csv cache
+.cache/
