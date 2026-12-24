@@ -272,13 +272,13 @@ try {
   console.log('checked opening boxes while dragging');
 
   step = 'bank to home';
-  await page.getByRole('radio', { name: 'Pokémon Bank' }).click();
+  await page.getByTestId('storage-nav-bank').click();
   await addPokemon('bank-slot-0', 'bulba', 1);
   await page.getByTestId('bank-slot-0').click();
   await page.getByTestId('pokemon-send-home').click();
   await page.getByTestId('confirm-accept').click();
   await expectAttribute(page.getByTestId('bank-slot-0'), 'aria-label', 'Espaço 1 vazio');
-  await page.getByRole('radio', { name: 'Pokémon HOME' }).click();
+  await page.getByTestId('storage-nav-home').click();
   await expectAttribute(page.getByTestId('home-slot-0'), 'aria-label', 'Bulbasaur');
   console.log('checked Bank to HOME transfer');
 
@@ -328,12 +328,20 @@ try {
   await expectAttribute(page.getByTestId('home-overview-box-1'), 'aria-label', 'Caixa 2, 1/30');
   await page.getByTestId('home-overview-box-1').click();
   await expectAttribute(page.getByTestId('home-slot-3'), 'aria-label', 'Bulbasaur');
-  await page.getByTestId('box-pane-1').getByRole('radio', { name: 'Pokémon Bank' }).click();
-  await page.getByTestId('bank-split-grid').waitFor({ timeout: 15000 });
-  console.log('checked box overview and storage switch');
+  console.log('checked box overview');
+
+  step = 'storage submenu';
+  await page.getByTestId('sidebar-storage-bank').click();
+  await page.getByTestId('bank-grid').waitFor({ timeout: 15000 });
+  if ((await page.getByTestId('home-grid').filter({ visible: true }).count()) > 0) {
+    failures.push('storage submenu: HOME still visible on the Bank page');
+  }
+  await page.getByTestId('sidebar-storage-home').click();
+  await page.getByTestId('home-split-grid').waitFor({ timeout: 15000 });
+  await expectAttribute(page.getByTestId('home-slot-3'), 'aria-label', 'Bulbasaur');
+  console.log('checked storage submenu');
 
   step = 'drop on overview';
-  await page.getByTestId('box-pane-1').getByRole('radio', { name: 'Pokémon HOME' }).click();
   await page.getByTestId('home-split-box-title').click();
   await page.getByTestId('home-split-overview-box-4').waitFor({ timeout: 15000 });
   await dragBetween('home-slot-3', 'home-split-overview-box-4');

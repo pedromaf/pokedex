@@ -17,8 +17,8 @@ import {
   type Workspace,
 } from './box-workspace';
 
-const bankOverview = { kind: 'bank', mode: 'overview', boxIndex: 0 } as const;
-const homeBox = (boxIndex: number) => ({ kind: 'home', mode: 'box', boxIndex }) as const;
+const overview = { mode: 'overview', boxIndex: 0 } as const;
+const box = (boxIndex: number) => ({ mode: 'box', boxIndex }) as const;
 
 function ids(workspace: Workspace) {
   return workspace.groups.map((group) => group.tabs.map((tab) => tab.id));
@@ -26,16 +26,16 @@ function ids(workspace: Workspace) {
 
 describe('openTab', () => {
   it('inserts after the active tab and activates it', () => {
-    let workspace = openTab(initialWorkspace(), 0, bankOverview);
+    let workspace = openTab(initialWorkspace(), 0, overview);
     workspace = activateTab(workspace, 0, 't1');
-    workspace = openTab(workspace, 0, homeBox(4));
+    workspace = openTab(workspace, 0, box(4));
     expect(ids(workspace)).toEqual([['t1', 't3', 't2']]);
     expect(activeTab(workspace.groups[0])).toMatchObject({ id: 't3', boxIndex: 4 });
   });
 
   it('stops at the tab limit', () => {
     let workspace = initialWorkspace();
-    for (let index = 0; index < MAX_TABS + 3; index++) workspace = openTab(workspace, 0, homeBox(index));
+    for (let index = 0; index < MAX_TABS + 3; index++) workspace = openTab(workspace, 0, box(index));
     expect(tabCount(workspace)).toBe(MAX_TABS);
     expect(canOpenTab(workspace)).toBe(false);
   });
@@ -43,7 +43,7 @@ describe('openTab', () => {
 
 describe('closeTab', () => {
   it('activates the neighbour of a closed active tab', () => {
-    let workspace = openTab(openTab(initialWorkspace(), 0, bankOverview), 0, homeBox(2));
+    let workspace = openTab(openTab(initialWorkspace(), 0, overview), 0, box(2));
     workspace = activateTab(workspace, 0, 't2');
     workspace = closeTab(workspace, 0, 't2');
     expect(ids(workspace)).toEqual([['t1', 't3']]);
@@ -60,7 +60,7 @@ describe('closeTab', () => {
   it('keeps one tab when the last one closes', () => {
     const workspace = closeTab(initialWorkspace(), 0, 't1');
     expect(ids(workspace)).toEqual([['t2']]);
-    expect(activeTab(workspace.groups[0])).toMatchObject({ kind: 'home', mode: 'box', boxIndex: 0 });
+    expect(activeTab(workspace.groups[0])).toMatchObject({ mode: 'box', boxIndex: 0 });
   });
 });
 
@@ -69,7 +69,7 @@ describe('splitRight', () => {
     let workspace = updateTab(initialWorkspace(), 0, 't1', { boxIndex: 7 });
     workspace = splitRight(workspace, 0);
     expect(ids(workspace)).toEqual([['t1'], ['t2']]);
-    expect(activeTab(workspace.groups[1])).toMatchObject({ kind: 'home', boxIndex: 7 });
+    expect(activeTab(workspace.groups[1])).toMatchObject({ boxIndex: 7 });
     expect(workspace.activeGroup).toBe(1);
   });
 
@@ -81,7 +81,7 @@ describe('splitRight', () => {
 
 describe('moveTabToGroup', () => {
   it('moves a tab into the other group', () => {
-    let workspace = splitRight(openTab(initialWorkspace(), 0, bankOverview), 0);
+    let workspace = splitRight(openTab(initialWorkspace(), 0, overview), 0);
     workspace = moveTabToGroup(workspace, 0, 't2', 1);
     expect(ids(workspace)).toEqual([['t1'], ['t3', 't2']]);
     expect(workspace.groups[1].activeTabId).toBe('t2');
@@ -96,7 +96,7 @@ describe('moveTabToGroup', () => {
   });
 
   it('creates the second group from a tab of the first', () => {
-    const workspace = moveTabToGroup(openTab(initialWorkspace(), 0, bankOverview), 0, 't2', 1);
+    const workspace = moveTabToGroup(openTab(initialWorkspace(), 0, overview), 0, 't2', 1);
     expect(ids(workspace)).toEqual([['t1'], ['t2']]);
   });
 
@@ -109,14 +109,14 @@ describe('moveTabToGroup', () => {
 describe('clampWorkspace', () => {
   it('pulls box indexes back into range', () => {
     const workspace = updateTab(initialWorkspace(), 0, 't1', { boxIndex: 250 });
-    const clamped = clampWorkspace(workspace, { home: 200, bank: 100 });
+    const clamped = clampWorkspace(workspace, 200);
     expect(activeTab(clamped.groups[0]).boxIndex).toBe(199);
   });
 });
 
 describe('parseWorkspace', () => {
   it('round-trips a saved workspace', () => {
-    const workspace = splitRight(openTab(initialWorkspace(), 0, bankOverview), 0);
+    const workspace = splitRight(openTab(initialWorkspace(), 0, overview), 0);
     expect(parseWorkspace(JSON.parse(JSON.stringify(workspace)))).toEqual(workspace);
   });
 
@@ -126,14 +126,23 @@ describe('parseWorkspace', () => {
     expect(parseWorkspace({ groups: [{ tabs: [] }], activeGroup: 0, nextId: 1 })).toBeNull();
   });
 
+  it('ignores fields saved by older versions', () => {
+    const parsed = parseWorkspace({
+      groups: [{ tabs: [{ id: 't1', kind: 'bank', mode: 'overview', boxIndex: 2 }], activeTabId: 't1' }],
+      activeGroup: 0,
+      nextId: 2,
+    });
+    expect(parsed?.groups[0].tabs[0]).toEqual({ id: 't1', mode: 'overview', boxIndex: 2 });
+  });
+
   it('drops invalid tabs and repairs ids', () => {
     const parsed = parseWorkspace({
-      groups: [{ tabs: [{ id: 't9', kind: 'bank', mode: 'box', boxIndex: 3 }, { id: 'x', kind: 'pc' }], activeTabId: 'x' }],
+      groups: [{ tabs: [{ id: 't9', mode: 'box', boxIndex: 3 }, { id: 'x', mode: 'pc' }], activeTabId: 'x' }],
       activeGroup: 5,
       nextId: 2,
     });
     expect(parsed).toEqual({
-      groups: [{ tabs: [{ id: 't9', kind: 'bank', mode: 'box', boxIndex: 3 }], activeTabId: 't9' }],
+      groups: [{ tabs: [{ id: 't9', mode: 'box', boxIndex: 3 }], activeTabId: 't9' }],
       activeGroup: 0,
       nextId: 10,
     });
