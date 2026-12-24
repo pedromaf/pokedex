@@ -190,6 +190,33 @@
       "freeSlotsMessage": "Os {{count}} Pokémon vão para os espaços livres da caixa, na ordem em que foram selecionados, a partir do primeiro espaço livre.",
       "confirm": "Mover",
       "failed": "Não foi possível mover os Pokémon. Um dos espaços já está ocupado."
+    },
+    "sandbox": {
+      "start": "Testar organização",
+      "label": "Sandbox",
+      "hint": "Nada aqui muda suas caixas até você aplicar.",
+      "summary": "{{moved}} Pokémon e {{boxes}} caixas mudaram de lugar",
+      "noChanges": "Nenhuma mudança ainda",
+      "apply": "Aplicar",
+      "exit": "Sair",
+      "discard": "Descartar",
+      "defaultName": "Rascunho {{number}}",
+      "pickerTitle": "Rascunhos de organização",
+      "newDraft": "Novo rascunho",
+      "open": "Abrir",
+      "remove": "Excluir {{name}}",
+      "updated": "Alterado em {{date}}",
+      "applyTitle": "Aplicar organização?",
+      "applyMessage": "{{moved}} Pokémon mudam de lugar e {{boxes}} caixas mudam de posição.",
+      "conflictTitle": "As caixas mudaram",
+      "conflictMessage": "Suas caixas mudaram depois que este rascunho foi criado. Pokémon que saíram ficam de fora, e os novos vão para o primeiro espaço livre se o rascunho ocupar o lugar deles. Aplicar mesmo assim?",
+      "conflictConfirm": "Aplicar mesmo assim",
+      "discardTitle": "Descartar rascunho?",
+      "discardMessage": "O rascunho \"{{name}}\" será apagado. Suas caixas não mudam.",
+      "applied": "Organização aplicada.",
+      "addDisabled": "Na sandbox só dá para mudar Pokémon e caixas de lugar.",
+      "saveError": "Não foi possível salvar o rascunho.",
+      "applyError": "Não foi possível aplicar o rascunho."
     }
   }
 }

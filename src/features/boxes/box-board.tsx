@@ -6,6 +6,7 @@ import { useHover } from '@/components/use-hover';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
 import { exactPlacements, occupiedInBox } from '@/domain/group-move';
 import { boxFill, boxSlots } from '@/domain/layout';
+import { slotKey } from '@/domain/sandbox';
 import { colors, radius, spacing } from '@/theme';
 
 import { boxName } from './box-name';
@@ -29,6 +30,7 @@ type BoxBoardProps = {
   onSlotPress: (box: Box, slot: number, pokemon: OwnedPokemon | null) => void;
   onOpenOverview: () => void;
   onRename: (box: Box) => void;
+  changedSlots: ReadonlySet<string> | null;
   selecting: boolean;
   selection: readonly string[];
   onToggleSelecting: () => void;
@@ -48,6 +50,7 @@ export function BoxBoard({
   onSlotPress,
   onOpenOverview,
   onRename,
+  changedSlots,
   selecting,
   selection,
   onToggleSelecting,
@@ -272,6 +275,7 @@ export function BoxBoard({
             selecting={selecting}
             selected={occupant !== null && selectedSet.has(occupant.id)}
             inArea={area.cells !== null && area.cells.has(slot)}
+            changed={changedSlots !== null && changedSlots.has(slotKey(box.id, slot))}
             dragSource={item?.sourceKey === `${boardId}:${slot}`}
             onPress={() => pressSlot(slot, occupant)}
             onGestureStart={(x, y) => startGesture(slot, occupant, x, y)}

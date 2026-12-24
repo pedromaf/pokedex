@@ -190,6 +190,33 @@
       "freeSlotsMessage": "The {{count}} Pokémon will go into the free slots of the box, in the order they were selected, starting from the first free slot.",
       "confirm": "Move",
       "failed": "Could not move the Pokémon. One of the slots is already taken."
+    },
+    "sandbox": {
+      "start": "Try an arrangement",
+      "label": "Sandbox",
+      "hint": "Nothing here changes your boxes until you apply.",
+      "summary": "{{moved}} Pokémon and {{boxes}} boxes moved",
+      "noChanges": "No changes yet",
+      "apply": "Apply",
+      "exit": "Exit",
+      "discard": "Discard",
+      "defaultName": "Draft {{number}}",
+      "pickerTitle": "Arrangement drafts",
+      "newDraft": "New draft",
+      "open": "Open",
+      "remove": "Delete {{name}}",
+      "updated": "Changed on {{date}}",
+      "applyTitle": "Apply this arrangement?",
+      "applyMessage": "{{moved}} Pokémon change slots and {{boxes}} boxes change position.",
+      "conflictTitle": "Your boxes changed",
+      "conflictMessage": "Your boxes changed after this draft was created. Pokémon that left are skipped, and new ones go to the first free slot if the draft took theirs. Apply anyway?",
+      "conflictConfirm": "Apply anyway",
+      "discardTitle": "Discard draft?",
+      "discardMessage": "The draft \"{{name}}\" will be deleted. Your boxes do not change.",
+      "applied": "Arrangement applied.",
+      "addDisabled": "In the sandbox you can only move Pokémon and boxes.",
+      "saveError": "Could not save the draft.",
+      "applyError": "Could not apply the draft."
     }
   }
 }
