@@ -1,5 +1,15 @@
 {
   "app": {
     "name": "Pokédex"
+  },
+  "common": {
+    "comingSoon": "Em construção"
+  },
+  "tabs": {
+    "dashboard": "Início",
+    "games": "Jogos",
+    "livingDex": "Living Dex",
+    "storage": "Caixas",
+    "settings": "Configurações"
   }
 }
