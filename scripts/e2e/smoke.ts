@@ -286,6 +286,12 @@ try {
   await page.getByTestId('sandbox-start').click();
   await page.locator('[data-testid^="draft-open-"]').first().click();
   await expectAttribute(page.getByTestId('home-slot-9'), 'aria-label', 'Pikachu');
+  await page.getByTestId('sandbox-sort').click();
+  await page.getByTestId('sort-shinyApart').click();
+  await page.locator('[data-testid="home-slot-9"][aria-label="Pikachu"]').waitFor({ state: 'detached' });
+  if ((await page.getByTestId('home-slot-0').getAttribute('aria-label'))?.includes('vazio')) {
+    failures.push('sandbox: auto-sort left the first slot empty');
+  }
   await page.getByTestId('sandbox-discard').click();
   await acceptConfirm();
   await page.getByTestId('sandbox-bar').waitFor({ state: 'detached', timeout: 10000 });
