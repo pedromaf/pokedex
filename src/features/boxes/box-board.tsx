@@ -2,6 +2,7 @@ import { type ComponentRef, useCallback, useEffect, useId, useMemo, useRef } fro
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useArrowKeys } from '@/components/use-arrow-keys';
 import { useHover } from '@/components/use-hover';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
 import { exactPlacements, occupiedInBox } from '@/domain/group-move';
@@ -25,6 +26,7 @@ type BoxBoardProps = {
   slotSize: number;
   zoneId: string;
   active: boolean;
+  keyboard: boolean;
   testPrefix: string;
   slotLabel: (pokemon: OwnedPokemon | null, slot: number) => string;
   onSlotPress: (box: Box, slot: number, pokemon: OwnedPokemon | null) => void;
@@ -46,6 +48,7 @@ export function BoxBoard({
   slotSize,
   zoneId,
   active,
+  keyboard,
   testPrefix,
   slotLabel,
   onSlotPress,
@@ -68,6 +71,11 @@ export function BoxBoard({
   const nextRef = useRef<ComponentRef<typeof View>>(null);
   const titleRef = useRef<ComponentRef<typeof View>>(null);
   const boxCount = storage.boxes.length;
+  const stepBox = useCallback(
+    (step: number) => onBoxIndexChange((index) => (index + step + boxCount) % boxCount),
+    [boxCount, onBoxIndexChange],
+  );
+  useArrowKeys(keyboard, stepBox);
   const rows = storage.slotsPerBox / BOX_COLUMNS;
   const box = storage.boxes[boxIndex];
   const slots = useMemo(

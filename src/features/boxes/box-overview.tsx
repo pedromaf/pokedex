@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { useArrowKeys } from '@/components/use-arrow-keys';
 import { useHover } from '@/components/use-hover';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
 import { type BoxMoveMode } from '@/domain/box-order';
@@ -29,6 +30,7 @@ type BoxOverviewProps = {
   storage: Storage;
   pokemon: OwnedPokemon[];
   currentIndex: number;
+  keyboard: boolean;
   slotSize: number;
   zoneId: string;
   testPrefix: string;
@@ -47,6 +49,7 @@ export function BoxOverview({
   storage,
   pokemon,
   currentIndex,
+  keyboard,
   slotSize,
   zoneId,
   testPrefix,
@@ -95,6 +98,7 @@ export function BoxOverview({
     (step: number) => setPage((current) => (current + step + pageCount) % pageCount),
     [pageCount],
   );
+  useArrowKeys(keyboard, turn);
   const pageZone = overviewZoneId(zoneId, page);
 
   useEffect(
