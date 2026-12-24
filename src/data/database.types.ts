@@ -145,14 +145,14 @@ isOneToOne: false
                   ]
                 },"owned_pokemon": {
                   Row: {
-                    "ball_id": number | null,"box_id": string | null,"counts_for_living_dex": boolean,"created_at": string,"form_id": number,"gender": Database["public"]['Enums']["form_gender"] | null,"id": string,"is_shiny": boolean,"nickname": string | null,"notes": string | null,"origin_game_id": number | null,"ot_id": string | null,"ot_name": string | null,"slot_index": number | null,"updated_at": string,"user_id": string
+                    "ball_id": number | null,"box_id": string | null,"counts_for_living_dex": boolean,"created_at": string,"form_id": number,"gender": Database["public"]['Enums']["form_gender"] | null,"id": string,"is_shiny": boolean,"nickname": string | null,"notes": string | null,"origin_game_id": number | null,"ot_id": string | null,"ot_name": string | null,"reached_home": boolean,"slot_index": number | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ball_id"?: number | null,"box_id"?: string | null,"counts_for_living_dex"?: boolean,"created_at"?: string,"form_id": number,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: string,"is_shiny"?: boolean,"nickname"?: string | null,"notes"?: string | null,"origin_game_id"?: number | null,"ot_id"?: string | null,"ot_name"?: string | null,"slot_index"?: number | null,"updated_at"?: string,"user_id"?: string
+                    "ball_id"?: number | null,"box_id"?: string | null,"counts_for_living_dex"?: boolean,"created_at"?: string,"form_id": number,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: string,"is_shiny"?: boolean,"nickname"?: string | null,"notes"?: string | null,"origin_game_id"?: number | null,"ot_id"?: string | null,"ot_name"?: string | null,"reached_home"?: boolean,"slot_index"?: number | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "ball_id"?: number | null,"box_id"?: string | null,"counts_for_living_dex"?: boolean,"created_at"?: string,"form_id"?: number,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: string,"is_shiny"?: boolean,"nickname"?: string | null,"notes"?: string | null,"origin_game_id"?: number | null,"ot_id"?: string | null,"ot_name"?: string | null,"slot_index"?: number | null,"updated_at"?: string,"user_id"?: string
+                    "ball_id"?: number | null,"box_id"?: string | null,"counts_for_living_dex"?: boolean,"created_at"?: string,"form_id"?: number,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: string,"is_shiny"?: boolean,"nickname"?: string | null,"notes"?: string | null,"origin_game_id"?: number | null,"ot_id"?: string | null,"ot_name"?: string | null,"reached_home"?: boolean,"slot_index"?: number | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -385,7 +385,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "first_free_slot":
+{ Args: { "storage": Database["public"]['Enums']["storage_kind"] }; Returns: {
+              "box_id": string,"slot_index": number
+            }[]
+                           },
+"move_pokemon":
+{ Args: { "pokemon_id": string,"target_box_id": string,"target_slot": number }; Returns: undefined
+                           }
           }
           Enums: {
             "dex_status": "seen"|"caught","form_gender": "male"|"female","form_kind": "default"|"regional"|"gender"|"alternate"|"cosmetic"|"held_item"|"battle_only"|"mega"|"gigantamax"|"unobtainable","storage_kind": "home"|"bank"
