@@ -1,0 +1,33 @@
+{
+  "names": {
+    "red-green-japan": "Red / Green (Japan)",
+    "blue-japan": "Blue (Japan)",
+    "lets-go-pikachu-lets-go-eevee": "Let's Go, Pikachu! / Let's Go, Eevee!",
+    "the-isle-of-armor": "The Isle of Armor",
+    "the-crown-tundra": "The Crown Tundra",
+    "the-teal-mask": "The Teal Mask",
+    "the-indigo-disk": "The Indigo Disk",
+    "mega-dimension": "Mega Dimension"
+  },
+  "parents": {
+    "the-isle-of-armor": "sword-shield",
+    "the-crown-tundra": "sword-shield",
+    "the-teal-mask": "scarlet-violet",
+    "the-indigo-disk": "scarlet-violet",
+    "mega-dimension": "legends-za"
+  },
+  "homeCompatible": [
+    "lets-go-pikachu-lets-go-eevee",
+    "sword-shield",
+    "brilliant-diamond-shining-pearl",
+    "legends-arceus",
+    "scarlet-violet",
+    "legends-za"
+  ],
+  "bankIncompatible": ["lets-go-pikachu-lets-go-eevee", "champions"],
+  "gameNames": {
+    "red-japan": "Red (Japan)",
+    "green-japan": "Green (Japan)",
+    "blue-japan": "Blue (Japan)"
+  }
+}
