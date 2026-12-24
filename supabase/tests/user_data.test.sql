@@ -9,13 +9,13 @@ values
 
 select results_eq(
   $$ select kind::text, box_count::int, slots_per_box::int from public.storages where user_id = '00000000-0000-0000-0000-00000000000a' order by kind $$,
-  $$ values ('bank', 100, 30), ('home', 200, 30) $$,
+  $$ values ('bank', 100, 30), ('home', 300, 30) $$,
   'signing up creates the HOME and Bank storages'
 );
 
 select is(
   (select count(*)::int from public.boxes where user_id = '00000000-0000-0000-0000-00000000000a'),
-  300,
+  400,
   'signing up creates every box'
 );
 
@@ -158,7 +158,7 @@ select is(
 
 select is(
   (select count(*)::int from public.boxes),
-  300,
+  400,
   'a user sees only their own boxes'
 );
 

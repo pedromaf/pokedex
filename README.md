@@ -23,7 +23,7 @@ To open the app on a phone on the same network, set `EXPO_PUBLIC_SUPABASE_URL` t
 
 ## Accounts
 
-The app opens on a sign-in screen. Locally, email confirmation is off, so creating an account signs you in right away. Each account gets a HOME storage (200 boxes) and a Pokémon Bank storage (100 boxes) on sign-up. Emails sent by the local stack appear in Mailpit, at the URL printed by `npm run db:status`.
+The app opens on a sign-in screen. Locally, email confirmation is off, so creating an account signs you in right away. Each account gets a HOME storage (300 boxes) and a Pokémon Bank storage (100 boxes) on sign-up. Emails sent by the local stack appear in Mailpit, at the URL printed by `npm run db:status`.
 
 ## Sprites and cries
 
