@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { LoadError } from '@/components/load-error';
 import { Notice, useNotice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { getBoxWorkspace, setBoxWorkspace, useBoxWorkspace } from '@/data/box-workspace';
@@ -323,7 +324,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   if (reference.error || storages.error || owned.error) {
     return (
       <Screen title={t('tabs.storage')}>
-        <EmptyState message={t('common.loadError')} />
+        <LoadError />
       </Screen>
     );
   }

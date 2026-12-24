@@ -5,6 +5,7 @@ import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
+import { LoadError } from '@/components/load-error';
 import { ProgressBar } from '@/components/progress-bar';
 import { SearchField } from '@/components/search-field';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -98,7 +99,7 @@ export function LivingDexView() {
   const openSheet = useCallback((entry: DexEntry) => setOpenSpeciesId(entry.speciesId), []);
 
   if (reference.error || settings.error || pokemonQuery.error || storagesQuery.error) {
-    return <EmptyState message={t('common.loadError')} />;
+    return <LoadError />;
   }
   if (!entries || !obtained || !summary || !reference.data)
     return <EmptyState message={t('common.loading')} />;
