@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { buildBalls } from './build-balls.ts';
 import { buildCore, type VersionGroupOverrides } from './build-core.ts';
 import { buildPokedexes, type PokedexConfig } from './build-pokedexes.ts';
 import { type FormOverrides } from './classify.ts';
@@ -22,6 +23,8 @@ async function main() {
     await readJson<VersionGroupOverrides>('data/overrides/version-groups.json'),
   );
 
+  const balls = buildBalls(data.items, data.item_names);
+
   const sql = [
     insertStatements('public.regions', core.regions),
     insertStatements('public.generations', core.generations),
@@ -29,6 +32,7 @@ async function main() {
     insertStatements('public.games', core.games),
     insertStatements('public.species', core.species),
     insertStatements('public.forms', core.forms),
+    insertStatements('public.balls', balls),
   ].join('\n');
 
   const dexes = buildPokedexes(
@@ -52,6 +56,7 @@ async function main() {
 
   console.log(`PokeAPI ${POKEAPI_COMMIT.slice(0, 7)}, Showdown ${SHOWDOWN_COMMIT.slice(0, 7)}`);
   for (const [table, rows] of Object.entries(core)) console.log(`${table}: ${rows.length}`);
+  console.log(`balls: ${balls.length}`);
   console.log(`pokedexes: ${dexes.pokedexes.length}, entries: ${dexes.entries.length}, entry forms: ${dexes.entryForms.length}`);
   for (const warning of dexes.warnings) console.warn(`warning: ${warning}`);
 }

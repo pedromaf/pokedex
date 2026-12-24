@@ -17,6 +17,8 @@ const tables = [
   'pokemon_forms',
   'pokemon_form_names',
   'pokemon_dex_numbers',
+  'items',
+  'item_names',
 ] as const;
 
 export type PokeApiTable = (typeof tables)[number];

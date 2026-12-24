@@ -1,0 +1,514 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "balls": {
+                  Row: {
+                    "id": number,"is_hisuian": boolean,"name": string,"slug": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": number,"is_hisuian"?: boolean,"name": string,"slug": string,"sort_order": number
+                  }
+                  Update: {
+                    "id"?: number,"is_hisuian"?: boolean,"name"?: string,"slug"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"boxes": {
+                  Row: {
+                    "id": string,"name": string | null,"position": number,"storage_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"name"?: string | null,"position": number,"storage_id": string,"user_id": string
+                  }
+                  Update: {
+                    "id"?: string,"name"?: string | null,"position"?: number,"storage_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "boxes_storage_id_user_id_fkey"
+      columns: ["storage_id","user_id"]
+isOneToOne: false
+      referencedRelation: "storages"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"forms": {
+                  Row: {
+                    "form_name": string | null,"form_slug": string | null,"gender": Database["public"]['Enums']["form_gender"] | null,"id": number,"introduced_in_version_group_id": number,"is_default": boolean,"is_storable": boolean,"kind": Database["public"]['Enums']["form_kind"],"name": string,"pokemon_id": number,"region_id": number | null,"slug": string,"sort_order": number,"species_id": number,"sprite_female": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "form_name"?: string | null,"form_slug"?: string | null,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id": number,"introduced_in_version_group_id": number,"is_default": boolean,"is_storable": boolean,"kind": Database["public"]['Enums']["form_kind"],"name": string,"pokemon_id": number,"region_id"?: number | null,"slug": string,"sort_order": number,"species_id": number,"sprite_female"?: boolean
+                  }
+                  Update: {
+                    "form_name"?: string | null,"form_slug"?: string | null,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: number,"introduced_in_version_group_id"?: number,"is_default"?: boolean,"is_storable"?: boolean,"kind"?: Database["public"]['Enums']["form_kind"],"name"?: string,"pokemon_id"?: number,"region_id"?: number | null,"slug"?: string,"sort_order"?: number,"species_id"?: number,"sprite_female"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "forms_introduced_in_version_group_id_fkey"
+      columns: ["introduced_in_version_group_id"]
+isOneToOne: false
+      referencedRelation: "version_groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "forms_region_id_fkey"
+      columns: ["region_id"]
+isOneToOne: false
+      referencedRelation: "regions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "forms_species_id_fkey"
+      columns: ["species_id"]
+isOneToOne: false
+      referencedRelation: "species"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"games": {
+                  Row: {
+                    "id": number,"name": string,"slug": string,"sort_order": number,"version_group_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": number,"name": string,"slug": string,"sort_order": number,"version_group_id": number
+                  }
+                  Update: {
+                    "id"?: number,"name"?: string,"slug"?: string,"sort_order"?: number,"version_group_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "games_version_group_id_fkey"
+      columns: ["version_group_id"]
+isOneToOne: false
+      referencedRelation: "version_groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"generations": {
+                  Row: {
+                    "id": number,"main_region_id": number | null,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": number,"main_region_id"?: number | null,"slug": string
+                  }
+                  Update: {
+                    "id"?: number,"main_region_id"?: number | null,"slug"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "generations_main_region_id_fkey"
+      columns: ["main_region_id"]
+isOneToOne: false
+      referencedRelation: "regions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"living_dex_settings": {
+                  Row: {
+                    "normal_kinds": (Database["public"]['Enums']["form_kind"])[],"shiny_kinds": (Database["public"]['Enums']["form_kind"])[],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "normal_kinds"?: (Database["public"]['Enums']["form_kind"])[],"shiny_kinds"?: (Database["public"]['Enums']["form_kind"])[],"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "normal_kinds"?: (Database["public"]['Enums']["form_kind"])[],"shiny_kinds"?: (Database["public"]['Enums']["form_kind"])[],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"owned_pokemon": {
+                  Row: {
+                    "ball_id": number | null,"box_id": string | null,"counts_for_living_dex": boolean,"created_at": string,"form_id": number,"gender": Database["public"]['Enums']["form_gender"] | null,"id": string,"is_shiny": boolean,"nickname": string | null,"notes": string | null,"origin_game_id": number | null,"ot_id": string | null,"ot_name": string | null,"slot_index": number | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ball_id"?: number | null,"box_id"?: string | null,"counts_for_living_dex"?: boolean,"created_at"?: string,"form_id": number,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: string,"is_shiny"?: boolean,"nickname"?: string | null,"notes"?: string | null,"origin_game_id"?: number | null,"ot_id"?: string | null,"ot_name"?: string | null,"slot_index"?: number | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "ball_id"?: number | null,"box_id"?: string | null,"counts_for_living_dex"?: boolean,"created_at"?: string,"form_id"?: number,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: string,"is_shiny"?: boolean,"nickname"?: string | null,"notes"?: string | null,"origin_game_id"?: number | null,"ot_id"?: string | null,"ot_name"?: string | null,"slot_index"?: number | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "owned_pokemon_ball_id_fkey"
+      columns: ["ball_id"]
+isOneToOne: false
+      referencedRelation: "balls"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "owned_pokemon_box_id_user_id_fkey"
+      columns: ["box_id","user_id"]
+isOneToOne: false
+      referencedRelation: "boxes"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "owned_pokemon_form_id_fkey"
+      columns: ["form_id"]
+isOneToOne: false
+      referencedRelation: "forms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "owned_pokemon_origin_game_id_fkey"
+      columns: ["origin_game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pokedex_entries": {
+                  Row: {
+                    "entry_number": number,"pokedex_id": number,"species_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "entry_number": number,"pokedex_id": number,"species_id": number
+                  }
+                  Update: {
+                    "entry_number"?: number,"pokedex_id"?: number,"species_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pokedex_entries_pokedex_id_fkey"
+      columns: ["pokedex_id"]
+isOneToOne: false
+      referencedRelation: "pokedexes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pokedex_entries_species_id_fkey"
+      columns: ["species_id"]
+isOneToOne: false
+      referencedRelation: "species"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pokedex_entry_forms": {
+                  Row: {
+                    "form_id": number,"pokedex_id": number,"sort_order": number,"species_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "form_id": number,"pokedex_id": number,"sort_order": number,"species_id": number
+                  }
+                  Update: {
+                    "form_id"?: number,"pokedex_id"?: number,"sort_order"?: number,"species_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pokedex_entry_forms_form_id_fkey"
+      columns: ["form_id"]
+isOneToOne: false
+      referencedRelation: "forms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pokedex_entry_forms_pokedex_id_species_id_fkey"
+      columns: ["pokedex_id","species_id"]
+isOneToOne: false
+      referencedRelation: "pokedex_entries"
+      referencedColumns: ["pokedex_id","species_id"]
+    }
+                  ]
+                },"pokedexes": {
+                  Row: {
+                    "dlc_version_group_id": number | null,"id": number,"name": string,"slug": string,"sort_order": number,"version_group_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "dlc_version_group_id"?: number | null,"id": number,"name": string,"slug": string,"sort_order": number,"version_group_id": number
+                  }
+                  Update: {
+                    "dlc_version_group_id"?: number | null,"id"?: number,"name"?: string,"slug"?: string,"sort_order"?: number,"version_group_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pokedexes_dlc_version_group_id_fkey"
+      columns: ["dlc_version_group_id"]
+isOneToOne: false
+      referencedRelation: "version_groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pokedexes_version_group_id_fkey"
+      columns: ["version_group_id"]
+isOneToOne: false
+      referencedRelation: "version_groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"regions": {
+                  Row: {
+                    "id": number,"name": string,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": number,"name": string,"slug": string
+                  }
+                  Update: {
+                    "id"?: number,"name"?: string,"slug"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"save_form_progress": {
+                  Row: {
+                    "form_id": number,"pokedex_id": number,"save_id": string,"shiny_caught": boolean,"species_id": number,"status": Database["public"]['Enums']["dex_status"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "form_id": number,"pokedex_id": number,"save_id": string,"shiny_caught"?: boolean,"species_id": number,"status": Database["public"]['Enums']["dex_status"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "form_id"?: number,"pokedex_id"?: number,"save_id"?: string,"shiny_caught"?: boolean,"species_id"?: number,"status"?: Database["public"]['Enums']["dex_status"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "save_form_progress_pokedex_id_species_id_form_id_fkey"
+      columns: ["pokedex_id","species_id","form_id"]
+isOneToOne: false
+      referencedRelation: "pokedex_entry_forms"
+      referencedColumns: ["pokedex_id","species_id","form_id"]
+    },{
+      foreignKeyName: "save_form_progress_save_id_user_id_fkey"
+      columns: ["save_id","user_id"]
+isOneToOne: false
+      referencedRelation: "saves"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"saves": {
+                  Row: {
+                    "created_at": string,"game_id": number,"id": string,"name": string,"notes": string | null,"trainer_id": string | null,"trainer_name": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"game_id": number,"id"?: string,"name": string,"notes"?: string | null,"trainer_id"?: string | null,"trainer_name"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"game_id"?: number,"id"?: string,"name"?: string,"notes"?: string | null,"trainer_id"?: string | null,"trainer_name"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saves_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"species": {
+                  Row: {
+                    "gender_rate": number,"generation_id": number,"has_gender_differences": boolean,"id": number,"is_legendary": boolean,"is_mythical": boolean,"name": string,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "gender_rate": number,"generation_id": number,"has_gender_differences": boolean,"id": number,"is_legendary": boolean,"is_mythical": boolean,"name": string,"slug": string
+                  }
+                  Update: {
+                    "gender_rate"?: number,"generation_id"?: number,"has_gender_differences"?: boolean,"id"?: number,"is_legendary"?: boolean,"is_mythical"?: boolean,"name"?: string,"slug"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "species_generation_id_fkey"
+      columns: ["generation_id"]
+isOneToOne: false
+      referencedRelation: "generations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"storages": {
+                  Row: {
+                    "box_count": number,"id": string,"kind": Database["public"]['Enums']["storage_kind"],"layout_version": number,"slots_per_box": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "box_count": number,"id"?: string,"kind": Database["public"]['Enums']["storage_kind"],"layout_version"?: number,"slots_per_box": number,"user_id": string
+                  }
+                  Update: {
+                    "box_count"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["storage_kind"],"layout_version"?: number,"slots_per_box"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"version_groups": {
+                  Row: {
+                    "bank_compatible": boolean,"generation_id": number,"home_compatible": boolean,"id": number,"name": string,"parent_id": number | null,"slug": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bank_compatible"?: boolean,"generation_id": number,"home_compatible"?: boolean,"id": number,"name": string,"parent_id"?: number | null,"slug": string,"sort_order": number
+                  }
+                  Update: {
+                    "bank_compatible"?: boolean,"generation_id"?: number,"home_compatible"?: boolean,"id"?: number,"name"?: string,"parent_id"?: number | null,"slug"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "version_groups_generation_id_fkey"
+      columns: ["generation_id"]
+isOneToOne: false
+      referencedRelation: "generations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "version_groups_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "version_groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            [_ in never]: never
+          }
+          Enums: {
+            "dex_status": "seen"|"caught","form_gender": "male"|"female","form_kind": "default"|"regional"|"gender"|"alternate"|"cosmetic"|"held_item"|"battle_only"|"mega"|"gigantamax"|"unobtainable","storage_kind": "home"|"bank"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            "dex_status": ["seen", "caught"],"form_gender": ["male", "female"],"form_kind": ["default", "regional", "gender", "alternate", "cosmetic", "held_item", "battle_only", "mega", "gigantamax", "unobtainable"],"storage_kind": ["home", "bank"]
+          }
+        }
+} as const
