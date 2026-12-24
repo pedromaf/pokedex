@@ -16,8 +16,9 @@ type ConfirmDialogProps = {
 
 export function ConfirmDialog({ visible, title, message, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) {
   const { t } = useTranslation();
+  if (!visible) return null;
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.backdrop} onPress={onCancel}>
         <Pressable style={styles.dialog} onPress={() => undefined} testID="confirm-dialog">
           <Text style={styles.title}>{title}</Text>
