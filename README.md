@@ -21,6 +21,10 @@ Fill `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` with the publishable
 
 To open the app on a phone on the same network, set `EXPO_PUBLIC_SUPABASE_URL` to this machine's LAN IP instead of `127.0.0.1`.
 
+## Sprites and cries
+
+After `npm run db:reset`, run `npm run assets:build` to fill the `sprites` and `cries` buckets. Downloads are cached in `.cache/` (about 370 MB the first time), and later runs only upload files whose hash changed. To publish to a cloud project, set `ASSETS_SUPABASE_URL` and `ASSETS_SUPABASE_SECRET_KEY`.
+
 ## Scripts
 
 | Script | What it does |
@@ -34,4 +38,5 @@ To open the app on a phone on the same network, set `EXPO_PUBLIC_SUPABASE_URL` t
 | `npm run db:status` | Show local Supabase URLs and keys |
 | `npm run db:test` | Run the pgTAP database tests |
 | `npm test` | Run the Vitest unit tests |
+| `npm run assets:build` | Download HOME sprites and cries once, convert them to WebP/AAC and upload changed files to Supabase Storage |
 | `npm run seed:build` | Regenerate `supabase/seeds` from PokeAPI and Pokémon Showdown data plus `data/overrides` |
