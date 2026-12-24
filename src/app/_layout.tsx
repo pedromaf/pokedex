@@ -11,6 +11,8 @@ import { SessionProvider, useSession } from "@/features/auth/session-provider";
 import { SplashScreenController } from "@/features/auth/splash-screen-controller";
 import { colors, navigationTheme } from "@/theme";
 
+export { RouteErrorScreen as ErrorBoundary } from "@/features/navigation/fallback-screens";
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>

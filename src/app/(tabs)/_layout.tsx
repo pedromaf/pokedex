@@ -4,6 +4,7 @@ import { type ComponentProps } from 'react';
 import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { RouteErrorScreen } from '@/features/navigation/fallback-screens';
 import { Sidebar } from '@/features/navigation/sidebar';
 import { colors, useLayout } from '@/theme';
 
@@ -20,6 +21,10 @@ function tabIcon(name: IconName) {
     );
   };
 }
+
+export const unstable_settings = {
+  screenErrorBoundary: RouteErrorScreen,
+};
 
 export default function TabsLayout() {
   const { t } = useTranslation();
