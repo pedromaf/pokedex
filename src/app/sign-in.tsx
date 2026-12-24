@@ -86,6 +86,7 @@ export default function SignInScreen() {
               label={t(mode === 'signIn' ? 'auth.submitSignIn' : 'auth.submitSignUp')}
               onPress={() => void submit()}
               disabled={!canSubmit}
+              block
               testID="auth-submit"
             />
           </View>

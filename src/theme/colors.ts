@@ -6,6 +6,7 @@ export const colors = {
   text: '#E8EAED',
   textMuted: '#9AA0AB',
   accent: '#EF4444',
+  accentHovered: '#DC2626',
   caught: '#22C55E',
   partial: '#F59E0B',
   shiny: '#FACC15',
