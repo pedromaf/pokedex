@@ -8,9 +8,12 @@ import { fetchAll } from './fetch-all';
 import { type FormGender } from './reference';
 import { supabase } from './supabase';
 
+export const BOX_NAME_MAX_LENGTH = 16;
+
 export type Box = {
   id: string;
   position: number;
+  defaultNumber: number;
   name: string | null;
 };
 
@@ -48,7 +51,11 @@ async function fetchStorages(): Promise<Storage[]> {
   const [storages, boxes] = await Promise.all([
     supabase.from('storages').select('id, kind, slots_per_box, layout_version'),
     fetchAll((from, to) =>
-      supabase.from('boxes').select('id, storage_id, position, name').order('position').range(from, to),
+      supabase
+        .from('boxes')
+        .select('id, storage_id, position, default_number, name')
+        .order('position')
+        .range(from, to),
     ),
   ]);
   if (storages.error) throw storages.error;
@@ -60,7 +67,7 @@ async function fetchStorages(): Promise<Storage[]> {
       layoutVersion: row.layout_version,
       boxes: boxes
         .filter((box) => box.storage_id === row.id)
-        .map((box) => ({ id: box.id, position: box.position, name: box.name })),
+        .map((box) => ({ id: box.id, position: box.position, defaultNumber: box.default_number, name: box.name })),
     }))
     .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'home' ? -1 : 1));
 }
@@ -248,6 +255,35 @@ export function useRenameBox() {
       const { error } = await supabase.from('boxes').update({ name }).eq('id', boxId);
       if (error) throw error;
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: storagesKey }),
+  });
+}
+
+export function useSetBoxOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    scope: { id: 'boxes' },
+    mutationFn: async ({ storageId, boxIds }: { storageId: string; boxIds: string[] }) => {
+      const { error } = await supabase.rpc('set_box_order', { target_storage_id: storageId, box_ids: boxIds });
+      if (error) throw error;
+    },
+    onMutate: async ({ storageId, boxIds }) => {
+      await queryClient.cancelQueries({ queryKey: storagesKey });
+      const previous = queryClient.getQueryData<Storage[]>(storagesKey);
+      queryClient.setQueryData<Storage[]>(storagesKey, (current) =>
+        current?.map((storage) => {
+          if (storage.id !== storageId) return storage;
+          const byId = new Map(storage.boxes.map((box) => [box.id, box]));
+          const boxes = boxIds.flatMap((id, position) => {
+            const box = byId.get(id);
+            return box ? [{ ...box, position }] : [];
+          });
+          return { ...storage, boxes };
+        }),
+      );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => queryClient.setQueryData(storagesKey, context?.previous),
     onSettled: () => queryClient.invalidateQueries({ queryKey: storagesKey }),
   });
 }
