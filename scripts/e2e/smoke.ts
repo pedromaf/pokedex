@@ -68,6 +68,30 @@ async function expectText(locator: Locator, text: string) {
   failures.push(`${step}: expected text "${text}", got "${await locator.textContent()}"`);
 }
 
+async function addPokemon(slot: string, query: string, speciesId: number) {
+  await page.getByTestId(slot).click();
+  await page.getByTestId('add-pokemon-search').fill(query);
+  await page.getByTestId(`add-species-${speciesId}`).click();
+  if (await page.getByTestId('add-confirm').isDisabled()) await page.getByTestId(`add-form-${speciesId}`).click();
+  await page.getByTestId('add-confirm').click();
+  await page.getByTestId('pokemon-sheet').waitFor({ timeout: 15000 });
+  await page.getByTestId('pokemon-sheet-close').click();
+}
+
+async function dragBetween(fromTestId: string, toTestId: string) {
+  const from = await page.getByTestId(fromTestId).boundingBox();
+  const to = await page.getByTestId(toTestId).boundingBox();
+  if (!from || !to) throw new Error(`cannot drag ${fromTestId} to ${toTestId}`);
+  const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  const end = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  for (let step = 1; step <= 12; step += 1) {
+    await page.mouse.move(start.x + ((end.x - start.x) * step) / 12, start.y + ((end.y - start.y) * step) / 12);
+  }
+  await page.mouse.up();
+}
+
 async function expectSignedIn() {
   await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'), { timeout: 15000 });
 }
@@ -151,6 +175,32 @@ try {
   await page.getByTestId('new-save-scarlet-violet').waitFor();
   if ((await page.getByText('E2E Scarlet').count()) > 0) failures.push('delete save: save still listed');
   console.log('checked delete save');
+
+  step = 'boxes';
+  await page.goto(`${baseUrl}/storage`, { waitUntil: 'networkidle' });
+  await addPokemon('home-slot-0', 'pikachu', 25);
+  await expectAttribute(page.getByTestId('home-slot-0'), 'aria-label', 'Pikachu');
+  await dragBetween('home-slot-0', 'home-slot-7');
+  await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
+  console.log('checked add and drag in HOME');
+
+  step = 'bank to home';
+  await page.getByRole('radio', { name: 'Pokémon Bank' }).click();
+  await addPokemon('bank-slot-0', 'bulba', 1);
+  await page.getByTestId('bank-slot-0').click();
+  await page.getByTestId('pokemon-send-home').click();
+  await page.getByTestId('confirm-accept').click();
+  await expectAttribute(page.getByTestId('bank-slot-0'), 'aria-label', 'Espaço 1 vazio');
+  await page.getByRole('radio', { name: 'Pokémon HOME' }).click();
+  await expectAttribute(page.getByTestId('home-slot-0'), 'aria-label', 'Bulbasaur');
+  console.log('checked Bank to HOME transfer');
+
+  step = 'delete pokemon';
+  await page.getByTestId('home-slot-7').click();
+  await page.getByTestId('pokemon-delete').click();
+  await page.getByTestId('pokemon-confirm-delete').click();
+  await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Espaço 8 vazio');
+  console.log('checked delete Pokémon');
 
   step = 'sign out';
   await page.goto(`${baseUrl}/settings`, { waitUntil: 'networkidle' });

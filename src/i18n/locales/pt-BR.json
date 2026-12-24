@@ -9,7 +9,10 @@
     "loading": "Carregando…",
     "loadError": "Não foi possível carregar. Verifique a conexão e tente de novo.",
     "saveError": "Não foi possível salvar. Tente de novo.",
-    "notFound": "Não encontrado."
+    "notFound": "Não encontrado.",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "search": "Buscar"
   },
   "tabs": {
     "dashboard": "Início",
@@ -102,6 +105,56 @@
       "default": "Padrão",
       "male": "Macho",
       "female": "Fêmea"
+    }
+  },
+  "boxes": {
+    "home": "Pokémon HOME",
+    "bank": "Pokémon Bank",
+    "boxName": "Caixa {{number}}",
+    "boxPosition": "{{current}} de {{total}}",
+    "previous": "Caixa anterior",
+    "next": "Próxima caixa",
+    "pickBox": "Caixas",
+    "rename": "Nome da caixa atual",
+    "emptySlot": "Espaço {{number}} vazio",
+    "moveError": "Não foi possível concluir. Tente de novo.",
+    "homeFull": "O HOME está cheio.",
+    "blocks": {
+      "home_to_bank": "Pokémon que chegaram ao HOME não voltam para o Bank.",
+      "form_not_in_bank": "Essa forma não existe nos jogos compatíveis com o Bank.",
+      "origin_not_in_bank": "Pokémon de jogos do Switch não podem ir para o Bank.",
+      "slot_occupied": "Esse espaço está ocupado."
+    },
+    "oneWay": {
+      "title": "Enviar para o HOME?",
+      "message": "Pokémon que vão do Bank para o HOME não podem voltar.",
+      "confirm": "Enviar"
+    },
+    "add": {
+      "title": "Adicionar Pokémon",
+      "search": "Buscar por nome ou número",
+      "chooseForm": "Escolha a forma",
+      "confirm": "Adicionar",
+      "notInBank": "Não vai para o Bank"
+    },
+    "pokemon": {
+      "nickname": "Apelido",
+      "shiny": "Shiny",
+      "genderUnknown": "Não informado",
+      "ball": "Poké Ball",
+      "hisuianBall": "{{name}} (Hisui)",
+      "origin": "Jogo de origem",
+      "generation": "Geração {{number}}",
+      "notSet": "Não informado",
+      "otName": "Treinador original (OT)",
+      "otId": "ID do OT",
+      "notes": "Notas",
+      "countsForLivingDex": "Conta para a Living Dex",
+      "location": "{{storage}} · {{box}} · espaço {{slot}}",
+      "unboxed": "Sem caixa",
+      "sendToHome": "Enviar para o HOME",
+      "delete": "Excluir",
+      "confirmDelete": "Confirmar exclusão"
     }
   }
 }

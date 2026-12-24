@@ -9,7 +9,10 @@
     "loading": "Loading…",
     "loadError": "Could not load. Check your connection and try again.",
     "saveError": "Could not save. Try again.",
-    "notFound": "Not found."
+    "notFound": "Not found.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "search": "Search"
   },
   "tabs": {
     "dashboard": "Home",
@@ -102,6 +105,56 @@
       "default": "Default",
       "male": "Male",
       "female": "Female"
+    }
+  },
+  "boxes": {
+    "home": "Pokémon HOME",
+    "bank": "Pokémon Bank",
+    "boxName": "Box {{number}}",
+    "boxPosition": "{{current}} of {{total}}",
+    "previous": "Previous box",
+    "next": "Next box",
+    "pickBox": "Boxes",
+    "rename": "Current box name",
+    "emptySlot": "Empty slot {{number}}",
+    "moveError": "Could not finish. Try again.",
+    "homeFull": "HOME is full.",
+    "blocks": {
+      "home_to_bank": "Pokémon that reached HOME cannot return to Bank.",
+      "form_not_in_bank": "This form does not exist in Bank-compatible games.",
+      "origin_not_in_bank": "Pokémon from Switch games cannot go to Bank.",
+      "slot_occupied": "This slot is taken."
+    },
+    "oneWay": {
+      "title": "Send to HOME?",
+      "message": "Pokémon moved from Bank to HOME cannot go back.",
+      "confirm": "Send"
+    },
+    "add": {
+      "title": "Add Pokémon",
+      "search": "Search by name or number",
+      "chooseForm": "Choose the form",
+      "confirm": "Add",
+      "notInBank": "Cannot go to Bank"
+    },
+    "pokemon": {
+      "nickname": "Nickname",
+      "shiny": "Shiny",
+      "genderUnknown": "Not set",
+      "ball": "Poké Ball",
+      "hisuianBall": "{{name}} (Hisui)",
+      "origin": "Origin game",
+      "generation": "Generation {{number}}",
+      "notSet": "Not set",
+      "otName": "Original trainer (OT)",
+      "otId": "OT ID",
+      "notes": "Notes",
+      "countsForLivingDex": "Counts for the Living Dex",
+      "location": "{{storage}} · {{box}} · slot {{slot}}",
+      "unboxed": "Not in a box",
+      "sendToHome": "Send to HOME",
+      "delete": "Delete",
+      "confirmDelete": "Confirm deletion"
     }
   }
 }

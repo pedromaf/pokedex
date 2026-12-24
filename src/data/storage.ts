@@ -251,3 +251,17 @@ export function useRenameBox() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: storagesKey }),
   });
 }
+
+export async function findFirstFreeSlot(kind: StorageKind): Promise<SlotRef | null> {
+  const { data, error } = await supabase.rpc('first_free_slot', { storage: kind });
+  if (error) throw error;
+  const row = data[0];
+  return row ? { boxId: row.box_id, slot: row.slot_index } : null;
+}
+
+export function errorHint(error: unknown): string | null {
+  if (typeof error === 'object' && error !== null && 'hint' in error && typeof error.hint === 'string') {
+    return error.hint;
+  }
+  return null;
+}
