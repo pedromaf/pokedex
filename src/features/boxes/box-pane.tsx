@@ -1,6 +1,6 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 
 import { SegmentedControl } from '@/components/segmented-control';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
@@ -13,6 +13,8 @@ import { BoxOverview } from './box-overview';
 import { BoxTabStrip, type StripAction, type StripTab } from './box-tab-strip';
 
 export const PANE_PADDING = spacing.md;
+const MIN_SLOT = 40;
+const MAX_SLOT = 160;
 
 type BoxPaneProps = {
   groupIndex: number;
@@ -21,8 +23,7 @@ type BoxPaneProps = {
   actions: StripAction[];
   canCloseTabs: boolean;
   focused: boolean;
-  width: number;
-  slotSize: number;
+  fillHeight: boolean;
   storages: Storage[];
   pokemon: OwnedPokemon[];
   update: (change: (workspace: Workspace) => Workspace) => void;
@@ -46,8 +47,7 @@ export function BoxPane({
   actions,
   canCloseTabs,
   focused,
-  width,
-  slotSize,
+  fillHeight,
   storages,
   pokemon,
   update,
@@ -58,7 +58,20 @@ export function BoxPane({
   const { t } = useTranslation();
   const storage = storages.find((candidate) => candidate.kind === tab.kind);
   const rows = storage ? storage.slotsPerBox / BOX_COLUMNS : 5;
-  const bodyHeight = BOX_HEADER_HEIGHT + spacing.sm + slotSize * rows;
+  const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
+  const byWidth = frame ? Math.floor(frame.width / BOX_COLUMNS) : 0;
+  const byHeight =
+    frame && fillHeight ? Math.floor((frame.height - BOX_HEADER_HEIGHT - spacing.sm) / rows) : MAX_SLOT;
+  const slotSize = Math.max(MIN_SLOT, Math.min(MAX_SLOT, byWidth, byHeight));
+
+  function measureFrame(event: LayoutChangeEvent) {
+    const { width, height } = event.nativeEvent.layout;
+    setFrame((current) =>
+      current && current.width === width && (!fillHeight || current.height === height)
+        ? current
+        : { width, height },
+    );
+  }
   const testPrefix = testPrefixFor(tab.kind, groupIndex);
 
   const change = useCallback(
@@ -70,7 +83,9 @@ export function BoxPane({
     (next: (index: number) => number) =>
       update((workspace) => {
         const current = workspace.groups[groupIndex]?.tabs.find((candidate) => candidate.id === tab.id);
-        return current ? updateTab(workspace, groupIndex, tab.id, { boxIndex: next(current.boxIndex) }) : workspace;
+        return current
+          ? updateTab(workspace, groupIndex, tab.id, { boxIndex: next(current.boxIndex) })
+          : workspace;
       }),
     [groupIndex, tab.id, update],
   );
@@ -81,7 +96,9 @@ export function BoxPane({
   }
 
   return (
-    <View style={[styles.pane, { width }, focused && styles.paneFocused]} testID={`box-pane-${groupIndex}`}>
+    <View
+      style={[styles.pane, fillHeight && styles.fill, focused && styles.paneFocused]}
+      testID={`box-pane-${groupIndex}`}>
       <BoxTabStrip
         tabs={stripTabs}
         actions={actions}
@@ -89,7 +106,7 @@ export function BoxPane({
         onActivate={(group, tabId) => update((workspace) => activateTab(workspace, group, tabId))}
         onClose={(group, tabId) => update((workspace) => closeTab(workspace, group, tabId))}
       />
-      <View style={styles.body}>
+      <View style={[styles.body, fillHeight && styles.fill]}>
         <SegmentedControl
           options={[
             { value: 'home', label: t('boxes.home') },
@@ -98,9 +115,9 @@ export function BoxPane({
           value={tab.kind}
           onChange={changeKind}
         />
-        {storage ? (
-          tab.mode === 'overview' ? (
-            <View style={[styles.boardFrame, { height: bodyHeight }]}>
+        <View style={[styles.boardFrame, fillHeight && styles.fill]} onLayout={measureFrame}>
+          {storage && frame ? (
+            tab.mode === 'overview' ? (
               <BoxOverview
                 key={tab.id}
                 storage={storage}
@@ -111,9 +128,7 @@ export function BoxPane({
                 onOpenBox={(index) => change({ mode: 'box', boxIndex: index })}
                 onBack={() => change({ mode: 'box' })}
               />
-            </View>
-          ) : (
-            <View style={[styles.boardFrame, { height: bodyHeight }]}>
+            ) : (
               <BoxBoard
                 storage={storage}
                 pokemon={pokemon}
@@ -127,9 +142,9 @@ export function BoxPane({
                 onOpenOverview={() => change({ mode: 'overview' })}
                 onRename={onRename}
               />
-            </View>
-          )
-        ) : null}
+            )
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -146,9 +161,12 @@ const styles = StyleSheet.create({
   paneFocused: {
     borderColor: colors.textMuted,
   },
+  fill: {
+    flex: 1,
+  },
   body: {
     padding: PANE_PADDING,
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   boardFrame: {
     alignItems: 'center',

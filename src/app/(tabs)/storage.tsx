@@ -43,8 +43,7 @@ import {
   type StorageKind,
 } from '@/domain/transfer';
 import { AddPokemonSheet } from '@/features/boxes/add-pokemon-sheet';
-import { BOX_COLUMNS } from '@/features/boxes/box-board';
-import { BoxPane, PANE_PADDING } from '@/features/boxes/box-pane';
+import { BoxPane } from '@/features/boxes/box-pane';
 import { type StripAction, type StripTab } from '@/features/boxes/box-tab-strip';
 import { boxName } from '@/features/boxes/box-name';
 import { type DragItem, DragProvider, type DropTarget } from '@/features/boxes/drag-context';
@@ -52,16 +51,13 @@ import { PokemonSheet } from '@/features/boxes/pokemon-sheet';
 import { RenameBoxDialog } from '@/features/boxes/rename-box-dialog';
 import { spacing, useLayout } from '@/theme';
 
-const MAX_SLOT = 64;
-const MAX_SLOT_DESKTOP = 84;
-const PANE_BORDER = 1;
 
 type AddTarget = { kind: StorageKind; target: SlotRef };
 type PendingMove = { pokemonId: string; target: SlotRef };
 
 export default function StorageScreen() {
   const { t } = useTranslation();
-  const { desktop, contentWidth } = useLayout();
+  const { desktop } = useLayout();
   const savedWorkspace = useBoxWorkspace();
   const reference = useReferenceData();
   const storages = useStorages();
@@ -84,11 +80,6 @@ export default function StorageScreen() {
     return clampWorkspace(savedWorkspace, { home: count('home'), bank: count('bank') });
   }, [savedWorkspace, storageList]);
   const split = desktop && workspace.groups.length > 1;
-  const paneWidth = split ? (contentWidth - spacing.lg) / 2 : contentWidth;
-  const slotSize = Math.min(
-    desktop ? MAX_SLOT_DESKTOP : MAX_SLOT,
-    Math.floor((paneWidth - PANE_PADDING * 2 - PANE_BORDER * 2) / BOX_COLUMNS),
-  );
 
   const boxKinds = useMemo(
     () => new Map(storageList.flatMap((storage) => storage.boxes.map((box) => [box.id, storage.kind] as const))),
@@ -278,8 +269,7 @@ export default function StorageScreen() {
         actions={actionsFor(groupIndex, tab)}
         canCloseTabs={tabCount(workspace) > 1}
         focused={split && workspace.activeGroup === groupIndex}
-        width={paneWidth}
-        slotSize={slotSize}
+        fillHeight={desktop}
         storages={storageList}
         pokemon={pokemon}
         update={setBoxWorkspace}
@@ -293,7 +283,7 @@ export default function StorageScreen() {
   return (
     <Screen title={t('tabs.storage')}>
       <DragProvider onDrop={handleDrop}>
-        <View style={[styles.panes, split && styles.panesSplit]}>{panes}</View>
+        <View style={[styles.panes, desktop && styles.panesFill, split && styles.panesSplit]}>{panes}</View>
       </DragProvider>
       <AddPokemonSheet
         visible={adding !== null}
@@ -359,10 +349,12 @@ export default function StorageScreen() {
 
 const styles = StyleSheet.create({
   panes: {
-    gap: spacing.lg,
+    gap: spacing.md,
+  },
+  panesFill: {
+    flex: 1,
   },
   panesSplit: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
   },
 });

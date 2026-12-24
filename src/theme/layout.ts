@@ -1,14 +1,14 @@
 import { spacing } from './spacing';
 
 export const DESKTOP_MIN_WIDTH = 1024;
-export const SIDEBAR_WIDTH = 240;
+export const SIDEBAR_WIDTH = 220;
 
-export const contentMaxWidth = {
-  wide: 1280,
+export const contentMaxWidth: Record<ContentSize, number | null> = {
+  wide: null,
   narrow: 760,
-} as const;
+};
 
-export type ContentSize = keyof typeof contentMaxWidth;
+export type ContentSize = 'wide' | 'narrow';
 
 export type Layout = {
   desktop: boolean;
@@ -18,7 +18,7 @@ export type Layout = {
 
 export function layoutFor(windowWidth: number, size: ContentSize = 'wide'): Layout {
   const desktop = windowWidth >= DESKTOP_MIN_WIDTH;
-  const padding = desktop ? spacing.xxl : spacing.lg;
+  const padding = spacing.lg;
   const available = (desktop ? windowWidth - SIDEBAR_WIDTH : windowWidth) - padding * 2;
-  return { desktop, padding, contentWidth: Math.max(0, Math.min(available, contentMaxWidth[size])) };
+  return { desktop, padding, contentWidth: Math.max(0, Math.min(available, contentMaxWidth[size] ?? available)) };
 }
