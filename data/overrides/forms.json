@@ -47,5 +47,28 @@
   "unobtainablePrefixes": [
     "scatterbug-",
     "spewpa-"
+  ],
+  "maleOnly": [
+    "pikachu-original-cap",
+    "pikachu-hoenn-cap",
+    "pikachu-sinnoh-cap",
+    "pikachu-unova-cap",
+    "pikachu-kalos-cap",
+    "pikachu-alola-cap",
+    "pikachu-partner-cap",
+    "pikachu-world-cap"
+  ],
+  "femaleRegional": [
+    "sneasel-hisui"
+  ],
+  "noShiny": [
+    "pikachu-original-cap",
+    "pikachu-hoenn-cap",
+    "pikachu-sinnoh-cap",
+    "pikachu-unova-cap",
+    "pikachu-kalos-cap",
+    "pikachu-alola-cap",
+    "pikachu-partner-cap",
+    "pikachu-world-cap"
   ]
 }

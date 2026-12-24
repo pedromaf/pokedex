@@ -21,6 +21,7 @@ export type CoreSeed = {
 };
 
 export const GENERATED_FEMALE_FORM_ID_OFFSET = 100000;
+export const GENERATED_REGIONAL_FEMALE_FORM_ID_OFFSET = 200000;
 
 const MAX_BANK_GENERATION = 7;
 const FIRST_GENDER_DIFFERENCE_VERSION_GROUP = 'diamond-pearl';
@@ -193,7 +194,9 @@ export function buildCore(
       formOverrides,
     );
     const names = formNames.get(row.id);
-    const formName = names?.form_name || (classification.gender === 'male' ? 'Male' : null);
+    const baseFormName = names?.form_name || (classification.gender === 'male' ? 'Male' : null);
+    const regionalMale = classification.kind === 'regional' && classification.gender === 'male';
+    const formName = regionalMale ? `${baseFormName} (Male)` : baseFormName;
 
     const form: SqlRow = {
       id: int(row.id),
@@ -212,6 +215,7 @@ export function buildCore(
       introduced_in_version_group_id: int(row.introduced_in_version_group_id),
       pokemon_id: int(row.pokemon_id),
       sprite_female: classification.kind === 'gender' && !hasOwnPokemon,
+      shiny_available: !formOverrides.noShiny.includes(row.identifier),
       sort_order: int(row.order) * 10,
     };
     forms.push(form);
@@ -248,7 +252,27 @@ export function buildCore(
       introduced_in_version_group_id: introducedInId,
       pokemon_id: defaultForm.pokemon_id,
       sprite_female: true,
+      shiny_available: true,
       sort_order: (defaultForm.sort_order as number) + 5,
+    });
+  }
+
+  for (const slug of formOverrides.femaleRegional) {
+    const regional = required(
+      forms.find((form) => form.slug === slug && form.kind === 'regional'),
+      `Unknown regional form ${slug}`,
+    );
+    forms.push({
+      ...regional,
+      id: GENERATED_REGIONAL_FEMALE_FORM_ID_OFFSET + (regional.id as number),
+      slug: `${slug}-female`,
+      form_slug: `${regional.form_slug as string}-female`,
+      form_name: `${String(regional.form_name).replace(/ \(Male\)$/, '')} (Female)`,
+      kind: 'gender',
+      gender: 'female',
+      is_default: false,
+      sprite_female: true,
+      sort_order: (regional.sort_order as number) + 5,
     });
   }
 

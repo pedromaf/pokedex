@@ -18,6 +18,9 @@ export type FormOverrides = {
   battleOnly: string[];
   unobtainable: string[];
   unobtainablePrefixes: string[];
+  maleOnly: string[];
+  femaleRegional: string[];
+  noShiny: string[];
 };
 
 export type FormFacts = {
@@ -82,6 +85,8 @@ export function classifyForm(facts: FormFacts, overrides: FormOverrides): FormCl
   let gender: FormGender | null = null;
   if (kind === 'gender') gender = 'female';
   else if (facts.isSpeciesDefault && facts.speciesHasFemaleForm) gender = 'male';
+  else if (overrides.maleOnly.includes(facts.slug)) gender = 'male';
+  else if (kind === 'regional' && overrides.femaleRegional.includes(facts.slug)) gender = 'male';
 
   return { kind, regionSlug, gender, isStorable: storableKinds.has(kind) };
 }
