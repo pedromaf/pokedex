@@ -180,6 +180,16 @@
       "label": "Ao soltar caixas: {{mode}}",
       "otherStorage": "Caixas só mudam de lugar dentro do mesmo armazenamento.",
       "noRoom": "As caixas selecionadas não cabem nessa posição."
+    },
+    "selectPokemon": "Selecionar Pokémon",
+    "selectedPokemon": "{{count}} selecionados",
+    "groupMove": {
+      "otherStorage": "Vários Pokémon só mudam de lugar dentro do mesmo armazenamento.",
+      "noRoom": "Os Pokémon selecionados não cabem nessa caixa.",
+      "freeSlotsTitle": "Não cabe no mesmo formato",
+      "freeSlotsMessage": "Os {{count}} Pokémon vão para os espaços livres da caixa, na ordem em que foram selecionados, a partir do primeiro espaço livre.",
+      "confirm": "Mover",
+      "failed": "Não foi possível mover os Pokémon. Um dos espaços já está ocupado."
     }
   }
 }

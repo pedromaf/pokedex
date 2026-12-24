@@ -92,3 +92,14 @@ export function applyGroupPlacements<T extends { id: string; boxId: string | nul
     return slot === undefined ? entry : { ...entry, boxId, slot };
   });
 }
+
+export function occupiedInBox<T extends { id: string; boxId: string | null; slot: number | null }>(
+  pokemon: readonly T[],
+  boxId: string,
+): Map<number, string> {
+  const occupied = new Map<number, string>();
+  for (const entry of pokemon) {
+    if (entry.boxId === boxId && entry.slot !== null) occupied.set(entry.slot, entry.id);
+  }
+  return occupied;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyGroupPlacements, planGroupMove, slotsInRectangle } from './group-move';
+import { applyGroupPlacements, occupiedInBox, planGroupMove, slotsInRectangle } from './group-move';
 
 const grid = { columns: 6, rows: 5 };
 
@@ -126,5 +126,16 @@ describe('applyGroupPlacements', () => {
       { id: 'b', boxId: 'two', slot: 7 },
       { id: 'c', boxId: 'two', slot: 5 },
     ]);
+  });
+});
+
+describe('occupiedInBox', () => {
+  it('maps the slots of one box to the Pokémon in them', () => {
+    const pokemon = [
+      { id: 'a', boxId: 'one', slot: 3 },
+      { id: 'b', boxId: 'two', slot: 3 },
+      { id: 'c', boxId: null, slot: null },
+    ];
+    expect(occupiedInBox(pokemon, 'one')).toEqual(new Map([[3, 'a']]));
   });
 });

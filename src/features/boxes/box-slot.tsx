@@ -6,17 +6,20 @@ import { type OwnedPokemon } from '@/data/storage';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { colors, radius } from '@/theme';
 
-import { useDragApi } from './drag-context';
-
 type BoxSlotProps = {
   pokemon: OwnedPokemon | null;
   size: number;
   label: string;
   hovered: boolean;
   dragging: boolean;
-  sourceKey: string;
+  selecting: boolean;
+  selected: boolean;
   dragSource: boolean;
   onPress: () => void;
+  onGestureStart: (x: number, y: number) => void;
+  onGestureMove: (x: number, y: number) => void;
+  onGestureEnd: (x: number, y: number, canceled: boolean) => void;
+  isRecentGesture: () => boolean;
   testID: string;
 };
 
@@ -26,41 +29,39 @@ function BoxSlotView({
   label,
   hovered,
   dragging,
-  sourceKey,
+  selecting,
+  selected,
   dragSource,
   onPress,
+  onGestureStart,
+  onGestureMove,
+  onGestureEnd,
+  isRecentGesture,
   testID,
 }: BoxSlotProps) {
-  const drag = useDragApi();
   const pan = usePanGesture({
     minDistance: 4,
     runOnJS: true,
-    enabled: pokemon !== null || dragSource,
-    onActivate: (event) => {
-      if (pokemon) {
-        drag.begin(
-          { type: 'pokemon', sourceKey, pokemonId: pokemon.id, formId: pokemon.formId, shiny: pokemon.isShiny },
-          event.absoluteX,
-          event.absoluteY,
-        );
-      }
-    },
-    onUpdate: (event) => drag.update(event.absoluteX, event.absoluteY),
-    onDeactivate: (event) => drag.end(event.absoluteX, event.absoluteY, event.canceled),
+    enabled: pokemon !== null || dragSource || selecting,
+    onActivate: (event) => onGestureStart(event.absoluteX, event.absoluteY),
+    onUpdate: (event) => onGestureMove(event.absoluteX, event.absoluteY),
+    onDeactivate: (event) => onGestureEnd(event.absoluteX, event.absoluteY, event.canceled),
   });
 
   return (
     <GestureDetector gesture={pan}>
       <View style={{ width: size, height: size }} collapsable={false}>
         <Pressable
-          accessibilityRole="button"
+          accessibilityRole={selecting ? 'checkbox' : 'button'}
           accessibilityLabel={label}
+          accessibilityState={selecting ? { checked: selected } : undefined}
           onPress={() => {
-            if (!drag.recentlyDragged(sourceKey)) onPress();
+            if (!isRecentGesture()) onPress();
           }}
           testID={testID}
           style={({ pressed }) => [
             styles.slot,
+            selected && styles.selected,
             hovered && styles.hovered,
             pressed && styles.pressed,
           ]}>
@@ -68,6 +69,11 @@ function BoxSlotView({
             <View style={[styles.content, dragging && styles.dragging]} pointerEvents="none">
               <PokemonSprite formId={pokemon.formId} shiny={pokemon.isShiny} size={size - 6} />
               {pokemon.isShiny ? <Text style={styles.shiny}>★</Text> : null}
+            </View>
+          ) : null}
+          {selected ? (
+            <View style={styles.check} pointerEvents="none">
+              <Text style={styles.checkGlyph}>✓</Text>
             </View>
           ) : null}
         </Pressable>
@@ -92,6 +98,27 @@ const styles = StyleSheet.create({
   hovered: {
     borderColor: colors.accent,
     backgroundColor: colors.border,
+  },
+  selected: {
+    borderColor: colors.sandbox,
+    backgroundColor: colors.sandboxTint,
+  },
+  check: {
+    position: 'absolute',
+    bottom: 1,
+    right: 1,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.sandbox,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkGlyph: {
+    color: colors.text,
+    fontSize: 9,
+    lineHeight: 10,
+    fontWeight: '700',
   },
   pressed: {
     opacity: 0.7,
