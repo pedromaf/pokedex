@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Section } from '@/components/section';
+import { Toggle } from '@/components/toggle';
 import { toggleKind, useLivingDexSettings, useUpdateLivingDexSettings } from '@/data/living-dex-settings';
 import { type LivingDexMode, OPTIONAL_FORM_KINDS } from '@/domain/living-dex';
 import { colors, spacing } from '@/theme';
@@ -34,15 +35,14 @@ export function LivingDexSection() {
           </View>
           {modes.map((mode) => (
             <View key={mode} style={styles.column}>
-              <Switch
+              <Toggle
                 testID={`living-kind-${mode}-${kind}`}
                 disabled={!current}
                 value={current?.[mode].includes(kind) ?? false}
                 onValueChange={() =>
                   current && update.mutate({ mode, kinds: toggleKind(current[mode], kind) })
                 }
-                trackColor={{ true: mode === 'shiny' ? colors.shiny : colors.caught, false: colors.border }}
-                thumbColor={colors.text}
+                color={mode === 'shiny' ? colors.shiny : colors.caught}
               />
             </View>
           ))}

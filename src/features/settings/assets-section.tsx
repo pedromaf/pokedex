@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Section } from '@/components/section';
 import { SegmentedControl } from '@/components/segmented-control';
+import { Toggle } from '@/components/toggle';
 import { fetchRemoteManifest } from '@/data/assets/manifest';
 import {
   deleteOfflinePack,
@@ -53,9 +54,7 @@ function OfflinePack() {
           ? t('settings.assets.offlineInstalled', { date: new Date(installedAt).toLocaleDateString() })
           : t('settings.assets.offlineNotInstalled')}
       </Text>
-      {progress ? (
-        <Text style={styles.hint}>{t('settings.assets.offlineProgress', progress)}</Text>
-      ) : null}
+      {progress ? <Text style={styles.hint}>{t('settings.assets.offlineProgress', progress)}</Text> : null}
       {status === 'error' ? <Text style={styles.error}>{t('settings.assets.offlineError')}</Text> : null}
       <View style={styles.row}>
         <Button
@@ -91,7 +90,7 @@ export function AssetsSection() {
           <Text style={styles.hint}>{t('settings.assets.previewHint')}</Text>
           <View style={styles.row}>
             <Text style={styles.label}>{t('settings.assets.shiny')}</Text>
-            <Switch value={shiny} onValueChange={setShiny} trackColor={{ true: colors.shiny }} />
+            <Toggle value={shiny} onValueChange={setShiny} color={colors.shiny} />
           </View>
         </View>
       </View>
@@ -110,14 +109,17 @@ export function AssetsSection() {
 
       <View style={styles.row}>
         <Text style={[styles.label, styles.grow]}>{t('settings.assets.playCryOnOpen')}</Text>
-        <Switch
+        <Toggle
           value={preferences.playCryOnOpen}
           onValueChange={(playCryOnOpen) => setPreferences({ playCryOnOpen })}
-          trackColor={{ true: colors.accent }}
         />
       </View>
 
-      {offlinePackSupported ? <OfflinePack /> : <Text style={styles.hint}>{t('settings.assets.offlineWebOnly')}</Text>}
+      {offlinePackSupported ? (
+        <OfflinePack />
+      ) : (
+        <Text style={styles.hint}>{t('settings.assets.offlineWebOnly')}</Text>
+      )}
     </Section>
   );
 }

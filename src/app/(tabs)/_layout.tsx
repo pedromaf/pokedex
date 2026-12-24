@@ -1,6 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Tabs } from 'expo-router/js-tabs';
 import { type ComponentProps } from 'react';
+import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Sidebar } from '@/features/navigation/sidebar';
@@ -32,7 +33,11 @@ export default function TabsLayout() {
         tabBarPosition: desktop ? 'left' : 'bottom',
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarStyle: [
+          { backgroundColor: colors.surface, borderTopColor: colors.border },
+          Platform.OS === 'web' && { height: 64, paddingTop: 6, paddingBottom: 8 },
+        ],
+        tabBarLabelStyle: { fontSize: 11 },
         sceneStyle: { backgroundColor: colors.background },
       }}>
       <Tabs.Screen

@@ -8,14 +8,13 @@ import { EmptyState } from '@/components/empty-state';
 import { ProgressBar } from '@/components/progress-bar';
 import { useHover } from '@/components/use-hover';
 import { useCatalog } from '@/data/catalog';
-import { useDexEntries } from '@/data/dex-entries';
-import { type Save, useSaveProgress, useSaves } from '@/data/saves';
+import { type Save, useSaves } from '@/data/saves';
 import { useOwnedPokemon, useStorages } from '@/data/storage';
 import { type CatalogGroup, findGroupByGame } from '@/domain/catalog';
-import { dexProgress } from '@/domain/dex';
 import { type LivingDexMode, type LivingDexProgress } from '@/domain/living-dex';
 import { storageUsage } from '@/domain/storage-usage';
 import { storageHref } from '@/features/boxes/storage-nav';
+import { useSaveSummary } from '@/features/dex/use-save-summary';
 import { useLivingDexProgress } from '@/features/living-dex/use-living-dex-progress';
 import { colors, radius, spacing } from '@/theme';
 
@@ -160,10 +159,8 @@ function LivingCard({ mode, progress }: { mode: LivingDexMode; progress: LivingD
 
 function SaveCard({ save, group }: { save: Save; group: CatalogGroup | undefined }) {
   const { t } = useTranslation();
-  const dex = useDexEntries(group?.pokedexes.map((pokedex) => pokedex.id) ?? []);
-  const progress = useSaveProgress(save.id);
+  const summary = useSaveSummary(save, group);
   const game = group?.games.find((candidate) => candidate.id === save.gameId);
-  const summary = dex.entries && progress.data ? dexProgress(dex.entries, progress.data) : null;
 
   return (
     <Card
