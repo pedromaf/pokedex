@@ -1,5 +1,13 @@
-import { Stack } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+
+import { colors, navigationTheme } from '@/theme';
 
 export default function RootLayout() {
-  return <Stack />;
+  return (
+    <ThemeProvider value={navigationTheme}>
+      <StatusBar style="light" />
+      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background } }} />
+    </ThemeProvider>
+  );
 }
