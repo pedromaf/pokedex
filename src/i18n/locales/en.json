@@ -319,7 +319,8 @@
     },
     "missing": "Missing",
     "openBox": "Open box",
-    "add": "Add to HOME"
+    "add": "Add to HOME",
+    "allGenerations": "All generations"
   },
   "dashboard": {
     "livingDex": "Living Dex",
