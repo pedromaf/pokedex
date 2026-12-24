@@ -6,6 +6,8 @@ import { type OwnedPokemon } from '@/data/storage';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { colors, radius } from '@/theme';
 
+const NAME_MIN_SIZE = 64;
+
 type BoxSlotProps = {
   pokemon: OwnedPokemon | null;
   size: number;
@@ -74,17 +76,26 @@ function BoxSlotView({
             hovered && styles.hovered,
             pressed && styles.pressed,
           ]}>
-          {pokemon ? (
-            <View style={[styles.content, dragging && styles.dragging]} pointerEvents="none">
-              <PokemonSprite formId={pokemon.formId} shiny={pokemon.isShiny} size={size - 6} />
-              {pokemon.isShiny ? <Text style={styles.shiny}>★</Text> : null}
-            </View>
-          ) : null}
-          {selected ? (
-            <View style={styles.check} pointerEvents="none">
-              <Text style={styles.checkGlyph}>✓</Text>
-            </View>
-          ) : null}
+          {({ hovered: pointerOver }) => (
+            <>
+              {pokemon ? (
+                <View style={[styles.content, dragging && styles.dragging]} pointerEvents="none">
+                  <PokemonSprite formId={pokemon.formId} shiny={pokemon.isShiny} size={size - 6} />
+                  {pokemon.isShiny ? <Text style={styles.shiny}>★</Text> : null}
+                </View>
+              ) : null}
+              {pokemon && pointerOver && !dragging && size >= NAME_MIN_SIZE ? (
+                <Text style={styles.name} numberOfLines={1} pointerEvents="none">
+                  {label}
+                </Text>
+              ) : null}
+              {selected ? (
+                <View style={styles.check} pointerEvents="none">
+                  <Text style={styles.checkGlyph}>✓</Text>
+                </View>
+              ) : null}
+            </>
+          )}
         </Pressable>
       </View>
     </GestureDetector>
@@ -150,6 +161,21 @@ const styles = StyleSheet.create({
   },
   dragging: {
     opacity: 0.25,
+  },
+  name: {
+    position: 'absolute',
+    left: 3,
+    right: 3,
+    bottom: 3,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: radius.sm,
+    backgroundColor: colors.background,
+    color: colors.text,
+    fontSize: 11,
+    fontWeight: '600',
+    textAlign: 'center',
+    overflow: 'hidden',
   },
   shiny: {
     position: 'absolute',
