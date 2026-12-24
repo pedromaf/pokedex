@@ -152,6 +152,7 @@ const styles = StyleSheet.create({
   },
   dotSeen: {
     borderColor: colors.textMuted,
+    backgroundColor: colors.textMuted,
   },
   dotCaught: {
     borderColor: colors.caught,
