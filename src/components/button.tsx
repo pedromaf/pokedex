@@ -7,12 +7,14 @@ type ButtonProps = {
   onPress: () => void;
   disabled?: boolean;
   variant?: 'primary' | 'secondary';
+  testID?: string;
 };
 
-export function Button({ label, onPress, disabled = false, variant = 'primary' }: ButtonProps) {
+export function Button({ label, onPress, disabled = false, variant = 'primary', testID }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
+      testID={testID}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [

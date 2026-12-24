@@ -31,6 +31,30 @@
       "offlineUpdate": "Atualizar pacote",
       "offlineDelete": "Remover pacote",
       "offlineWebOnly": "O pacote offline está disponível no app para celular. No navegador, sprites e sons ficam no cache do próprio navegador."
+    },
+    "account": {
+      "title": "Conta",
+      "signedInAs": "Conectado como",
+      "signOut": "Sair"
+    }
+  },
+  "auth": {
+    "subtitle": "Entre para sincronizar seu progresso entre o celular e a web.",
+    "signIn": "Entrar",
+    "signUp": "Criar conta",
+    "email": "E-mail",
+    "password": "Senha",
+    "passwordHint": "Use pelo menos 6 caracteres.",
+    "submitSignIn": "Entrar",
+    "submitSignUp": "Criar conta",
+    "errors": {
+      "invalidCredentials": "E-mail ou senha incorretos.",
+      "userAlreadyExists": "Já existe uma conta com esse e-mail.",
+      "weakPassword": "Senha fraca demais. Use pelo menos 6 caracteres.",
+      "invalidEmail": "E-mail inválido.",
+      "emailNotConfirmed": "Confirme seu e-mail antes de entrar.",
+      "rateLimited": "Muitas tentativas. Espere um pouco e tente de novo.",
+      "generic": "Não foi possível concluir. Tente de novo."
     }
   }
 }
