@@ -1,0 +1,193 @@
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+
+import { SegmentedControl } from '@/components/segmented-control';
+import { usePreferences } from '@/data/preferences';
+import { type Form } from '@/data/reference';
+import { type DexEntry, type DexStatus, type FormProgress, type ProgressMap, withShiny } from '@/domain/dex';
+import { PokemonSprite } from '@/features/assets/pokemon-sprite';
+import { useCry } from '@/features/assets/use-cry';
+import { colors, radius, spacing } from '@/theme';
+
+import { formLabel } from './form-label';
+
+type SheetProps = {
+  entry: DexEntry | null;
+  speciesName: string;
+  forms: ReadonlyMap<number, Form>;
+  progress: ProgressMap;
+  onChange: (formId: number, progress: FormProgress | null) => void;
+  onClose: () => void;
+};
+
+type StatusOption = DexStatus | 'none';
+
+export function SpeciesFormsSheet({ entry, speciesName, forms, progress, onChange, onClose }: SheetProps) {
+  const { t } = useTranslation();
+
+  return (
+    <Modal visible={entry !== null} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('common.close')}>
+        <Pressable style={styles.sheet} onPress={() => undefined} testID="species-forms-sheet">
+          {entry ? (
+            <>
+              <View style={styles.header}>
+                <View style={styles.titles}>
+                  <Text style={styles.number}>#{String(entry.entryNumber).padStart(3, '0')}</Text>
+                  <Text style={styles.title}>{speciesName}</Text>
+                </View>
+                <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} testID="species-forms-close">
+                  <Text style={styles.close}>{t('common.close')}</Text>
+                </Pressable>
+              </View>
+              <AutoCry formId={entry.formIds[0]} />
+              <ScrollView contentContainerStyle={styles.list}>
+                {entry.formIds.map((formId) => {
+                  const form = forms.get(formId);
+                  if (!form) return null;
+                  return (
+                    <FormRow
+                      key={formId}
+                      form={form}
+                      progress={progress.get(formId)}
+                      onChange={(next) => onChange(formId, next)}
+                    />
+                  );
+                })}
+              </ScrollView>
+            </>
+          ) : null}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function AutoCry({ formId }: { formId: number }) {
+  const { playCryOnOpen } = usePreferences();
+  const { play } = useCry(formId);
+
+  useEffect(() => {
+    if (playCryOnOpen) play();
+  }, [playCryOnOpen, play]);
+
+  return null;
+}
+
+type FormRowProps = {
+  form: Form;
+  progress: FormProgress | undefined;
+  onChange: (progress: FormProgress | null) => void;
+};
+
+function FormRow({ form, progress, onChange }: FormRowProps) {
+  const { t } = useTranslation();
+  const { play } = useCry(form.id);
+  const status: StatusOption = progress?.status ?? 'none';
+  const shiny = progress?.shinyCaught ?? false;
+
+  return (
+    <View style={styles.row} testID={`form-row-${form.id}`}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('settings.assets.playCry')} onPress={play}>
+        <PokemonSprite formId={form.id} shiny={shiny} size={64} />
+      </Pressable>
+      <View style={styles.rowBody}>
+        <Text style={styles.formName}>{formLabel(form, t)}</Text>
+        <SegmentedControl<StatusOption>
+          options={[
+            { value: 'none', label: t('dex.status.none') },
+            { value: 'seen', label: t('dex.status.seen') },
+            { value: 'caught', label: t('dex.status.caught') },
+          ]}
+          value={status}
+          onChange={(value) =>
+            onChange(value === 'none' ? null : { status: value, shinyCaught: value === 'caught' && shiny })
+          }
+        />
+        <View style={styles.shinyRow}>
+          <Text style={[styles.shinyLabel, shiny && styles.shinyOn]}>★ {t('dex.shinyCaught')}</Text>
+          <Switch
+            value={shiny}
+            onValueChange={(value) => onChange(withShiny(progress, value))}
+            trackColor={{ true: colors.shiny, false: colors.border }}
+            thumbColor={colors.text}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 520,
+    maxHeight: '85%',
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  titles: {
+    gap: 2,
+  },
+  number: {
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  title: {
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  close: {
+    color: colors.textMuted,
+    fontWeight: '600',
+  },
+  list: {
+    gap: spacing.md,
+    paddingBottom: spacing.lg,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    alignItems: 'center',
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radius.md,
+    padding: spacing.sm,
+  },
+  rowBody: {
+    flex: 1,
+    gap: spacing.sm,
+  },
+  formName: {
+    color: colors.text,
+    fontWeight: '600',
+  },
+  shinyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  shinyLabel: {
+    color: colors.textMuted,
+  },
+  shinyOn: {
+    color: colors.shiny,
+  },
+});
