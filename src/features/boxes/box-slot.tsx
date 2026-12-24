@@ -14,6 +14,7 @@ type BoxSlotProps = {
   dragging: boolean;
   selecting: boolean;
   selected: boolean;
+  inArea: boolean;
   dragSource: boolean;
   onPress: () => void;
   onGestureStart: (x: number, y: number) => void;
@@ -31,6 +32,7 @@ function BoxSlotView({
   dragging,
   selecting,
   selected,
+  inArea,
   dragSource,
   onPress,
   onGestureStart,
@@ -62,6 +64,7 @@ function BoxSlotView({
           style={({ pressed }) => [
             styles.slot,
             selected && styles.selected,
+            inArea && styles.inArea,
             hovered && styles.hovered,
             pressed && styles.pressed,
           ]}>
@@ -101,6 +104,11 @@ const styles = StyleSheet.create({
   },
   selected: {
     borderColor: colors.sandbox,
+    backgroundColor: colors.sandboxTint,
+  },
+  inArea: {
+    borderColor: colors.sandbox,
+    borderStyle: 'dashed',
     backgroundColor: colors.sandboxTint,
   },
   check: {

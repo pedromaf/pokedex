@@ -11,6 +11,8 @@ import { colors, radius, spacing } from '@/theme';
 import { BOX_COLUMNS, BOX_HEADER_HEIGHT } from './box-board';
 import { boxName } from './box-name';
 import { useDragApi, useDragState } from './drag-context';
+import { useAreaSelection } from './use-area-selection';
+
 
 export function overviewZoneId(zoneId: string, page: number): string {
   return `${zoneId}:overview:${page}`;
@@ -33,6 +35,7 @@ type BoxOverviewProps = {
   moveMode: BoxMoveMode;
   onToggleSelecting: () => void;
   onToggleBox: (boxId: string) => void;
+  onSelectBoxes: (boxIds: string[]) => void;
   onMoveModeChange: (mode: BoxMoveMode) => void;
   onOpenBox: (index: number) => void;
   onBack: () => void;
@@ -50,6 +53,7 @@ export function BoxOverview({
   moveMode,
   onToggleSelecting,
   onToggleBox,
+  onSelectBoxes,
   onMoveModeChange,
   onOpenBox,
   onBack,
@@ -68,7 +72,10 @@ export function BoxOverview({
   const [page, setPage] = useState(() => Math.floor(currentIndex / pageSize));
   const first = page * pageSize;
   const last = Math.min(first + pageSize, storage.boxes.length);
-  const cell = Math.max(3, Math.min(Math.floor((slotSize - 8) / BOX_COLUMNS), Math.floor((slotSize - 20) / rows)));
+  const cell = Math.max(
+    3,
+    Math.min(Math.floor((slotSize - 8) / BOX_COLUMNS), Math.floor((slotSize - 20) / rows)),
+  );
   const draggedBoxes = item?.type === 'boxes' ? new Set(item.boxIds) : null;
 
   const occupied = useMemo(() => {
@@ -89,7 +96,13 @@ export function BoxOverview({
   const pageZone = overviewZoneId(zoneId, page);
 
   useEffect(
-    () => drag.registerZone(pageZone, { ref: gridRef, columns: BOX_COLUMNS, rows, accepts: ['pokemon', 'boxes'] }),
+    () =>
+      drag.registerZone(pageZone, {
+        ref: gridRef,
+        columns: BOX_COLUMNS,
+        rows,
+        accepts: ['pokemon', 'boxes'],
+      }),
     [drag, pageZone, rows],
   );
   useEffect(
@@ -108,12 +121,63 @@ export function BoxOverview({
           ? storage.boxes.filter((candidate) => selected.has(candidate.id)).map((candidate) => candidate.id)
           : [box.id];
       drag.begin(
-        { type: 'boxes', sourceKey, storageId: storage.id, boxIds, anchorId: box.id, mode: moveMode, label: boxName(box, t) },
+        {
+          type: 'boxes',
+          sourceKey,
+          storageId: storage.id,
+          boxIds,
+          anchorId: box.id,
+          mode: moveMode,
+          label: boxName(box, t),
+        },
         x,
         y,
       );
     },
     [drag, moveMode, selected, selecting, storage, t],
+  );
+
+  const commitArea = useCallback(
+    (cells: number[]) => {
+      const boxIds = cells.flatMap((cell) => {
+        const box = storage.boxes[first + cell];
+        return box ? [box.id] : [];
+      });
+      if (boxIds.length > 0) onSelectBoxes(boxIds);
+    },
+    [first, onSelectBoxes, storage.boxes],
+  );
+  const {
+    cells: areaCells,
+    isActive: areaActive,
+    start: startArea,
+    move: moveArea,
+    end: endArea,
+    consumeClick,
+  } = useAreaSelection(gridRef, BOX_COLUMNS, rows, commitArea);
+
+  const startGesture = useCallback(
+    (box: Box | null, offset: number, sourceKey: string, x: number, y: number) => {
+      if (selecting && !(box && selected.has(box.id))) startArea(offset);
+      else if (box) startDrag(box, sourceKey, x, y);
+    },
+    [selected, selecting, startArea, startDrag],
+  );
+
+  const moveGesture = useCallback(
+    (x: number, y: number) => (areaActive() ? moveArea(x, y) : drag.update(x, y)),
+    [areaActive, drag, moveArea],
+  );
+
+  const endGesture = useCallback(
+    (x: number, y: number, canceled: boolean) =>
+      areaActive() ? endArea(canceled) : drag.end(x, y, canceled),
+    [areaActive, drag, endArea],
+  );
+
+  const isRecentGesture = useCallback(
+    (sourceKey: string) => drag.recentlyDragged(sourceKey) || consumeClick(),
+    [consumeClick, drag],
   );
 
   const pressBox = useCallback(
@@ -190,12 +254,14 @@ export function BoxOverview({
               key={offset}
               box={box}
               index={index}
+              offset={offset}
               occupied={box ? occupied.get(box.id) : undefined}
               slotsPerBox={storage.slotsPerBox}
               current={index === currentIndex}
               targeted={hover !== null && hover.zoneId === pageZone && hover.slot === offset}
               selecting={selecting}
               selected={box !== null && selected.has(box.id)}
+              inArea={areaCells !== null && areaCells.has(offset)}
               dragging={box !== null && draggedBoxes !== null && draggedBoxes.has(box.id)}
               dragSource={item?.sourceKey === sourceKey}
               sourceKey={sourceKey}
@@ -203,7 +269,10 @@ export function BoxOverview({
               cell={cell}
               testID={`${testPrefix}-overview-box-${index}`}
               onPress={pressBox}
-              onDragStart={startDrag}
+              onGestureStart={startGesture}
+              onGestureMove={moveGesture}
+              onGestureEnd={endGesture}
+              isRecentGesture={isRecentGesture}
             />
           );
         })}
@@ -215,12 +284,14 @@ export function BoxOverview({
 type BoxTileProps = {
   box: Box | null;
   index: number;
+  offset: number;
   occupied: Set<number> | undefined;
   slotsPerBox: number;
   current: boolean;
   targeted: boolean;
   selecting: boolean;
   selected: boolean;
+  inArea: boolean;
   dragging: boolean;
   dragSource: boolean;
   sourceKey: string;
@@ -228,18 +299,23 @@ type BoxTileProps = {
   cell: number;
   testID: string;
   onPress: (box: Box, index: number) => void;
-  onDragStart: (box: Box, sourceKey: string, x: number, y: number) => void;
+  onGestureStart: (box: Box | null, offset: number, sourceKey: string, x: number, y: number) => void;
+  onGestureMove: (x: number, y: number) => void;
+  onGestureEnd: (x: number, y: number, canceled: boolean) => void;
+  isRecentGesture: (sourceKey: string) => boolean;
 };
 
 const BoxTile = memo(function BoxTile({
   box,
   index,
+  offset,
   occupied,
   slotsPerBox,
   current,
   targeted,
   selecting,
   selected,
+  inArea,
   dragging,
   dragSource,
   sourceKey,
@@ -247,26 +323,26 @@ const BoxTile = memo(function BoxTile({
   cell,
   testID,
   onPress,
-  onDragStart,
+  onGestureStart,
+  onGestureMove,
+  onGestureEnd,
+  isRecentGesture,
 }: BoxTileProps) {
   const { t } = useTranslation();
-  const drag = useDragApi();
   const { hovered, hoverProps } = useHover();
   const pan = usePanGesture({
     minDistance: 4,
     runOnJS: true,
-    enabled: box !== null || dragSource,
-    onActivate: (event) => {
-      if (box) onDragStart(box, sourceKey, event.absoluteX, event.absoluteY);
-    },
-    onUpdate: (event) => drag.update(event.absoluteX, event.absoluteY),
-    onDeactivate: (event) => drag.end(event.absoluteX, event.absoluteY, event.canceled),
+    enabled: box !== null || dragSource || selecting,
+    onActivate: (event) => onGestureStart(box, offset, sourceKey, event.absoluteX, event.absoluteY),
+    onUpdate: (event) => onGestureMove(event.absoluteX, event.absoluteY),
+    onDeactivate: (event) => onGestureEnd(event.absoluteX, event.absoluteY, event.canceled),
   });
 
   if (!box) {
     return (
       <GestureDetector gesture={pan}>
-        <View style={{ width: size, height: size }} collapsable={false} />
+        <View style={[{ width: size, height: size }, inArea && styles.emptyInArea]} collapsable={false} />
       </GestureDetector>
     );
   }
@@ -282,7 +358,7 @@ const BoxTile = memo(function BoxTile({
           accessibilityLabel={`${name}, ${count}/${slotsPerBox}`}
           accessibilityState={selecting ? { checked: selected } : { selected: current }}
           onPress={() => {
-            if (!drag.recentlyDragged(sourceKey)) onPress(box, index);
+            if (!isRecentGesture(sourceKey)) onPress(box, index);
           }}
           {...hoverProps}
           style={[
@@ -290,6 +366,7 @@ const BoxTile = memo(function BoxTile({
             hovered && styles.tileHovered,
             current && !selecting && styles.tileCurrent,
             selected && styles.tileSelected,
+            inArea && styles.tileInArea,
             targeted && styles.tileTargeted,
             dragging && styles.tileDragging,
           ]}
@@ -392,6 +469,17 @@ const styles = StyleSheet.create({
   tileSelected: {
     borderColor: colors.sandbox,
     backgroundColor: colors.sandboxTint,
+  },
+  tileInArea: {
+    borderColor: colors.sandbox,
+    borderStyle: 'dashed',
+    backgroundColor: colors.sandboxTint,
+  },
+  emptyInArea: {
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.sandbox,
+    borderStyle: 'dashed',
   },
   tileDragging: {
     opacity: 0.35,
