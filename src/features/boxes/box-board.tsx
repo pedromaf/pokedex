@@ -31,6 +31,7 @@ type BoxBoardProps = {
   onOpenOverview: () => void;
   onRename: (box: Box) => void;
   changedSlots: ReadonlySet<string> | null;
+  focusedId: string | null;
   selecting: boolean;
   selection: readonly string[];
   onToggleSelecting: () => void;
@@ -51,6 +52,7 @@ export function BoxBoard({
   onOpenOverview,
   onRename,
   changedSlots,
+  focusedId,
   selecting,
   selection,
   onToggleSelecting,
@@ -276,6 +278,7 @@ export function BoxBoard({
             selected={occupant !== null && selectedSet.has(occupant.id)}
             inArea={area.cells !== null && area.cells.has(slot)}
             changed={changedSlots !== null && changedSlots.has(slotKey(box.id, slot))}
+            focused={occupant !== null && occupant.id === focusedId}
             dragSource={item?.sourceKey === `${boardId}:${slot}`}
             onPress={() => pressSlot(slot, occupant)}
             onGestureStart={(x, y) => startGesture(slot, occupant, x, y)}

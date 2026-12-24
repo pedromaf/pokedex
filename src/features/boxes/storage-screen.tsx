@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -84,6 +85,8 @@ type PendingMove = { pokemonId: string; target: SlotRef };
 type GroupMove = { boxId: string; placements: GroupPlacement[] };
 type ApplyStep = 'confirm' | 'conflict';
 
+const FOCUS_MS = 2500;
+
 export function StorageScreen({ kind }: { kind: StorageKind }) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
@@ -99,6 +102,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   const renameBox = useRenameBox();
   const setBoxOrder = useSetBoxOrder();
   const notice = useNotice();
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
   const [adding, setAdding] = useState<AddTarget | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
@@ -112,6 +116,12 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   const createDraft = useCreateDraft();
   const deleteDraft = useDeleteDraft();
   const applyDraft = useApplyDraft();
+
+  useEffect(() => {
+    if (!focus) return;
+    const timer = setTimeout(() => router.setParams({ focus: undefined }), FOCUS_MS);
+    return () => clearTimeout(timer);
+  }, [focus]);
 
   const realPokemon = useMemo(() => owned.data ?? [], [owned.data]);
   const storageList = useMemo(() => storages.data ?? [], [storages.data]);
@@ -496,6 +506,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         storage={storage}
         sandbox={drafting}
         changedSlots={sandbox.diff?.changedSlots ?? null}
+        focusedId={focus ?? null}
         pokemon={pokemon}
         update={update}
         slotLabel={slotLabel}
