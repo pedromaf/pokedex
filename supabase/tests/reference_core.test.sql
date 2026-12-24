@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(14);
 
 select is((select count(*)::int from public.species), 1025, 'all species up to generation 9 are loaded');
 
@@ -78,6 +78,18 @@ select throws_ok(
   '42501',
   null,
   'anonymous users cannot write reference data'
+);
+
+select is(
+  (select count(*)::int from public.balls),
+  38,
+  'standard, special, apricorn and Hisuian balls are seeded'
+);
+
+select results_eq(
+  $$ select slug from public.balls order by sort_order limit 4 $$,
+  $$ values ('poke-ball'), ('great-ball'), ('ultra-ball'), ('master-ball') $$,
+  'the common balls lead the list'
 );
 
 select * from finish();
