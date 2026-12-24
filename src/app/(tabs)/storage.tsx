@@ -262,7 +262,7 @@ export default function StorageScreen() {
     const tab = activeTab(workspace.groups[groupIndex]);
     return (
       <BoxPane
-        key={groupIndex}
+        key={desktop ? groupIndex : 'single'}
         groupIndex={groupIndex}
         tab={tab}
         stripTabs={stripTabsFor(groupIndex)}

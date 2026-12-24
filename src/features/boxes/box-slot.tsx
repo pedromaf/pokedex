@@ -14,19 +14,35 @@ type BoxSlotProps = {
   label: string;
   hovered: boolean;
   dragging: boolean;
+  sourceKey: string;
+  dragSource: boolean;
   onPress: () => void;
   testID: string;
 };
 
-function BoxSlotView({ pokemon, size, label, hovered, dragging, onPress, testID }: BoxSlotProps) {
+function BoxSlotView({
+  pokemon,
+  size,
+  label,
+  hovered,
+  dragging,
+  sourceKey,
+  dragSource,
+  onPress,
+  testID,
+}: BoxSlotProps) {
   const drag = useDragApi();
   const pan = usePanGesture({
     minDistance: 4,
     runOnJS: true,
-    enabled: pokemon !== null,
+    enabled: pokemon !== null || dragSource,
     onActivate: (event) => {
       if (pokemon) {
-        drag.begin({ pokemonId: pokemon.id, formId: pokemon.formId, shiny: pokemon.isShiny }, event.absoluteX, event.absoluteY);
+        drag.begin(
+          { sourceKey, pokemonId: pokemon.id, formId: pokemon.formId, shiny: pokemon.isShiny },
+          event.absoluteX,
+          event.absoluteY,
+        );
       }
     },
     onUpdate: (event) => drag.update(event.absoluteX, event.absoluteY),
@@ -40,7 +56,7 @@ function BoxSlotView({ pokemon, size, label, hovered, dragging, onPress, testID 
           accessibilityRole="button"
           accessibilityLabel={label}
           onPress={() => {
-            if (!drag.recentlyDragged(pokemon?.id ?? null)) onPress();
+            if (!drag.recentlyDragged(sourceKey)) onPress();
           }}
           testID={testID}
           style={({ pressed }) => [

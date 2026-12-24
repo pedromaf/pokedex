@@ -1,9 +1,12 @@
+import { type ComponentRef, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useHover } from '@/components/use-hover';
 import { type BoxTab } from '@/domain/box-workspace';
 import { colors, radius, spacing } from '@/theme';
+
+import { useDragApi } from './drag-context';
 
 export type StripTab = {
   groupIndex: number;
@@ -67,32 +70,41 @@ function TabItem({ entry, closable, onActivate, onClose }: TabItemProps) {
   const { t } = useTranslation();
   const { hovered, hoverProps } = useHover();
   const { tab, groupIndex, label, active } = entry;
+  const drag = useDragApi();
+  const ref = useRef<ComponentRef<typeof View>>(null);
+
+  useEffect(
+    () => drag.registerFlipZone(`tab-${tab.id}`, { ref, onFlip: () => onActivate(groupIndex, tab.id) }),
+    [drag, groupIndex, onActivate, tab.id],
+  );
 
   return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}
-      accessibilityLabel={label}
-      onPress={() => onActivate(groupIndex, tab.id)}
-      {...hoverProps}
-      style={[styles.tab, hovered && styles.tabHovered, active && styles.tabActive]}
-      testID={`box-tab-${tab.id}`}>
-      <View style={[styles.tabMarker, active && styles.tabMarkerActive]} />
-      <Text style={[styles.tabLabel, active && styles.tabLabelActive]} numberOfLines={1}>
-        {label}
-      </Text>
-      {closable ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('boxes.tabs.close', { name: label })}
-          hitSlop={6}
-          onPress={() => onClose(groupIndex, tab.id)}
-          style={[styles.close, !(hovered || active) && styles.closeIdle]}
-          testID={`box-tab-close-${tab.id}`}>
-          <Text style={styles.closeGlyph}>×</Text>
-        </Pressable>
-      ) : null}
-    </Pressable>
+    <View ref={ref} collapsable={false}>
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
+        accessibilityLabel={label}
+        onPress={() => onActivate(groupIndex, tab.id)}
+        {...hoverProps}
+        style={[styles.tab, hovered && styles.tabHovered, active && styles.tabActive]}
+        testID={`box-tab-${tab.id}`}>
+        <View style={[styles.tabMarker, active && styles.tabMarkerActive]} />
+        <Text style={[styles.tabLabel, active && styles.tabLabelActive]} numberOfLines={1}>
+          {label}
+        </Text>
+        {closable ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('boxes.tabs.close', { name: label })}
+            hitSlop={6}
+            onPress={() => onClose(groupIndex, tab.id)}
+            style={[styles.close, !(hovered || active) && styles.closeIdle]}
+            testID={`box-tab-close-${tab.id}`}>
+            <Text style={styles.closeGlyph}>×</Text>
+          </Pressable>
+        ) : null}
+      </Pressable>
+    </View>
   );
 }
 
@@ -107,7 +119,11 @@ function ActionButton({ action }: { action: StripAction }) {
       disabled={action.disabled}
       onPress={action.onPress}
       {...hoverProps}
-      style={[styles.action, hovered && !action.disabled && styles.actionHovered, action.disabled && styles.disabled]}
+      style={[
+        styles.action,
+        hovered && !action.disabled && styles.actionHovered,
+        action.disabled && styles.disabled,
+      ]}
       testID={action.testID}>
       <Text style={styles.actionGlyph}>{action.glyph}</Text>
     </Pressable>

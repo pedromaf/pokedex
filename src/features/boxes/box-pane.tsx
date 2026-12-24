@@ -73,6 +73,7 @@ export function BoxPane({
     );
   }
   const testPrefix = testPrefixFor(tab.kind, groupIndex);
+  const overview = tab.mode === 'overview';
 
   const change = useCallback(
     (patch: Partial<BoxTab>) => update((workspace) => updateTab(workspace, groupIndex, tab.id, patch)),
@@ -90,6 +91,11 @@ export function BoxPane({
     [groupIndex, tab.id, update],
   );
 
+  const activate = useCallback(
+    (group: number, tabId: string) => update((workspace) => activateTab(workspace, group, tabId)),
+    [update],
+  );
+
   function changeKind(kind: StorageKind) {
     const count = storages.find((candidate) => candidate.kind === kind)?.boxes.length ?? 1;
     change({ kind, boxIndex: Math.min(tab.boxIndex, count - 1) });
@@ -103,7 +109,7 @@ export function BoxPane({
         tabs={stripTabs}
         actions={actions}
         canClose={canCloseTabs}
-        onActivate={(group, tabId) => update((workspace) => activateTab(workspace, group, tabId))}
+        onActivate={activate}
         onClose={(group, tabId) => update((workspace) => closeTab(workspace, group, tabId))}
       />
       <View style={[styles.body, fillHeight && styles.fill]}>
@@ -117,32 +123,40 @@ export function BoxPane({
         />
         <View style={[styles.boardFrame, fillHeight && styles.fill]} onLayout={measureFrame}>
           {storage && frame ? (
-            tab.mode === 'overview' ? (
-              <BoxOverview
-                key={tab.id}
-                storage={storage}
-                pokemon={pokemon}
-                currentIndex={tab.boxIndex}
-                slotSize={slotSize}
-                testPrefix={testPrefix}
-                onOpenBox={(index) => change({ mode: 'box', boxIndex: index })}
-                onBack={() => change({ mode: 'box' })}
-              />
-            ) : (
-              <BoxBoard
-                storage={storage}
-                pokemon={pokemon}
-                boxIndex={tab.boxIndex}
-                onBoxIndexChange={changeBoxIndex}
-                slotSize={slotSize}
-                zoneId={zoneIdFor(groupIndex)}
-                testPrefix={testPrefix}
-                slotLabel={slotLabel}
-                onSlotPress={(box, slot, entry) => onSlotPress(storage, box, slot, entry)}
-                onOpenOverview={() => change({ mode: 'overview' })}
-                onRename={onRename}
-              />
-            )
+            <>
+              <View
+                style={overview && styles.hidden}
+                pointerEvents={overview ? 'none' : 'auto'}
+                accessibilityElementsHidden={overview}
+                importantForAccessibility={overview ? 'no-hide-descendants' : 'auto'}>
+                <BoxBoard
+                  storage={storage}
+                  pokemon={pokemon}
+                  boxIndex={tab.boxIndex}
+                  onBoxIndexChange={changeBoxIndex}
+                  slotSize={slotSize}
+                  zoneId={zoneIdFor(groupIndex)}
+                  active={!overview}
+                  testPrefix={testPrefix}
+                  slotLabel={slotLabel}
+                  onSlotPress={(box, slot, entry) => onSlotPress(storage, box, slot, entry)}
+                  onOpenOverview={() => change({ mode: 'overview' })}
+                  onRename={onRename}
+                />
+              </View>
+              {overview ? (
+                <BoxOverview
+                  key={tab.id}
+                  storage={storage}
+                  pokemon={pokemon}
+                  currentIndex={tab.boxIndex}
+                  slotSize={slotSize}
+                  testPrefix={testPrefix}
+                  onOpenBox={(index) => change({ mode: 'box', boxIndex: index })}
+                  onBack={() => change({ mode: 'box' })}
+                />
+              ) : null}
+            </>
           ) : null}
         </View>
       </View>
@@ -157,6 +171,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
+  },
+  hidden: {
+    position: 'absolute',
+    opacity: 0,
   },
   paneFocused: {
     borderColor: colors.textMuted,
