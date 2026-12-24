@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import { join } from 'node:path';
 
 import { createClient } from '@supabase/supabase-js';
-import { chromium, type Page } from 'playwright-core';
+import { chromium, type Locator, type Page } from 'playwright-core';
 
 import { serveStatic } from './static-server.ts';
 
@@ -52,6 +52,22 @@ async function submitCredentials(target: Page, secret: string) {
   await target.getByTestId('auth-submit').click();
 }
 
+async function expectAttribute(locator: Locator, name: string, value: string) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    if ((await locator.getAttribute(name)) === value) return;
+    await page.waitForTimeout(200);
+  }
+  failures.push(`${step}: expected ${name}="${value}", got "${await locator.getAttribute(name)}"`);
+}
+
+async function expectText(locator: Locator, text: string) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    if ((await locator.textContent())?.includes(text)) return;
+    await page.waitForTimeout(200);
+  }
+  failures.push(`${step}: expected text "${text}", got "${await locator.textContent()}"`);
+}
+
 async function expectSignedIn() {
   await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'), { timeout: 15000 });
 }
@@ -87,7 +103,57 @@ try {
     console.log(`checked ${route}`);
   }
 
+  step = 'create save';
+  await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
+  await page.getByTestId('new-save-scarlet-violet').click();
+  await page.getByTestId('save-name').fill('E2E Scarlet');
+  await page.getByTestId('save-submit').click();
+  await page.waitForURL((url) => url.pathname === '/games/save', { timeout: 15000 });
+  console.log('checked create save');
+
+  step = 'quick toggle';
+  const sprigatito = page.getByTestId('species-card-906');
+  await sprigatito.waitFor({ timeout: 20000 });
+  await sprigatito.click();
+  await sprigatito.click();
+  await expectAttribute(sprigatito, 'aria-label', 'Sprigatito, Capturado');
+  console.log('checked quick toggle');
+
+  step = 'forms sheet';
+  const oinkologne = page.getByTestId('species-card-916');
+  await oinkologne.click();
+  await page.getByTestId('form-row-10423').getByRole('radio', { name: 'Capturado' }).click();
+  await page.getByTestId('species-forms-close').click();
+  await expectText(oinkologne, '◈ 1/2');
+  console.log('checked forms sheet');
+
+  step = 'persisted progress';
+  await page.waitForTimeout(1000);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByTestId('species-card-906').waitFor({ timeout: 20000 });
+  await expectAttribute(page.getByTestId('species-card-906'), 'aria-label', 'Sprigatito, Capturado');
+  await expectText(page.getByTestId('species-card-916'), '◈ 1/2');
+  console.log('checked persisted progress');
+
+  step = 'combined and filters';
+  await page.getByTestId('dex-tab-combined').click();
+  await page.getByTestId('species-card-906').waitFor({ timeout: 20000 });
+  await page.getByTestId('dex-filter-missing').click();
+  await page.getByTestId('species-card-906').waitFor({ state: 'detached', timeout: 5000 });
+  await page.getByTestId('species-card-909').waitFor({ timeout: 5000 });
+  console.log('checked combined view and filters');
+
+  step = 'delete save';
+  await page.getByTestId('save-edit').click();
+  await page.getByTestId('save-delete').click();
+  await page.getByTestId('save-confirm-delete').click();
+  await page.waitForURL((url) => url.pathname === '/games', { timeout: 15000 });
+  await page.getByTestId('new-save-scarlet-violet').waitFor();
+  if ((await page.getByText('E2E Scarlet').count()) > 0) failures.push('delete save: save still listed');
+  console.log('checked delete save');
+
   step = 'sign out';
+  await page.goto(`${baseUrl}/settings`, { waitUntil: 'networkidle' });
   await page.getByTestId('account-sign-out').click();
   await page.getByTestId('auth-email').waitFor({ timeout: 15000 });
   console.log('checked sign out');
