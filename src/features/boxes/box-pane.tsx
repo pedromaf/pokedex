@@ -23,6 +23,7 @@ type BoxPaneProps = {
   actions: StripAction[];
   canCloseTabs: boolean;
   focused: boolean;
+  keyboard: boolean;
   fillHeight: boolean;
   storage: Storage;
   sandbox: boolean;
@@ -50,6 +51,7 @@ export function BoxPane({
   actions,
   canCloseTabs,
   focused,
+  keyboard,
   fillHeight,
   storage,
   sandbox,
@@ -177,6 +179,7 @@ export function BoxPane({
                   slotSize={slotSize}
                   zoneId={zoneIdFor(groupIndex)}
                   active={!overview}
+                  keyboard={keyboard && !overview}
                   testPrefix={testPrefix}
                   slotLabel={slotLabel}
                   onSlotPress={(box, slot, entry) => onSlotPress(storage, box, slot, entry)}
@@ -196,6 +199,7 @@ export function BoxPane({
                   storage={storage}
                   pokemon={pokemon}
                   currentIndex={tab.boxIndex}
+                  keyboard={keyboard}
                   slotSize={slotSize}
                   zoneId={zoneIdFor(groupIndex)}
                   testPrefix={testPrefix}

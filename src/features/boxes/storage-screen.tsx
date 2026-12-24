@@ -503,6 +503,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         actions={actionsFor(groupIndex, tab)}
         canCloseTabs={tabCount(workspace) > 1}
         focused={split && workspace.activeGroup === groupIndex}
+        keyboard={workspace.activeGroup === groupIndex}
         fillHeight={desktop}
         storage={storage}
         sandbox={drafting}
