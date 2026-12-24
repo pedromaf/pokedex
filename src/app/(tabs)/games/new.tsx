@@ -1,15 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { useCreateSave } from '@/data/saves';
+import { type CatalogGroup } from '@/domain/catalog';
 import { SaveForm } from '@/features/saves/save-form';
+import { colors, radius, spacing } from '@/theme';
 
 export default function NewSaveScreen() {
   const { t } = useTranslation();
-  const { group: groupParam } = useLocalSearchParams<{ group: string }>();
+  const { group: groupParam } = useLocalSearchParams<{ group?: string }>();
   const catalog = useCatalog();
   const createSave = useCreateSave();
   const group = catalog.data?.find((candidate) => String(candidate.id) === groupParam);
@@ -28,9 +31,77 @@ export default function NewSaveScreen() {
             })
           }
         />
+      ) : catalog.data && !groupParam ? (
+        <GroupPicker
+          groups={catalog.data}
+          onPick={(picked) => router.setParams({ group: String(picked.id) })}
+        />
       ) : (
         <EmptyState message={catalog.isLoading ? t('common.loading') : t('common.notFound')} />
       )}
     </Screen>
   );
 }
+
+function GroupPicker({ groups, onPick }: { groups: CatalogGroup[]; onPick: (group: CatalogGroup) => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <ScrollView contentContainerStyle={styles.list}>
+      <Text style={styles.hint}>{t('saveForm.pickGame')}</Text>
+      {groups.map((group) => (
+        <Pressable
+          key={group.id}
+          accessibilityRole="button"
+          onPress={() => onPick(group)}
+          testID={`pick-group-${group.slug}`}
+          style={({ pressed, hovered }) => [
+            styles.row,
+            hovered && styles.rowHover,
+            pressed && styles.rowPressed,
+          ]}>
+          <Text style={styles.name}>{group.name}</Text>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: {
+    gap: spacing.sm,
+    paddingBottom: spacing.xl,
+  },
+  hint: {
+    color: colors.textMuted,
+    fontSize: 14,
+    marginBottom: spacing.xs,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  rowHover: {
+    borderColor: colors.textMuted,
+  },
+  rowPressed: {
+    opacity: 0.7,
+  },
+  name: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  chevron: {
+    color: colors.textMuted,
+    fontSize: 20,
+  },
+});

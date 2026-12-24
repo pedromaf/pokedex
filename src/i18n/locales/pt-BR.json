@@ -127,7 +127,8 @@
     "create": "Criar save",
     "update": "Salvar alterações",
     "delete": "Excluir save",
-    "confirmDelete": "Confirmar exclusão (apaga o progresso)"
+    "confirmDelete": "Confirmar exclusão (apaga o progresso)",
+    "pickGame": "Escolha o jogo do novo save."
   },
   "dex": {
     "combined": "Combinada",
