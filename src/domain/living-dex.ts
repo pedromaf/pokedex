@@ -13,6 +13,7 @@ export type LivingForm = {
   speciesId: number;
   kind: string;
   isStorable: boolean;
+  shinyAvailable?: boolean;
 };
 
 export type LivingSpecimen = {
@@ -33,10 +34,12 @@ export function livingDexEntries(
   forms: Iterable<LivingForm>,
   kinds: ReadonlySet<string>,
   formOrder: (formId: number) => number,
+  mode: LivingDexMode = 'normal',
 ): DexEntry[] {
   const bySpecies = new Map<number, DexEntry>();
   for (const form of forms) {
     if (!form.isStorable || (form.kind !== 'default' && !kinds.has(form.kind))) continue;
+    if (mode === 'shiny' && form.shinyAvailable === false) continue;
     const entry = bySpecies.get(form.speciesId);
     if (entry) entry.formIds.push(form.id);
     else

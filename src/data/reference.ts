@@ -25,6 +25,7 @@ export type Form = {
   gender: FormGender | null;
   isDefault: boolean;
   isStorable: boolean;
+  shinyAvailable: boolean;
   bankCompatible: boolean;
   sortOrder: number;
 };
@@ -62,7 +63,7 @@ async function fetchReferenceData(): Promise<ReferenceData> {
       supabase
         .from('forms')
         .select(
-          'id, species_id, slug, name, form_name, kind, gender, is_default, is_storable, introduced_in_version_group_id, sort_order',
+          'id, species_id, slug, name, form_name, kind, gender, is_default, is_storable, shiny_available, introduced_in_version_group_id, sort_order',
         )
         .order('id')
         .range(from, to),
@@ -99,6 +100,7 @@ async function fetchReferenceData(): Promise<ReferenceData> {
         gender: row.gender,
         isDefault: row.is_default,
         isStorable: row.is_storable,
+        shinyAvailable: row.shiny_available,
         bankCompatible: versionGroups.get(row.introduced_in_version_group_id)?.bank_compatible ?? false,
         sortOrder: row.sort_order,
       },
