@@ -35,9 +35,9 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: [
           { backgroundColor: colors.surface, borderTopColor: colors.border },
-          Platform.OS === 'web' && { height: 68, paddingTop: 6, paddingBottom: 12 },
+          Platform.OS === 'web' && { height: 72, paddingTop: 6, paddingBottom: 10 },
         ],
-        tabBarLabelStyle: { fontSize: 11 },
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 14 },
         sceneStyle: { backgroundColor: colors.background },
       }}>
       <Tabs.Screen
