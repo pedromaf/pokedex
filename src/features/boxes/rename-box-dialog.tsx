@@ -4,7 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
-import { type Box } from '@/data/storage';
+import { type Box, BOX_NAME_MAX_LENGTH } from '@/data/storage';
 import { colors, radius, spacing } from '@/theme';
 
 import { boxName } from './box-name';
@@ -41,6 +41,7 @@ export function RenameBoxDialog({ box, onRename, onClose }: RenameBoxDialogProps
               value={name}
               onChangeText={setDraft}
               placeholder={boxName(box, t)}
+              maxLength={BOX_NAME_MAX_LENGTH}
               onSubmitEditing={save}
               testID="box-rename"
             />

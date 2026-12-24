@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"boxes": {
                   Row: {
-                    "id": string,"name": string | null,"position": number,"storage_id": string,"user_id": string
+                    "default_number": number,"id": string,"name": string | null,"position": number,"storage_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"name"?: string | null,"position": number,"storage_id": string,"user_id": string
+                    "default_number": number,"id"?: string,"name"?: string | null,"position": number,"storage_id": string,"user_id": string
                   }
                   Update: {
-                    "id"?: string,"name"?: string | null,"position"?: number,"storage_id"?: string,"user_id"?: string
+                    "default_number"?: number,"id"?: string,"name"?: string | null,"position"?: number,"storage_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -392,6 +392,9 @@ isOneToOne: false
                            },
 "move_pokemon":
 { Args: { "pokemon_id": string,"target_box_id": string,"target_slot": number }; Returns: undefined
+                           },
+"set_box_order":
+{ Args: { "box_ids": (string)[],"target_storage_id": string }; Returns: undefined
                            }
           }
           Enums: {
