@@ -11,6 +11,7 @@ import {
   moveTabToGroup,
   openTab,
   parseWorkspace,
+  revealBox,
   splitRight,
   tabCount,
   updateTab,
@@ -146,5 +147,28 @@ describe('parseWorkspace', () => {
       activeGroup: 0,
       nextId: 10,
     });
+  });
+});
+
+describe('revealBox', () => {
+  it('activates a tab that already shows the box', () => {
+    const workspace = openTab(initialWorkspace(), 0, { mode: 'overview', boxIndex: 0 });
+    const revealed = revealBox(workspace, 0);
+    expect(revealed.groups[0].activeTabId).toBe('t1');
+    expect(revealed.groups[0].tabs).toHaveLength(2);
+  });
+
+  it('opens a new tab for a box that is not shown', () => {
+    const revealed = revealBox(initialWorkspace(), 7);
+    expect(activeTab(revealed.groups[0])).toMatchObject({ mode: 'box', boxIndex: 7 });
+    expect(revealed.groups[0].tabs).toHaveLength(2);
+  });
+
+  it('reuses the active tab when no more tabs fit', () => {
+    let workspace = initialWorkspace();
+    while (canOpenTab(workspace)) workspace = openTab(workspace, 0, { mode: 'overview', boxIndex: 0 });
+    const revealed = revealBox(workspace, 9);
+    expect(tabCount(revealed)).toBe(MAX_TABS);
+    expect(activeTab(revealed.groups[0])).toMatchObject({ mode: 'box', boxIndex: 9 });
   });
 });

@@ -135,6 +135,16 @@ export function moveTabToGroup(workspace: Workspace, fromGroup: number, tabId: s
   return { ...moved, activeGroup: destination };
 }
 
+export function revealBox(workspace: Workspace, boxIndex: number): Workspace {
+  for (const [groupIndex, group] of workspace.groups.entries()) {
+    const tab = group.tabs.find((candidate) => candidate.mode === 'box' && candidate.boxIndex === boxIndex);
+    if (tab) return activateTab(workspace, groupIndex, tab.id);
+  }
+  const groupIndex = Math.min(workspace.activeGroup, workspace.groups.length - 1);
+  if (canOpenTab(workspace)) return openTab(workspace, groupIndex, { mode: 'box', boxIndex });
+  return updateTab(workspace, groupIndex, workspace.groups[groupIndex].activeTabId, { mode: 'box', boxIndex });
+}
+
 export function clampWorkspace(workspace: Workspace, count: number): Workspace {
   const clamp = (tab: BoxTab): BoxTab => {
     if (count <= 0 || (tab.boxIndex >= 0 && tab.boxIndex < count)) return tab;
