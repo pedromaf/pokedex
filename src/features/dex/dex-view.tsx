@@ -4,6 +4,7 @@ import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
+import { LoadError } from '@/components/load-error';
 import { ProgressBar } from '@/components/progress-bar';
 import { SearchField } from '@/components/search-field';
 import { useDexEntries } from '@/data/dex-entries';
@@ -85,7 +86,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
   const onLongPress = useCallback((entry: DexEntry) => setOpenSpeciesId(entry.speciesId), []);
 
   if (dex.error || reference.error || progressQuery.error)
-    return <EmptyState message={t('common.loadError')} />;
+    return <LoadError />;
   if (!entries || !progress || !reference.data || !summary)
     return <EmptyState message={t('common.loading')} />;
 

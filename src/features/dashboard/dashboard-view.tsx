@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
+import { LoadError } from '@/components/load-error';
 import { ProgressBar } from '@/components/progress-bar';
 import { useHover } from '@/components/use-hover';
 import { useCatalog } from '@/data/catalog';
@@ -27,7 +28,7 @@ export function DashboardView() {
   const catalog = useCatalog();
 
   if (living.error || storages.error || pokemon.error || saves.error || catalog.error) {
-    return <EmptyState message={t('common.loadError')} />;
+    return <LoadError />;
   }
   if (!living.progress || !storages.data || !pokemon.data || !saves.data || !catalog.data) {
     return <EmptyState message={t('common.loading')} />;
