@@ -350,8 +350,17 @@ try {
   await page.waitForURL((url) => url.pathname === '/living-dex' && url.searchParams.get('mode') === 'shiny');
   console.log('checked dashboard');
 
-  step = 'sign out';
+  step = 'backup';
   await page.goto(`${baseUrl}/settings`, { waitUntil: 'networkidle' });
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('backup-export').click()]);
+  const backupPath = await download.path();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByTestId('backup-import').click()]);
+  await chooser.setFiles(backupPath);
+  await acceptConfirm();
+  await expectText(page.getByTestId('backup-status'), 'Backup importado');
+  console.log('checked backup');
+
+  step = 'sign out';
   await page.getByTestId('account-sign-out').click();
   await page.getByTestId('auth-email').waitFor({ timeout: 15000 });
   console.log('checked sign out');

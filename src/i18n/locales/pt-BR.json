@@ -65,6 +65,22 @@
         "cosmetic": "Vivillon, Unown, Shellos…",
         "held_item": "Arceus, Silvally, Giratina…"
       }
+    },
+    "backup": {
+      "title": "Backup",
+      "intro": "Exporte seus saves, progresso, Pokémon, caixas e regras da living dex para um arquivo JSON, e importe esse arquivo quando precisar.",
+      "export": "Exportar backup",
+      "import": "Importar backup",
+      "exported": "Backup exportado.",
+      "exportError": "Não foi possível exportar o backup.",
+      "invalid": "Esse arquivo não é um backup da Pokédex.",
+      "importing": "Importando…",
+      "imported": "Backup importado: {{saves}} saves e {{pokemon}} Pokémon.",
+      "importError": "Não foi possível importar. O arquivo pode estar incompleto ou corrompido; nada foi alterado.",
+      "confirmTitle": "Substituir seus dados?",
+      "confirmMessage": "Seus saves, Pokémon, caixas e rascunhos atuais serão trocados pelos do arquivo ({{saves}} saves e {{pokemon}} Pokémon). Isso não pode ser desfeito.",
+      "confirm": "Substituir",
+      "webOnly": "Por enquanto o backup em arquivo funciona no navegador."
     }
   },
   "auth": {
