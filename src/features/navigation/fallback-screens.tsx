@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { useDocumentTitle } from '@/components/use-document-title';
 import { colors, spacing } from '@/theme';
 
 export function NotFoundScreen() {
   const { t } = useTranslation();
+  useDocumentTitle(t('fallback.notFoundTitle'));
 
   return (
     <Fallback
