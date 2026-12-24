@@ -1,6 +1,7 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import { type PropsWithChildren } from 'react';
 
+import ptBR from '@/i18n/locales/pt-BR.json';
 import { colors } from '@/theme/colors';
 
 const rootStyle = [
@@ -19,6 +20,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         <meta name="color-scheme" content="dark" />
         <meta name="theme-color" content={colors.background} />
+        <title>{ptBR.app.name}</title>
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: rootStyle }} />
         {headNodes}
