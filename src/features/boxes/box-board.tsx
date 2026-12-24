@@ -61,7 +61,9 @@ export function BoxBoard({
   const fill = useMemo(() => boxFill(pokemon), [pokemon]);
 
   useEffect(
-    () => (active ? drag.registerZone(zoneId, { ref: gridRef, columns: BOX_COLUMNS, rows }) : undefined),
+    () => (active
+        ? drag.registerZone(zoneId, { ref: gridRef, columns: BOX_COLUMNS, rows, accepts: ['pokemon'] })
+        : undefined),
     [active, drag, rows, zoneId],
   );
   useEffect(
@@ -146,7 +148,7 @@ export function BoxBoard({
             size={slotSize}
             label={slotLabel(occupant, slot)}
             hovered={hover !== null && hover.zoneId === zoneId && hover.slot === slot}
-            dragging={occupant !== null && item?.pokemonId === occupant.id}
+            dragging={occupant !== null && item?.type === 'pokemon' && item.pokemonId === occupant.id}
             sourceKey={`${boardId}:${slot}`}
             dragSource={item?.sourceKey === `${boardId}:${slot}`}
             onPress={() => onSlotPress(box, slot, occupant)}
