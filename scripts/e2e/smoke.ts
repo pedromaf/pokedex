@@ -284,6 +284,23 @@ try {
   await expectAttribute(page.getByTestId('home-split-overview-box-4'), 'aria-label', 'Caixa 5, 1/30');
   await expectAttribute(page.getByTestId('home-slot-3'), 'aria-label', 'Espaço 4 vazio');
   console.log('checked drop on overview');
+
+  step = 'swap boxes';
+  await dragBetween('home-split-overview-box-4', 'home-split-overview-box-0');
+  await expectAttribute(page.getByTestId('home-split-overview-box-0'), 'aria-label', 'Caixa 5, 1/30');
+  await expectAttribute(page.getByTestId('home-split-overview-box-4'), 'aria-label', 'Caixa 1, 0/30');
+  console.log('checked swap boxes');
+
+  step = 'reorder selected boxes';
+  await page.getByTestId('home-split-select-boxes').click();
+  await page.getByTestId('home-split-overview-box-0').click();
+  await page.getByTestId('home-split-overview-box-2').click();
+  await page.getByTestId('home-split-box-move-mode').click();
+  await dragBetween('home-split-overview-box-0', 'home-split-overview-box-5');
+  await expectAttribute(page.getByTestId('home-split-overview-box-5'), 'aria-label', 'Caixa 5, 1/30');
+  await expectAttribute(page.getByTestId('home-split-overview-box-6'), 'aria-label', 'Caixa 3, 0/30');
+  await expectAttribute(page.getByTestId('home-split-overview-box-0'), 'aria-label', 'Caixa 2, 0/30');
+  console.log('checked reorder selected boxes');
 } catch (error) {
   failures.push(`${step}: ${error instanceof Error ? error.message : String(error)}`);
 } finally {
