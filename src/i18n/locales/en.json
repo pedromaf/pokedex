@@ -218,5 +218,23 @@
       "saveError": "Could not save the draft.",
       "applyError": "Could not apply the draft."
     }
+  },
+  "livingDex": {
+    "modes": {
+      "normal": "Normal",
+      "shiny": "Shiny"
+    },
+    "filters": {
+      "all": "All",
+      "missing": "Missing",
+      "incomplete": "Incomplete forms"
+    },
+    "progress": {
+      "species": "Complete species",
+      "forms": "Forms"
+    },
+    "missing": "Missing",
+    "openBox": "Open box",
+    "add": "Add to HOME"
   }
 }
