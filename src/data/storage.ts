@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { applyGroupPlacements, type GroupPlacement } from '@/domain/group-move';
 import { applyMove, type SlotRef } from '@/domain/layout';
 import { type StorageKind } from '@/domain/transfer';
 
@@ -182,6 +183,26 @@ export function useMovePokemon() {
     },
     onMutate: ({ pokemonId, target }: MoveInput) =>
       optimistic.snapshot((current) => applyMove(current, pokemonId, target)),
+    onError: (_error, _input, context) => optimistic.rollback(context),
+    onSettled: () => void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey }),
+  });
+}
+
+type GroupMoveInput = {
+  boxId: string;
+  placements: GroupPlacement[];
+};
+
+export function useMovePokemonGroup() {
+  const optimistic = useOptimisticPokemon();
+  return useMutation({
+    scope: { id: 'boxes' },
+    mutationFn: async ({ boxId, placements }: GroupMoveInput) => {
+      const { error } = await supabase.rpc('move_pokemon_group', { target_box_id: boxId, placements });
+      if (error) throw error;
+    },
+    onMutate: ({ boxId, placements }: GroupMoveInput) =>
+      optimistic.snapshot((current) => applyGroupPlacements(current, boxId, placements)),
     onError: (_error, _input, context) => optimistic.rollback(context),
     onSettled: () => void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey }),
   });
