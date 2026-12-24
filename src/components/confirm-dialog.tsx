@@ -24,10 +24,10 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, onConfirm
           <Text style={styles.message}>{message}</Text>
           <View style={styles.actions}>
             <View style={styles.action}>
-              <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} testID="confirm-cancel" />
+              <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} block testID="confirm-cancel" />
             </View>
             <View style={styles.action}>
-              <Button label={confirmLabel} onPress={onConfirm} testID="confirm-accept" />
+              <Button label={confirmLabel} onPress={onConfirm} block testID="confirm-accept" />
             </View>
           </View>
         </Pressable>

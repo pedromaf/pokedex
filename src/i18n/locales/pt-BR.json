@@ -114,8 +114,7 @@
     "boxPosition": "{{current}} de {{total}}",
     "previous": "Caixa anterior",
     "next": "Próxima caixa",
-    "pickBox": "Caixas",
-    "rename": "Nome da caixa atual",
+    "rename": "Nome da caixa",
     "emptySlot": "Espaço {{number}} vazio",
     "moveError": "Não foi possível concluir. Tente de novo.",
     "homeFull": "O HOME está cheio.",
@@ -155,6 +154,20 @@
       "sendToHome": "Enviar para o HOME",
       "delete": "Excluir",
       "confirmDelete": "Confirmar exclusão"
+    },
+    "overview": "Todas as caixas",
+    "openOverview": "Mostra todas as caixas",
+    "backToBox": "Voltar para a caixa",
+    "renameBox": "Renomear caixa",
+    "boxCount": "{{count}} caixas",
+    "tabs": {
+      "home": "HOME",
+      "bank": "Bank",
+      "overview": "Caixas",
+      "new": "Nova aba",
+      "close": "Fechar {{name}}",
+      "split": "Dividir à direita",
+      "moveToOther": "Mover aba para o outro lado"
     }
   }
 }
