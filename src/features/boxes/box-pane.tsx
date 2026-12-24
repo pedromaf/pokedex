@@ -119,6 +119,15 @@ export function BoxPane({
     [],
   );
 
+  const selectBoxes = useCallback(
+    (boxIds: string[]) => setSelectedBoxes((current) => new Set([...current, ...boxIds])),
+    [],
+  );
+
+  const openOverview = useCallback(() => change({ mode: 'overview' }), [change]);
+  const openBox = useCallback((index: number) => change({ mode: 'box', boxIndex: index }), [change]);
+  const backToBox = useCallback(() => change({ mode: 'box' }), [change]);
+
   const toggleSelectingPokemon = useCallback(() => {
     setSelectingPokemon((current) => !current);
     setPokemonSelection(null);
@@ -179,7 +188,7 @@ export function BoxPane({
                   testPrefix={testPrefix}
                   slotLabel={slotLabel}
                   onSlotPress={(box, slot, entry) => onSlotPress(storage, box, slot, entry)}
-                  onOpenOverview={() => change({ mode: 'overview' })}
+                  onOpenOverview={openOverview}
                   onRename={onRename}
                   selecting={selectingPokemon}
                   selection={selection}
@@ -201,9 +210,10 @@ export function BoxPane({
                   moveMode={moveMode}
                   onToggleSelecting={toggleSelecting}
                   onToggleBox={toggleBox}
+                  onSelectBoxes={selectBoxes}
                   onMoveModeChange={setMoveMode}
-                  onOpenBox={(index) => change({ mode: 'box', boxIndex: index })}
-                  onBack={() => change({ mode: 'box' })}
+                  onOpenBox={openBox}
+                  onBack={backToBox}
                 />
               ) : null}
             </>

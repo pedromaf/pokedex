@@ -1,28 +1,20 @@
-import { type ComponentRef, useEffect, useId, useMemo, useRef } from 'react';
+import { type ComponentRef, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useHover } from '@/components/use-hover';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
-import { type Frame, slotAtPoint } from '@/domain/grid';
-import { exactPlacements, occupiedInBox, slotsInRectangle } from '@/domain/group-move';
+import { exactPlacements, occupiedInBox } from '@/domain/group-move';
 import { boxFill, boxSlots } from '@/domain/layout';
 import { colors, radius, spacing } from '@/theme';
 
 import { boxName } from './box-name';
 import { BoxSlot } from './box-slot';
 import { type PokemonGroup, useDragApi, useDragState } from './drag-context';
-import { measure } from './measure';
+import { useAreaSelection } from './use-area-selection';
 
 export const BOX_COLUMNS = 6;
 export const BOX_HEADER_HEIGHT = 40;
-const AREA_CLICK_GUARD_MS = 300;
-
-type AreaSelection = {
-  start: number;
-  base: string[];
-  frame: Frame | null;
-};
 
 type BoxBoardProps = {
   storage: Storage;
@@ -69,6 +61,7 @@ export function BoxBoard({
   const gridRef = useRef<ComponentRef<typeof View>>(null);
   const previousRef = useRef<ComponentRef<typeof View>>(null);
   const nextRef = useRef<ComponentRef<typeof View>>(null);
+  const titleRef = useRef<ComponentRef<typeof View>>(null);
   const boxCount = storage.boxes.length;
   const rows = storage.slotsPerBox / BOX_COLUMNS;
   const box = storage.boxes[boxIndex];
@@ -77,13 +70,23 @@ export function BoxBoard({
     [box, pokemon, storage.slotsPerBox],
   );
   const fill = useMemo(() => boxFill(pokemon), [pokemon]);
-  const area = useRef<AreaSelection | null>(null);
-  const areaClickPending = useRef(false);
   const selectedIds = useMemo(() => {
     const present = new Set(slots.flatMap((entry) => (entry ? [entry.id] : [])));
     return selection.filter((id) => present.has(id));
   }, [selection, slots]);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const commitArea = useCallback(
+    (cells: number[]) => {
+      if (!box) return;
+      const inside = cells.flatMap((cell) => {
+        const entry = slots[cell];
+        return entry ? [entry.id] : [];
+      });
+      onSelectionChange(box.id, [...selectedIds, ...inside.filter((id) => !selectedSet.has(id))]);
+    },
+    [box, onSelectionChange, selectedIds, selectedSet, slots],
+  );
+  const area = useAreaSelection(gridRef, BOX_COLUMNS, rows, commitArea);
   const draggingIds = useMemo(() => {
     if (item?.type !== 'pokemon') return null;
     return new Set(item.group ? item.group.members.map((member) => member.id) : [item.pokemonId]);
@@ -102,9 +105,10 @@ export function BoxBoard({
   }, [box, hover, item, pokemon, rows, zoneId]);
 
   useEffect(
-    () => (active
+    () =>
+      active
         ? drag.registerZone(zoneId, { ref: gridRef, columns: BOX_COLUMNS, rows, accepts: ['pokemon'] })
-        : undefined),
+        : undefined,
     [active, drag, rows, zoneId],
   );
   useEffect(
@@ -128,27 +132,20 @@ export function BoxBoard({
     [active, boxCount, drag, onBoxIndexChange, zoneId],
   );
 
+  useEffect(
+    () =>
+      active
+        ? drag.registerFlipZone(`${zoneId}-title`, { ref: titleRef, onFlip: onOpenOverview })
+        : undefined,
+    [active, drag, onOpenOverview, zoneId],
+  );
+
   if (!box) return null;
   const currentBox = box;
 
-  function selectArea(slot: number) {
-    const current = area.current;
-    if (!current) return;
-    const inside = slotsInRectangle(current.start, slot, BOX_COLUMNS).flatMap((index) => {
-      const entry = slots[index];
-      return entry ? [entry.id] : [];
-    });
-    const base = new Set(current.base);
-    onSelectionChange(currentBox.id, [...current.base, ...inside.filter((id) => !base.has(id))]);
-  }
-
   function startGesture(slot: number, occupant: OwnedPokemon | null, x: number, y: number) {
     if (selecting && !(occupant && selectedSet.has(occupant.id))) {
-      area.current = { start: slot, base: selectedIds, frame: null };
-      void measure(gridRef.current).then((frame) => {
-        if (area.current) area.current.frame = frame;
-      });
-      selectArea(slot);
+      area.start(slot);
       return;
     }
     if (!occupant) return;
@@ -175,32 +172,13 @@ export function BoxBoard({
   }
 
   function moveGesture(x: number, y: number) {
-    const current = area.current;
-    if (!current) {
-      drag.update(x, y);
-      return;
-    }
-    if (!current.frame) return;
-    const slot = slotAtPoint(current.frame, BOX_COLUMNS, rows, x, y);
-    if (slot !== null) selectArea(slot);
+    if (area.isActive()) area.move(x, y);
+    else drag.update(x, y);
   }
 
   function endGesture(x: number, y: number, canceled: boolean) {
-    if (area.current) {
-      area.current = null;
-      areaClickPending.current = true;
-      setTimeout(() => {
-        areaClickPending.current = false;
-      }, AREA_CLICK_GUARD_MS);
-      return;
-    }
-    drag.end(x, y, canceled);
-  }
-
-  function consumeAreaClick(): boolean {
-    const pending = areaClickPending.current;
-    areaClickPending.current = false;
-    return pending;
+    if (area.isActive()) area.end(canceled);
+    else drag.end(x, y, canceled);
   }
 
   function pressSlot(slot: number, occupant: OwnedPokemon | null) {
@@ -230,22 +208,24 @@ export function BoxBoard({
             <Text style={styles.arrowGlyph}>‹</Text>
           </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint={t('boxes.openOverview')}
-          onPress={onOpenOverview}
-          {...titleHover.hoverProps}
-          style={[styles.boxTitle, titleHover.hovered && styles.boxTitleHovered]}
-          testID={`${testPrefix}-box-title`}>
-          <Text style={styles.boxName} numberOfLines={1}>
-            {boxName(box, t)}
-          </Text>
-          <Text style={styles.boxMeta}>
-            {selecting
-              ? t('boxes.selectedPokemon', { count: selectedIds.length })
-              : `${t('boxes.boxPosition', { current: boxIndex + 1, total: boxCount })} · ${fill.get(box.id) ?? 0}/${storage.slotsPerBox}`}
-          </Text>
-        </Pressable>
+        <View ref={titleRef} collapsable={false} style={styles.titleFrame}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint={t('boxes.openOverview')}
+            onPress={onOpenOverview}
+            {...titleHover.hoverProps}
+            style={[styles.boxTitle, titleHover.hovered && styles.boxTitleHovered]}
+            testID={`${testPrefix}-box-title`}>
+            <Text style={styles.boxName} numberOfLines={1}>
+              {boxName(box, t)}
+            </Text>
+            <Text style={styles.boxMeta}>
+              {selecting
+                ? t('boxes.selectedPokemon', { count: selectedIds.length })
+                : `${t('boxes.boxPosition', { current: boxIndex + 1, total: boxCount })} · ${fill.get(box.id) ?? 0}/${storage.slotsPerBox}`}
+            </Text>
+          </Pressable>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('boxes.renameBox')}
@@ -291,12 +271,13 @@ export function BoxBoard({
             dragging={occupant !== null && draggingIds !== null && draggingIds.has(occupant.id)}
             selecting={selecting}
             selected={occupant !== null && selectedSet.has(occupant.id)}
+            inArea={area.cells !== null && area.cells.has(slot)}
             dragSource={item?.sourceKey === `${boardId}:${slot}`}
             onPress={() => pressSlot(slot, occupant)}
             onGestureStart={(x, y) => startGesture(slot, occupant, x, y)}
             onGestureMove={moveGesture}
             onGestureEnd={endGesture}
-            isRecentGesture={() => drag.recentlyDragged(`${boardId}:${slot}`) || consumeAreaClick()}
+            isRecentGesture={() => drag.recentlyDragged(`${boardId}:${slot}`) || area.consumeClick()}
             testID={`${testPrefix}-slot-${slot}`}
           />
         ))}
@@ -327,6 +308,10 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 26,
     lineHeight: 28,
+  },
+  titleFrame: {
+    flex: 1,
+    alignSelf: 'stretch',
   },
   boxTitle: {
     flex: 1,
