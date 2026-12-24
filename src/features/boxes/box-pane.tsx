@@ -16,6 +16,7 @@ import { BoxTabStrip, type StripAction, type StripTab } from './box-tab-strip';
 export const PANE_PADDING = spacing.md;
 const MIN_SLOT = 40;
 const MAX_SLOT = 160;
+const NO_SELECTION: readonly string[] = [];
 
 type BoxPaneProps = {
   groupIndex: number;
@@ -63,6 +64,8 @@ export function BoxPane({
   const [selecting, setSelecting] = useState(false);
   const [selectedBoxes, setSelectedBoxes] = useState<ReadonlySet<string>>(new Set());
   const [moveMode, setMoveMode] = useState<BoxMoveMode>('swap');
+  const [selectingPokemon, setSelectingPokemon] = useState(false);
+  const [pokemonSelection, setPokemonSelection] = useState<{ boxId: string; ids: string[] } | null>(null);
   const byWidth = frame ? Math.floor(frame.width / BOX_COLUMNS) : 0;
   const byHeight =
     frame && fillHeight ? Math.floor((frame.height - BOX_HEADER_HEIGHT - spacing.sm) / rows) : MAX_SLOT;
@@ -116,8 +119,23 @@ export function BoxPane({
     [],
   );
 
+  const toggleSelectingPokemon = useCallback(() => {
+    setSelectingPokemon((current) => !current);
+    setPokemonSelection(null);
+  }, []);
+
+  const changePokemonSelection = useCallback(
+    (boxId: string, ids: string[]) => setPokemonSelection({ boxId, ids }),
+    [],
+  );
+
+  const currentBoxId = storage?.boxes[tab.boxIndex]?.id;
+  const selection =
+    pokemonSelection && pokemonSelection.boxId === currentBoxId ? pokemonSelection.ids : NO_SELECTION;
+
   function changeKind(kind: StorageKind) {
     setSelectedBoxes(new Set());
+    setPokemonSelection(null);
     const count = storages.find((candidate) => candidate.kind === kind)?.boxes.length ?? 1;
     change({ kind, boxIndex: Math.min(tab.boxIndex, count - 1) });
   }
@@ -163,6 +181,10 @@ export function BoxPane({
                   onSlotPress={(box, slot, entry) => onSlotPress(storage, box, slot, entry)}
                   onOpenOverview={() => change({ mode: 'overview' })}
                   onRename={onRename}
+                  selecting={selectingPokemon}
+                  selection={selection}
+                  onToggleSelecting={toggleSelectingPokemon}
+                  onSelectionChange={changePokemonSelection}
                 />
               </View>
               {overview ? (

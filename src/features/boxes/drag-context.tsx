@@ -14,6 +14,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { type BoxMoveMode } from '@/domain/box-order';
+import { type GroupMember } from '@/domain/group-move';
 import { contains, type Frame, slotAtPoint } from '@/domain/grid';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { colors, radius } from '@/theme';
@@ -26,6 +27,13 @@ export type PokemonDragItem = {
   pokemonId: string;
   formId: number;
   shiny: boolean;
+  group: PokemonGroup | null;
+};
+
+export type PokemonGroup = {
+  storageId: string;
+  boxId: string;
+  members: GroupMember[];
 };
 
 export type BoxDragItem = {
@@ -208,8 +216,12 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
         setState({ item: null, hover: null });
         if (dragged && target) onDropRef.current(dragged, target);
       },
-      recentlyDragged: (sourceKey) =>
-        item.current !== null || (lastSource.current === sourceKey && Date.now() - endedAt.current < CLICK_GUARD_MS),
+      recentlyDragged: (sourceKey) => {
+        if (item.current !== null) return true;
+        if (lastSource.current !== sourceKey) return false;
+        lastSource.current = null;
+        return Date.now() - endedAt.current < CLICK_GUARD_MS;
+      },
     }),
     [clearFlip, measureAll, pointerX, pointerY, setHover, targetAt, trackFlip],
   );
@@ -229,7 +241,14 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
           {state.item ? (
             <Animated.View pointerEvents="none" style={[styles.overlay, overlayStyle]} testID="drag-overlay">
               {state.item.type === 'pokemon' ? (
-                <PokemonSprite formId={state.item.formId} shiny={state.item.shiny} size={OVERLAY_SIZE} />
+                <>
+                  <PokemonSprite formId={state.item.formId} shiny={state.item.shiny} size={OVERLAY_SIZE} />
+                  {state.item.group ? (
+                    <Text style={styles.groupCount} testID="drag-overlay-count">
+                      ×{state.item.group.members.length}
+                    </Text>
+                  ) : null}
+                </>
               ) : (
                 <View style={styles.boxOverlay}>
                   <Text style={styles.boxOverlayLabel} numberOfLines={2}>
@@ -277,6 +296,20 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  groupCount: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    minWidth: 24,
+    paddingHorizontal: 4,
+    borderRadius: radius.sm,
+    backgroundColor: colors.sandbox,
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+    overflow: 'hidden',
   },
   boxOverlayCount: {
     color: colors.accent,

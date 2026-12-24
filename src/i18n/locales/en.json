@@ -180,6 +180,16 @@
       "label": "When dropping boxes: {{mode}}",
       "otherStorage": "Boxes only move within the same storage.",
       "noRoom": "The selected boxes do not fit at that position."
+    },
+    "selectPokemon": "Select Pokémon",
+    "selectedPokemon": "{{count}} selected",
+    "groupMove": {
+      "otherStorage": "Several Pokémon only move within the same storage.",
+      "noRoom": "The selected Pokémon do not fit in that box.",
+      "freeSlotsTitle": "The shape does not fit",
+      "freeSlotsMessage": "The {{count}} Pokémon will go into the free slots of the box, in the order they were selected, starting from the first free slot.",
+      "confirm": "Move",
+      "failed": "Could not move the Pokémon. One of the slots is already taken."
     }
   }
 }
