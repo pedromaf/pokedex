@@ -34,6 +34,7 @@ import { LivingFormsSheet, type PokemonLocation } from './living-forms-sheet';
 const CARD_MIN_WIDTH = 104;
 const CARD_MIN_WIDTH_DESKTOP = 128;
 const filters: LivingDexFilter[] = ['all', 'missing', 'incomplete'];
+const GENERATIONS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 
 export function LivingDexView() {
   const { t } = useTranslation();
@@ -47,6 +48,7 @@ export function LivingDexView() {
   const setMode = useCallback((next: LivingDexMode) => router.setParams({ mode: next }), []);
   const [filter, setFilter] = useState<LivingDexFilter>('all');
   const [query, setQuery] = useState('');
+  const [generation, setGeneration] = useState<number | null>(null);
   const [openSpeciesId, setOpenSpeciesId] = useState<number | null>(null);
 
   const columns = Math.max(3, Math.floor(contentWidth / (desktop ? CARD_MIN_WIDTH_DESKTOP : CARD_MIN_WIDTH)));
@@ -65,10 +67,12 @@ export function LivingDexView() {
   const speciesNames = reference.data?.species;
   const visible = useMemo(() => {
     if (!entries || !obtained) return [];
-    return filterLivingEntries(entries, obtained, filter).filter((entry) =>
-      matchesSearch(query, speciesNames?.get(entry.speciesId)?.name ?? '', [entry.speciesId]),
-    );
-  }, [entries, obtained, filter, query, speciesNames]);
+    return filterLivingEntries(entries, obtained, filter).filter((entry) => {
+      const species = speciesNames?.get(entry.speciesId);
+      if (generation !== null && species?.generationId !== generation) return false;
+      return matchesSearch(query, species?.name ?? '', [entry.speciesId]);
+    });
+  }, [entries, obtained, filter, generation, query, speciesNames]);
   const summary = useMemo(
     () => (entries && obtained ? livingDexProgress(entries, obtained) : null),
     [entries, obtained],
@@ -164,6 +168,27 @@ export function LivingDexView() {
           />
         </View>
       </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.generationRow}
+        contentContainerStyle={styles.filters}>
+        <Chip
+          label={t('livingDex.allGenerations')}
+          selected={generation === null}
+          onPress={() => setGeneration(null)}
+          testID="living-generation-all"
+        />
+        {GENERATIONS.map((label, index) => (
+          <Chip
+            key={label}
+            label={label}
+            selected={generation === index + 1}
+            onPress={() => setGeneration(generation === index + 1 ? null : index + 1)}
+            testID={`living-generation-${index + 1}`}
+          />
+        ))}
+      </ScrollView>
       <FlatList
         key={columns}
         data={visible}
@@ -211,6 +236,10 @@ const styles = StyleSheet.create({
   chipRow: {
     flexGrow: 0,
     flexShrink: 1,
+  },
+  generationRow: {
+    flexGrow: 0,
+    flexShrink: 0,
   },
   container: {
     flex: 1,
