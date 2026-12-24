@@ -45,6 +45,26 @@
       "title": "Conta",
       "signedInAs": "Conectado como",
       "signOut": "Sair"
+    },
+    "livingDex": {
+      "title": "Living Dex",
+      "intro": "Escolha quais formas contam para completar cada living dex. A forma padrão de cada espécie sempre conta.",
+      "normal": "Normal",
+      "shiny": "Shiny",
+      "kinds": {
+        "regional": "Formas regionais",
+        "gender": "Diferenças de gênero",
+        "alternate": "Formas alternativas",
+        "cosmetic": "Formas cosméticas",
+        "held_item": "Formas por item"
+      },
+      "examples": {
+        "regional": "Alola, Galar, Hisui e Paldea",
+        "gender": "Pikachu fêmea, Hippowdon fêmea…",
+        "alternate": "Rotom, Deoxys, Pikachu de boné…",
+        "cosmetic": "Vivillon, Unown, Shellos…",
+        "held_item": "Arceus, Silvally, Giratina…"
+      }
     }
   },
   "auth": {
