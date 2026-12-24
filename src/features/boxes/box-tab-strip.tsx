@@ -1,3 +1,4 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -89,6 +90,11 @@ function TabItem({ entry, closable, onActivate, onClose }: TabItemProps) {
         style={[styles.tab, hovered && styles.tabHovered, active && styles.tabActive]}
         testID={`box-tab-${tab.id}`}>
         <View style={[styles.tabMarker, active && styles.tabMarkerActive]} />
+        <MaterialCommunityIcons
+          name={tab.mode === 'overview' ? 'view-grid-outline' : 'package-variant-closed'}
+          size={15}
+          color={active ? colors.accent : colors.textMuted}
+        />
         <Text style={[styles.tabLabel, active && styles.tabLabelActive]} numberOfLines={1}>
           {label}
         </Text>
@@ -102,7 +108,9 @@ function TabItem({ entry, closable, onActivate, onClose }: TabItemProps) {
             testID={`box-tab-close-${tab.id}`}>
             <Text style={styles.closeGlyph}>×</Text>
           </Pressable>
-        ) : null}
+        ) : (
+          <View style={styles.close} />
+        )}
       </Pressable>
     </View>
   );
@@ -130,6 +138,9 @@ function ActionButton({ action }: { action: StripAction }) {
   );
 }
 
+const TAB_MIN_WIDTH = 120;
+const TAB_MAX_WIDTH = 220;
+
 const styles = StyleSheet.create({
   strip: {
     flexDirection: 'row',
@@ -150,10 +161,11 @@ const styles = StyleSheet.create({
   tab: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    maxWidth: 200,
+    gap: spacing.sm,
+    minWidth: TAB_MIN_WIDTH,
+    maxWidth: TAB_MAX_WIDTH,
     paddingLeft: spacing.md,
-    paddingRight: spacing.xs,
+    paddingRight: spacing.xs + 2,
     height: 38,
     borderRightWidth: StyleSheet.hairlineWidth,
     borderRightColor: colors.border,
@@ -175,7 +187,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   tabLabel: {
-    flexShrink: 1,
+    flex: 1,
     color: colors.textMuted,
     fontSize: 13,
     fontWeight: '500',
