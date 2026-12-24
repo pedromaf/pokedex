@@ -325,6 +325,14 @@ try {
   await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Espaço 8 vazio');
   console.log('checked delete Pokémon');
 
+  step = 'trash';
+  await addPokemon('home-slot-29', 'squirt', 7);
+  await expectAttribute(page.getByTestId('home-slot-29'), 'aria-label', 'Squirtle');
+  await dragBetween('home-slot-29', 'trash-zone');
+  await acceptConfirm();
+  await expectAttribute(page.getByTestId('home-slot-29'), 'aria-label', 'Espaço 30 vazio');
+  console.log('checked drag to trash');
+
   step = 'living dex';
   await page.goto(`${baseUrl}/living-dex`, { waitUntil: 'networkidle' });
   await page.getByTestId('living-search').fill('ivy');
