@@ -426,10 +426,16 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"export_backup":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "first_free_slot":
 { Args: { "storage": Database["public"]['Enums']["storage_kind"] }; Returns: {
               "box_id": string,"slot_index": number
             }[]
+                           },
+"import_backup":
+{ Args: { "backup": Json }; Returns: Json
                            },
 "move_pokemon":
 { Args: { "pokemon_id": string,"target_box_id": string,"target_slot": number }; Returns: undefined
