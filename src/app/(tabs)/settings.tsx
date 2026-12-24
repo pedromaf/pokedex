@@ -10,7 +10,7 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
 
   return (
-    <Screen title={t('tabs.settings')}>
+    <Screen title={t('tabs.settings')} size="narrow">
       <ScrollView contentContainerStyle={styles.content}>
         <AssetsSection />
         <AccountSection />

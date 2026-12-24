@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
@@ -19,12 +19,13 @@ import {
   hasShinyCaught,
   nextQuickProgress,
 } from '@/domain/dex';
-import { colors, spacing } from '@/theme';
+import { colors, spacing, useLayout } from '@/theme';
 
 import { SpeciesCard } from './species-card';
 import { SpeciesFormsSheet } from './species-forms-sheet';
 
 const CARD_MIN_WIDTH = 104;
+const CARD_MIN_WIDTH_DESKTOP = 128;
 const filters: DexFilter[] = ['all', 'missing', 'incompleteForms'];
 
 type DexViewProps = {
@@ -34,7 +35,7 @@ type DexViewProps = {
 
 export function DexView({ saveId, pokedexIds }: DexViewProps) {
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
+  const { desktop, contentWidth } = useLayout();
   const reference = useReferenceData();
   const dex = useDexEntries(pokedexIds);
   const progressQuery = useSaveProgress(saveId);
@@ -44,7 +45,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
 
   const progress = progressQuery.data;
   const entries = dex.entries;
-  const columns = Math.max(3, Math.floor((Math.min(width, 1200) - spacing.lg * 2) / CARD_MIN_WIDTH));
+  const columns = Math.max(3, Math.floor(contentWidth / (desktop ? CARD_MIN_WIDTH_DESKTOP : CARD_MIN_WIDTH)));
 
   const visible = useMemo(
     () => (entries && progress ? filterEntries(entries, progress, filter) : []),
@@ -79,14 +80,18 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.summary}>
-        <ProgressBar label={t('dex.progress.caught')} done={summary.caught.done} total={summary.caught.total} />
-        <ProgressBar
-          label={t('dex.progress.forms')}
-          done={summary.forms.done}
-          total={summary.forms.total}
-          color={colors.partial}
-        />
+      <View style={[styles.summary, desktop && styles.summaryDesktop]}>
+        <View style={desktop && styles.summaryItem}>
+          <ProgressBar label={t('dex.progress.caught')} done={summary.caught.done} total={summary.caught.total} />
+        </View>
+        <View style={desktop && styles.summaryItem}>
+          <ProgressBar
+            label={t('dex.progress.forms')}
+            done={summary.forms.done}
+            total={summary.forms.total}
+            color={colors.partial}
+          />
+        </View>
       </View>
       <ScrollView
           horizontal
@@ -154,6 +159,13 @@ const styles = StyleSheet.create({
   },
   summary: {
     gap: spacing.sm,
+  },
+  summaryDesktop: {
+    flexDirection: 'row',
+    gap: spacing.xl,
+  },
+  summaryItem: {
+    flex: 1,
   },
   filters: {
     gap: spacing.sm,

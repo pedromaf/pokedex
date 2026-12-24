@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
@@ -35,17 +35,18 @@ import { BOX_COLUMNS, BoxBoard } from '@/features/boxes/box-board';
 import { boxName } from '@/features/boxes/box-name';
 import { type DragItem, DragProvider, type DropTarget } from '@/features/boxes/drag-context';
 import { PokemonSheet } from '@/features/boxes/pokemon-sheet';
-import { spacing } from '@/theme';
+import { spacing, useLayout } from '@/theme';
 
 const WIDE_LAYOUT = 920;
 const MAX_SLOT = 64;
+const MAX_SLOT_DESKTOP = 84;
 
 type AddTarget = { kind: StorageKind; target: SlotRef };
 type PendingMove = { pokemonId: string; target: SlotRef };
 
 export default function StorageScreen() {
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
+  const { desktop, contentWidth } = useLayout();
   const reference = useReferenceData();
   const storages = useStorages();
   const owned = useOwnedPokemon();
@@ -60,9 +61,9 @@ export default function StorageScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
 
-  const wide = width >= WIDE_LAYOUT;
-  const boardWidth = wide ? (Math.min(width, 1280) - spacing.lg * 3) / 2 : width - spacing.lg * 2;
-  const slotSize = Math.min(MAX_SLOT, Math.floor((boardWidth - spacing.md * 2) / BOX_COLUMNS));
+  const wide = contentWidth >= WIDE_LAYOUT;
+  const boardWidth = wide ? (contentWidth - spacing.lg) / 2 : contentWidth;
+  const slotSize = Math.min(desktop ? MAX_SLOT_DESKTOP : MAX_SLOT, Math.floor((boardWidth - spacing.md * 2) / BOX_COLUMNS));
   const pokemon = useMemo(() => owned.data ?? [], [owned.data]);
   const storageList = useMemo(() => storages.data ?? [], [storages.data]);
 
