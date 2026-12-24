@@ -1,6 +1,7 @@
 import { getLocales } from 'expo-localization';
 import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { Platform } from 'react-native';
 
 import { getPreferences, type LanguagePreference } from '@/data/preferences';
 
@@ -38,5 +39,12 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
   returnNull: false,
 });
+
+function syncDocumentLanguage(language: string) {
+  if (Platform.OS === 'web' && typeof document !== 'undefined') document.documentElement.lang = language;
+}
+
+syncDocumentLanguage(i18n.language);
+i18n.on('languageChanged', syncDocumentLanguage);
 
 export default i18n;
