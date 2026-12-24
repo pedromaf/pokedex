@@ -1,0 +1,15 @@
+export const colors = {
+  background: '#0E1014',
+  surface: '#171A21',
+  surfaceRaised: '#20242D',
+  border: '#2A2F3A',
+  text: '#E8EAED',
+  textMuted: '#9AA0AB',
+  accent: '#EF4444',
+  caught: '#22C55E',
+  partial: '#F59E0B',
+  shiny: '#FACC15',
+  sandbox: '#8B5CF6',
+} as const;
+
+export type ColorToken = keyof typeof colors;
