@@ -1,4 +1,4 @@
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -29,7 +29,7 @@ type Manifest = {
   files: Record<string, string>;
 };
 
-type GitTree = { tree: { path: string; type: string }[]; truncated: boolean };
+type GitTree = { tree: { path: string; type: string; sha: string }[]; truncated: boolean };
 
 function supabaseTarget(): { url: string; key: string } {
   const url = process.env.ASSETS_SUPABASE_URL;
@@ -37,28 +37,30 @@ function supabaseTarget(): { url: string; key: string } {
   if (url && key) return { url, key };
 
   const status = JSON.parse(
-    execFileSync('npx', ['supabase', 'status', '-o', 'json'], {
-      encoding: 'utf8',
-      shell: true,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }),
+    execSync('npx supabase status -o json', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
   ) as { API_URL: string; SECRET_KEY: string };
   return { url: status.API_URL, key: status.SECRET_KEY };
 }
 
-async function listTree(repo: string, commit: string, root: string): Promise<Set<string>> {
+async function gitTree(repo: string, sha: string, recursive: boolean): Promise<GitTree> {
+  const query = recursive ? '?recursive=1' : '';
   const text = await cachedText(
-    `assets/trees/${repo.replace('/', '-')}-${commit}.json`,
-    `https://api.github.com/repos/${repo}/git/trees/${commit}?recursive=1`,
+    `assets/trees/${repo.replace('/', '-')}-${sha}${recursive ? '-recursive' : ''}.json`,
+    `https://api.github.com/repos/${repo}/git/trees/${sha}${query}`,
   );
-  const tree = JSON.parse(text) as GitTree;
-  if (tree.truncated) throw new Error(`The tree of ${repo} is truncated`);
-  const prefix = `${root}/`;
-  return new Set(
-    tree.tree
-      .filter((entry) => entry.type === 'blob' && entry.path.startsWith(prefix))
-      .map((entry) => entry.path.slice(prefix.length)),
-  );
+  return JSON.parse(text) as GitTree;
+}
+
+async function listTree(repo: string, commit: string, root: string): Promise<Set<string>> {
+  let sha = commit;
+  for (const segment of root.split('/')) {
+    const entry = (await gitTree(repo, sha, false)).tree.find((item) => item.path === segment && item.type === 'tree');
+    if (!entry) throw new Error(`${root} not found in ${repo}@${commit}`);
+    sha = entry.sha;
+  }
+  const tree = await gitTree(repo, sha, true);
+  if (tree.truncated) throw new Error(`The tree of ${repo}/${root} is truncated`);
+  return new Set(tree.tree.filter((entry) => entry.type === 'blob').map((entry) => entry.path));
 }
 
 async function loadForms(client: SupabaseClient): Promise<PlannedForm[]> {
