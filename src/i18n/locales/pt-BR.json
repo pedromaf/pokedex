@@ -236,7 +236,31 @@
       "applied": "Organização aplicada.",
       "addDisabled": "Na sandbox só dá para mudar Pokémon e caixas de lugar.",
       "saveError": "Não foi possível salvar o rascunho.",
-      "applyError": "Não foi possível aplicar o rascunho."
+      "applyError": "Não foi possível aplicar o rascunho.",
+      "sort": {
+        "button": "Organizar",
+        "title": "Organizar automaticamente",
+        "hint": "Reorganiza todos os Pokémon deste rascunho. Suas caixas reais só mudam quando você aplicar.",
+        "noRoom": "Essa organização não cabe nas caixas deste armazenamento.",
+        "strategies": {
+          "national": {
+            "title": "Ordem da Pokédex Nacional",
+            "hint": "Todos em sequência; formas e shinies logo depois da forma padrão."
+          },
+          "livingDex": {
+            "title": "Living dex",
+            "hint": "Um espaço reservado para cada forma da living dex normal, mesmo as que faltam. O resto vai para as caixas seguintes."
+          },
+          "originGame": {
+            "title": "Por jogo de origem",
+            "hint": "Cada jogo começa numa caixa nova; Pokémon sem origem ficam por último."
+          },
+          "shinyApart": {
+            "title": "Shinies separados",
+            "hint": "Ordem nacional, com os shinies começando numa caixa nova."
+          }
+        }
+      }
     }
   },
   "livingDex": {

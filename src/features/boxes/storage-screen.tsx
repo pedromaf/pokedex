@@ -72,6 +72,9 @@ import { DraftPicker } from '@/features/boxes/draft-picker';
 import { PokemonSheet } from '@/features/boxes/pokemon-sheet';
 import { SandboxBar } from '@/features/boxes/sandbox-bar';
 import { useSandbox } from '@/features/boxes/use-sandbox';
+import { AutoSortPicker } from '@/features/boxes/auto-sort-picker';
+import { useAutoSort } from '@/features/boxes/use-auto-sort';
+import { type SortStrategy } from '@/domain/auto-sort';
 import { RenameBoxDialog } from '@/features/boxes/rename-box-dialog';
 import { Button } from '@/components/button';
 import { spacing, useLayout } from '@/theme';
@@ -104,6 +107,8 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   const [picking, setPicking] = useState(false);
   const [applyStep, setApplyStep] = useState<ApplyStep | null>(null);
   const [discarding, setDiscarding] = useState<LayoutDraft | null>(null);
+  const [sorting, setSorting] = useState(false);
+  const sortPokemon = useAutoSort();
   const createDraft = useCreateDraft();
   const deleteDraft = useDeleteDraft();
   const applyDraft = useApplyDraft();
@@ -409,6 +414,13 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
     );
   }
 
+  function runAutoSort(strategy: SortStrategy) {
+    setSorting(false);
+    const next = sortPokemon(strategy, storage, pokemon);
+    if (next) commitDraft(next, undefined, showSaveError);
+    else notice.show(t('boxes.sandbox.sort.noRoom'));
+  }
+
   function discard(draft: LayoutDraft) {
     deleteDraft.mutate(draft.id, { onError: showSaveError });
     if (sandbox.draft?.id === draft.id) sandbox.activate(null);
@@ -514,6 +526,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
           diff={sandbox.diff}
           busy={applyDraft.isPending}
           onApply={() => setApplyStep('confirm')}
+          onSort={() => setSorting(true)}
           onExit={() => sandbox.activate(null)}
           onDiscard={() => setDiscarding(sandbox.draft)}
         />
@@ -624,6 +637,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         }}
         onClose={() => setPicking(false)}
       />
+      <AutoSortPicker visible={sorting} onPick={runAutoSort} onClose={() => setSorting(false)} />
       <RenameBoxDialog
         box={renaming}
         onRename={(box, name) => renameBox.mutate({ boxId: box.id, name })}

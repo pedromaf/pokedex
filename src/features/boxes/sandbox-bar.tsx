@@ -10,11 +10,12 @@ type SandboxBarProps = {
   diff: DraftDiff | null;
   busy: boolean;
   onApply: () => void;
+  onSort: () => void;
   onExit: () => void;
   onDiscard: () => void;
 };
 
-export function SandboxBar({ name, diff, busy, onApply, onExit, onDiscard }: SandboxBarProps) {
+export function SandboxBar({ name, diff, busy, onApply, onSort, onExit, onDiscard }: SandboxBarProps) {
   const { t } = useTranslation();
   const changed = diff !== null && (diff.moved > 0 || diff.boxesMoved > 0);
 
@@ -37,6 +38,13 @@ export function SandboxBar({ name, diff, busy, onApply, onExit, onDiscard }: San
       </View>
       <View style={styles.actions}>
         <Button label={t('boxes.sandbox.exit')} variant="secondary" onPress={onExit} testID="sandbox-exit" />
+        <Button
+          label={t('boxes.sandbox.sort.button')}
+          variant="secondary"
+          onPress={onSort}
+          disabled={busy}
+          testID="sandbox-sort"
+        />
         <Button
           label={t('boxes.sandbox.discard')}
           variant="secondary"

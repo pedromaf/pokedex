@@ -236,7 +236,31 @@
       "applied": "Arrangement applied.",
       "addDisabled": "In the sandbox you can only move Pokémon and boxes.",
       "saveError": "Could not save the draft.",
-      "applyError": "Could not apply the draft."
+      "applyError": "Could not apply the draft.",
+      "sort": {
+        "button": "Organize",
+        "title": "Organize automatically",
+        "hint": "Rearranges every Pokémon in this draft. Your real boxes only change when you apply it.",
+        "noRoom": "This arrangement does not fit in this storage.",
+        "strategies": {
+          "national": {
+            "title": "National Pokédex order",
+            "hint": "Everything in sequence; forms and shinies right after the default form."
+          },
+          "livingDex": {
+            "title": "Living dex",
+            "hint": "A reserved slot for every form of the normal living dex, even missing ones. Everything else goes in the following boxes."
+          },
+          "originGame": {
+            "title": "By origin game",
+            "hint": "Each game starts a new box; Pokémon without an origin go last."
+          },
+          "shinyApart": {
+            "title": "Shinies apart",
+            "hint": "National order, with shinies starting on a new box."
+          }
+        }
+      }
     }
   },
   "livingDex": {
