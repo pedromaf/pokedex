@@ -289,6 +289,14 @@
           }
         }
       }
+    },
+    "trash": "Drop here to delete",
+    "trashConfirm": {
+      "title_one": "Delete 1 Pokémon?",
+      "title_other": "Delete {{count}} Pokémon?",
+      "message_one": "It leaves your boxes and living dex. This cannot be undone.",
+      "message_other": "They leave your boxes and living dex. This cannot be undone.",
+      "confirm": "Delete"
     }
   },
   "livingDex": {

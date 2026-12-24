@@ -289,6 +289,14 @@
           }
         }
       }
+    },
+    "trash": "Solte aqui para excluir",
+    "trashConfirm": {
+      "title_one": "Excluir 1 Pokémon?",
+      "title_other": "Excluir {{count}} Pokémon?",
+      "message_one": "Ele sai das caixas e da living dex. Isso não pode ser desfeito.",
+      "message_other": "Eles saem das caixas e da living dex. Isso não pode ser desfeito.",
+      "confirm": "Excluir"
     }
   },
   "livingDex": {

@@ -73,6 +73,7 @@ import {
 import { DraftPicker } from '@/features/boxes/draft-picker';
 import { PokemonSheet } from '@/features/boxes/pokemon-sheet';
 import { SandboxBar } from '@/features/boxes/sandbox-bar';
+import { TRASH_ZONE_ID, TrashZone } from '@/features/boxes/trash-zone';
 import { useSandbox } from '@/features/boxes/use-sandbox';
 import { AutoSortPicker } from '@/features/boxes/auto-sort-picker';
 import { useAutoSort } from '@/features/boxes/use-auto-sort';
@@ -108,6 +109,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
   const [pendingGroup, setPendingGroup] = useState<GroupMove | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
   const [renaming, setRenaming] = useState<Box | null>(null);
   const [picking, setPicking] = useState(false);
   const [applyStep, setApplyStep] = useState<ApplyStep | null>(null);
@@ -285,6 +287,11 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
 
   const handleDrop = useCallback(
     (item: DragItem, drop: DropTarget) => {
+      if (drop.zoneId === TRASH_ZONE_ID) {
+        if (item.type === 'pokemon')
+          setPendingDelete(item.group ? item.group.members.map((member) => member.id) : [item.pokemonId]);
+        return;
+      }
       const overview = parseOverviewZone(drop.zoneId);
       const group =
         getBoxWorkspace(kind).groups[Number((overview?.zoneId ?? drop.zoneId).replace('pane-', ''))];
@@ -547,6 +554,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
       ) : null}
       <DragProvider onDrop={handleDrop}>
         <View style={[styles.panes, desktop && styles.panesFill, split && styles.panesSplit]}>{panes}</View>
+        {drafting ? null : <TrashZone desktop={desktop} />}
       </DragProvider>
       <AddPokemonSheet
         visible={adding !== null}
@@ -599,6 +607,18 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
           setPendingMove(null);
         }}
         onCancel={() => setPendingMove(null)}
+      />
+      <ConfirmDialog
+        visible={pendingDelete !== null}
+        title={t('boxes.trashConfirm.title', { count: pendingDelete?.length ?? 0 })}
+        message={t('boxes.trashConfirm.message', { count: pendingDelete?.length ?? 0 })}
+        confirmLabel={t('boxes.trashConfirm.confirm')}
+        onConfirm={() => {
+          if (pendingDelete)
+            deletePokemon.mutate(pendingDelete, { onError: () => notice.show(t('boxes.moveError')) });
+          setPendingDelete(null);
+        }}
+        onCancel={() => setPendingDelete(null)}
       />
       <ConfirmDialog
         visible={pendingGroup !== null}
