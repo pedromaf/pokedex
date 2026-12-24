@@ -2,6 +2,8 @@ import { getLocales } from 'expo-localization';
 import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import { getPreferences, type LanguagePreference } from '@/data/preferences';
+
 import en from './locales/en.json';
 import ptBR from './locales/pt-BR.json';
 
@@ -20,6 +22,10 @@ function detectLanguage(): SupportedLanguage {
   return fallbackLanguage;
 }
 
+export function resolveLanguage(preference: LanguagePreference): SupportedLanguage {
+  return preference === 'system' ? detectLanguage() : preference;
+}
+
 const i18n = createInstance();
 
 i18n.use(initReactI18next).init({
@@ -27,7 +33,7 @@ i18n.use(initReactI18next).init({
     'pt-BR': { translation: ptBR },
     en: { translation: en },
   },
-  lng: detectLanguage(),
+  lng: resolveLanguage(getPreferences().language),
   fallbackLng: fallbackLanguage,
   interpolation: { escapeValue: false },
   returnNull: false,

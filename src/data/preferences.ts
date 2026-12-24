@@ -4,9 +4,12 @@ import { useSyncExternalStore } from 'react';
 
 export type CryStyle = 'latest' | 'legacy';
 
+export type LanguagePreference = 'system' | 'pt-BR' | 'en';
+
 export type Preferences = {
   cryStyle: CryStyle;
   playCryOnOpen: boolean;
+  language: LanguagePreference;
 };
 
 const STORAGE_KEY = 'pokedex.preferences';
@@ -14,6 +17,7 @@ const STORAGE_KEY = 'pokedex.preferences';
 const defaults: Preferences = {
   cryStyle: 'latest',
   playCryOnOpen: false,
+  language: 'system',
 };
 
 const listeners = new Set<() => void>();
