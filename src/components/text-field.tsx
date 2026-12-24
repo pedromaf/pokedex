@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { useState } from 'react';
+import { Platform, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/theme';
 
@@ -6,7 +7,11 @@ type TextFieldProps = TextInputProps & {
   label: string;
 };
 
-export function TextField({ label, style, ...props }: TextFieldProps) {
+const webInput = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
+
+export function TextField({ label, style, onFocus, onBlur, ...props }: TextFieldProps) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -14,7 +19,15 @@ export function TextField({ label, style, ...props }: TextFieldProps) {
         accessibilityLabel={label}
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.accent}
-        style={[styles.input, style]}
+        style={[styles.input, webInput, focused && styles.focused, style]}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
         {...props}
       />
     </View>
@@ -39,5 +52,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.md,
     fontSize: 16,
+  },
+  focused: {
+    borderColor: colors.accent,
   },
 });

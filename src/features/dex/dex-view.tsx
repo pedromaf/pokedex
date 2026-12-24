@@ -5,6 +5,7 @@ import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
 import { ProgressBar } from '@/components/progress-bar';
+import { SearchField } from '@/components/search-field';
 import { useDexEntries } from '@/data/dex-entries';
 import { useReferenceData } from '@/data/reference';
 import { useSaveProgress, useSetFormProgress } from '@/data/saves';
@@ -19,6 +20,7 @@ import {
   hasShinyCaught,
   nextQuickProgress,
 } from '@/domain/dex';
+import { matchesSearch } from '@/domain/search';
 import { colors, spacing, useLayout } from '@/theme';
 
 import { SpeciesCard } from './species-card';
@@ -41,17 +43,27 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
   const progressQuery = useSaveProgress(saveId);
   const setFormProgress = useSetFormProgress(saveId);
   const [filter, setFilter] = useState<DexFilter>('all');
+  const [query, setQuery] = useState('');
   const [openSpeciesId, setOpenSpeciesId] = useState<number | null>(null);
 
   const progress = progressQuery.data;
   const entries = dex.entries;
   const columns = Math.max(3, Math.floor(contentWidth / (desktop ? CARD_MIN_WIDTH_DESKTOP : CARD_MIN_WIDTH)));
 
-  const visible = useMemo(
-    () => (entries && progress ? filterEntries(entries, progress, filter) : []),
-    [entries, progress, filter],
+  const speciesNames = reference.data?.species;
+  const visible = useMemo(() => {
+    if (!entries || !progress) return [];
+    return filterEntries(entries, progress, filter).filter((entry) =>
+      matchesSearch(query, speciesNames?.get(entry.speciesId)?.name ?? '', [
+        entry.entryNumber,
+        entry.speciesId,
+      ]),
+    );
+  }, [entries, progress, filter, query, speciesNames]);
+  const summary = useMemo(
+    () => (entries && progress ? dexProgress(entries, progress) : null),
+    [entries, progress],
   );
-  const summary = useMemo(() => (entries && progress ? dexProgress(entries, progress) : null), [entries, progress]);
 
   const change = useCallback(
     (formId: number, next: FormProgress | null) => setFormProgress.mutate({ formId, progress: next }),
@@ -72,8 +84,10 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
 
   const onLongPress = useCallback((entry: DexEntry) => setOpenSpeciesId(entry.speciesId), []);
 
-  if (dex.error || reference.error || progressQuery.error) return <EmptyState message={t('common.loadError')} />;
-  if (!entries || !progress || !reference.data || !summary) return <EmptyState message={t('common.loading')} />;
+  if (dex.error || reference.error || progressQuery.error)
+    return <EmptyState message={t('common.loadError')} />;
+  if (!entries || !progress || !reference.data || !summary)
+    return <EmptyState message={t('common.loading')} />;
 
   const { species, forms } = reference.data;
   const openEntry = entries.find((entry) => entry.speciesId === openSpeciesId) ?? null;
@@ -82,7 +96,11 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
     <View style={styles.container}>
       <View style={[styles.summary, desktop && styles.summaryDesktop]}>
         <View style={desktop && styles.summaryItem}>
-          <ProgressBar label={t('dex.progress.caught')} done={summary.caught.done} total={summary.caught.total} />
+          <ProgressBar
+            label={t('dex.progress.caught')}
+            done={summary.caught.done}
+            total={summary.caught.total}
+          />
         </View>
         <View style={desktop && styles.summaryItem}>
           <ProgressBar
@@ -93,21 +111,32 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
           />
         </View>
       </View>
-      <ScrollView
+      <View style={[styles.controls, desktop && styles.controlsDesktop]}>
+        <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.chipRow}
           contentContainerStyle={styles.filters}>
-        {filters.map((value) => (
-          <Chip
-            key={value}
-            label={t(`dex.filters.${value}`)}
-            selected={filter === value}
-            onPress={() => setFilter(value)}
-            testID={`dex-filter-${value}`}
+          {filters.map((value) => (
+            <Chip
+              key={value}
+              label={t(`dex.filters.${value}`)}
+              selected={filter === value}
+              onPress={() => setFilter(value)}
+              testID={`dex-filter-${value}`}
+            />
+          ))}
+        </ScrollView>
+        <View style={desktop ? styles.search : null}>
+          <SearchField
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('dex.search')}
+            clearLabel={t('common.clear')}
+            testID="dex-search"
           />
-        ))}
-      </ScrollView>
+        </View>
+      </View>
       <FlatList
         key={columns}
         data={visible}
@@ -151,7 +180,19 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
 const styles = StyleSheet.create({
   chipRow: {
     flexGrow: 0,
-    flexShrink: 0,
+    flexShrink: 1,
+  },
+  controls: {
+    gap: spacing.sm,
+  },
+  controlsDesktop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.lg,
+  },
+  search: {
+    width: 280,
   },
   container: {
     flex: 1,

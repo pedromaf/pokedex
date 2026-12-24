@@ -6,6 +6,7 @@ import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
 import { ProgressBar } from '@/components/progress-bar';
+import { SearchField } from '@/components/search-field';
 import { SegmentedControl } from '@/components/segmented-control';
 import { setBoxWorkspace } from '@/data/box-workspace';
 import { useLivingDexSettings } from '@/data/living-dex-settings';
@@ -22,6 +23,7 @@ import {
   livingEntryCount,
   obtainedForms,
 } from '@/domain/living-dex';
+import { matchesSearch } from '@/domain/search';
 import { storageHref } from '@/features/boxes/storage-nav';
 import { SpeciesCard } from '@/features/dex/species-card';
 import { colors, spacing, useLayout } from '@/theme';
@@ -43,6 +45,7 @@ export function LivingDexView() {
   const mode: LivingDexMode = params.mode === 'shiny' ? 'shiny' : 'normal';
   const setMode = useCallback((next: LivingDexMode) => router.setParams({ mode: next }), []);
   const [filter, setFilter] = useState<LivingDexFilter>('all');
+  const [query, setQuery] = useState('');
   const [openSpeciesId, setOpenSpeciesId] = useState<number | null>(null);
 
   const columns = Math.max(3, Math.floor(contentWidth / (desktop ? CARD_MIN_WIDTH_DESKTOP : CARD_MIN_WIDTH)));
@@ -58,10 +61,13 @@ export function LivingDexView() {
     [pokemonQuery.data, mode],
   );
 
-  const visible = useMemo(
-    () => (entries && obtained ? filterLivingEntries(entries, obtained, filter) : []),
-    [entries, obtained, filter],
-  );
+  const speciesNames = reference.data?.species;
+  const visible = useMemo(() => {
+    if (!entries || !obtained) return [];
+    return filterLivingEntries(entries, obtained, filter).filter((entry) =>
+      matchesSearch(query, speciesNames?.get(entry.speciesId)?.name ?? '', [entry.speciesId]),
+    );
+  }, [entries, obtained, filter, query, speciesNames]);
   const summary = useMemo(
     () => (entries && obtained ? livingDexProgress(entries, obtained) : null),
     [entries, obtained],
@@ -146,6 +152,15 @@ export function LivingDexView() {
             />
           ))}
         </ScrollView>
+        <View style={desktop ? styles.search : null}>
+          <SearchField
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('dex.search')}
+            clearLabel={t('common.clear')}
+            testID="living-search"
+          />
+        </View>
       </View>
       <FlatList
         key={columns}
@@ -209,6 +224,10 @@ const styles = StyleSheet.create({
   },
   mode: {
     width: 240,
+  },
+  search: {
+    width: 280,
+    marginLeft: 'auto',
   },
   summary: {
     gap: spacing.sm,

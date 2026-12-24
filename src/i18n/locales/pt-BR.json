@@ -12,7 +12,8 @@
     "notFound": "Não encontrado.",
     "cancel": "Cancelar",
     "save": "Salvar",
-    "search": "Buscar"
+    "search": "Buscar",
+    "clear": "Limpar"
   },
   "tabs": {
     "dashboard": "Início",
@@ -150,7 +151,8 @@
       "default": "Padrão",
       "male": "Macho",
       "female": "Fêmea"
-    }
+    },
+    "search": "Buscar por nome ou número"
   },
   "boxes": {
     "home": "Pokémon HOME",

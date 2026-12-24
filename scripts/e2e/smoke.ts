@@ -327,6 +327,8 @@ try {
 
   step = 'living dex';
   await page.goto(`${baseUrl}/living-dex`, { waitUntil: 'networkidle' });
+  await page.getByTestId('living-search').fill('ivy');
+  await page.getByTestId('species-card-1').waitFor({ state: 'detached', timeout: 10000 });
   await page.getByTestId('species-card-2').click();
   await page.getByTestId('living-add-2').click();
   await page.getByTestId('living-open-2').click();
