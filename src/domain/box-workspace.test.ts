@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  activateTab,
+  activeTab,
+  canOpenTab,
+  clampWorkspace,
+  closeTab,
+  initialWorkspace,
+  MAX_TABS,
+  moveTabToGroup,
+  openTab,
+  parseWorkspace,
+  splitRight,
+  tabCount,
+  updateTab,
+  type Workspace,
+} from './box-workspace';
+
+const bankOverview = { kind: 'bank', mode: 'overview', boxIndex: 0 } as const;
+const homeBox = (boxIndex: number) => ({ kind: 'home', mode: 'box', boxIndex }) as const;
+
+function ids(workspace: Workspace) {
+  return workspace.groups.map((group) => group.tabs.map((tab) => tab.id));
+}
+
+describe('openTab', () => {
+  it('inserts after the active tab and activates it', () => {
+    let workspace = openTab(initialWorkspace(), 0, bankOverview);
+    workspace = activateTab(workspace, 0, 't1');
+    workspace = openTab(workspace, 0, homeBox(4));
+    expect(ids(workspace)).toEqual([['t1', 't3', 't2']]);
+    expect(activeTab(workspace.groups[0])).toMatchObject({ id: 't3', boxIndex: 4 });
+  });
+
+  it('stops at the tab limit', () => {
+    let workspace = initialWorkspace();
+    for (let index = 0; index < MAX_TABS + 3; index++) workspace = openTab(workspace, 0, homeBox(index));
+    expect(tabCount(workspace)).toBe(MAX_TABS);
+    expect(canOpenTab(workspace)).toBe(false);
+  });
+});
+
+describe('closeTab', () => {
+  it('activates the neighbour of a closed active tab', () => {
+    let workspace = openTab(openTab(initialWorkspace(), 0, bankOverview), 0, homeBox(2));
+    workspace = activateTab(workspace, 0, 't2');
+    workspace = closeTab(workspace, 0, 't2');
+    expect(ids(workspace)).toEqual([['t1', 't3']]);
+    expect(workspace.groups[0].activeTabId).toBe('t3');
+  });
+
+  it('removes an emptied second group', () => {
+    let workspace = splitRight(initialWorkspace(), 0);
+    workspace = closeTab(workspace, 1, 't2');
+    expect(workspace.groups).toHaveLength(1);
+    expect(workspace.activeGroup).toBe(0);
+  });
+
+  it('keeps one tab when the last one closes', () => {
+    const workspace = closeTab(initialWorkspace(), 0, 't1');
+    expect(ids(workspace)).toEqual([['t2']]);
+    expect(activeTab(workspace.groups[0])).toMatchObject({ kind: 'home', mode: 'box', boxIndex: 0 });
+  });
+});
+
+describe('splitRight', () => {
+  it('opens a copy of the active tab in a new group', () => {
+    let workspace = updateTab(initialWorkspace(), 0, 't1', { boxIndex: 7 });
+    workspace = splitRight(workspace, 0);
+    expect(ids(workspace)).toEqual([['t1'], ['t2']]);
+    expect(activeTab(workspace.groups[1])).toMatchObject({ kind: 'home', boxIndex: 7 });
+    expect(workspace.activeGroup).toBe(1);
+  });
+
+  it('allows only two groups', () => {
+    const workspace = splitRight(splitRight(initialWorkspace(), 0), 1);
+    expect(workspace.groups).toHaveLength(2);
+  });
+});
+
+describe('moveTabToGroup', () => {
+  it('moves a tab into the other group', () => {
+    let workspace = splitRight(openTab(initialWorkspace(), 0, bankOverview), 0);
+    workspace = moveTabToGroup(workspace, 0, 't2', 1);
+    expect(ids(workspace)).toEqual([['t1'], ['t3', 't2']]);
+    expect(workspace.groups[1].activeTabId).toBe('t2');
+    expect(workspace.activeGroup).toBe(1);
+  });
+
+  it('drops the source group when its last tab leaves', () => {
+    let workspace = splitRight(initialWorkspace(), 0);
+    workspace = moveTabToGroup(workspace, 0, 't1', 1);
+    expect(ids(workspace)).toEqual([['t2', 't1']]);
+    expect(workspace.activeGroup).toBe(0);
+  });
+
+  it('creates the second group from a tab of the first', () => {
+    const workspace = moveTabToGroup(openTab(initialWorkspace(), 0, bankOverview), 0, 't2', 1);
+    expect(ids(workspace)).toEqual([['t1'], ['t2']]);
+  });
+
+  it('will not move the only tab into a new group', () => {
+    const workspace = initialWorkspace();
+    expect(moveTabToGroup(workspace, 0, 't1', 1)).toBe(workspace);
+  });
+});
+
+describe('clampWorkspace', () => {
+  it('pulls box indexes back into range', () => {
+    const workspace = updateTab(initialWorkspace(), 0, 't1', { boxIndex: 250 });
+    const clamped = clampWorkspace(workspace, { home: 200, bank: 100 });
+    expect(activeTab(clamped.groups[0]).boxIndex).toBe(199);
+  });
+});
+
+describe('parseWorkspace', () => {
+  it('round-trips a saved workspace', () => {
+    const workspace = splitRight(openTab(initialWorkspace(), 0, bankOverview), 0);
+    expect(parseWorkspace(JSON.parse(JSON.stringify(workspace)))).toEqual(workspace);
+  });
+
+  it('rejects garbage', () => {
+    expect(parseWorkspace(null)).toBeNull();
+    expect(parseWorkspace({ groups: 'x', activeGroup: 0, nextId: 1 })).toBeNull();
+    expect(parseWorkspace({ groups: [{ tabs: [] }], activeGroup: 0, nextId: 1 })).toBeNull();
+  });
+
+  it('drops invalid tabs and repairs ids', () => {
+    const parsed = parseWorkspace({
+      groups: [{ tabs: [{ id: 't9', kind: 'bank', mode: 'box', boxIndex: 3 }, { id: 'x', kind: 'pc' }], activeTabId: 'x' }],
+      activeGroup: 5,
+      nextId: 2,
+    });
+    expect(parsed).toEqual({
+      groups: [{ tabs: [{ id: 't9', kind: 'bank', mode: 'box', boxIndex: 3 }], activeTabId: 't9' }],
+      activeGroup: 0,
+      nextId: 10,
+    });
+  });
+});
