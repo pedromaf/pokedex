@@ -28,8 +28,16 @@ select is(
 create temporary table fixture as
 select
   (select id from public.games where slug = 'scarlet') as scarlet_id,
-  (select id from public.pokedexes where slug = 'paldea') as paldea_id,
-  (select id from public.pokedexes where slug = 'galar') as galar_id,
+  (
+    select f.id from public.forms f
+    where f.is_storable and not exists (
+      select 1 from public.pokedex_entry_forms ef
+      join public.pokedexes p on p.id = ef.pokedex_id
+      join public.version_groups vg on vg.id = p.version_group_id
+      where vg.slug = 'scarlet-violet' and ef.form_id = f.id
+    )
+    order by f.id limit 1
+  ) as outside_scarlet_id,
   (select id from public.forms where slug = 'wooper-paldea') as paldean_wooper_id,
   (select id from public.forms where species_id = 25 and is_default) as pikachu_id,
   (select id from public.forms where species_id = 25 and kind = 'gender') as female_pikachu_id,
@@ -48,18 +56,17 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$ insert into public.save_form_progress (save_id, pokedex_id, species_id, form_id, status, shiny_caught)
-     select '00000000-0000-0000-0000-0000000005a1', paldea_id, 194, paldean_wooper_id, 'caught', true from fixture $$,
-  'a user records progress in a dex of the save''s game'
+  $$ insert into public.save_form_progress (save_id, form_id, status, shiny_caught)
+     select '00000000-0000-0000-0000-0000000005a1', paldean_wooper_id, 'caught', true from fixture $$,
+  'a user records progress for a form of the save''s game'
 );
 
 select throws_ok(
-  $$ insert into public.save_form_progress (save_id, pokedex_id, species_id, form_id, status)
-     select '00000000-0000-0000-0000-0000000005a1', galar_id, 194, (select form_id from public.pokedex_entry_forms where pokedex_id = galar_id and species_id = 194 limit 1), 'seen'
-     from fixture $$,
+  $$ insert into public.save_form_progress (save_id, form_id, status)
+     select '00000000-0000-0000-0000-0000000005a1', outside_scarlet_id, 'seen' from fixture $$,
   '23514',
   null,
-  'progress cannot be recorded in a dex of another game'
+  'progress cannot be recorded for a form outside the save''s game'
 );
 
 select throws_ok(
@@ -163,8 +170,8 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ insert into public.save_form_progress (save_id, pokedex_id, species_id, form_id, status)
-     select '00000000-0000-0000-0000-0000000005a1', paldea_id, 194, paldean_wooper_id, 'seen' from fixture $$,
+  $$ insert into public.save_form_progress (save_id, form_id, status)
+     select '00000000-0000-0000-0000-0000000005a1', paldean_wooper_id, 'seen' from fixture $$,
   '23514',
   null,
   'a user cannot record progress in another user''s save'
