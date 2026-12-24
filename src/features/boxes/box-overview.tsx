@@ -1,9 +1,11 @@
-import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import { useHover } from '@/components/use-hover';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
+import { type BoxMoveMode } from '@/domain/box-order';
 import { colors, radius, spacing } from '@/theme';
 
 import { BOX_COLUMNS, BOX_HEADER_HEIGHT } from './box-board';
@@ -26,6 +28,12 @@ type BoxOverviewProps = {
   slotSize: number;
   zoneId: string;
   testPrefix: string;
+  selecting: boolean;
+  selected: ReadonlySet<string>;
+  moveMode: BoxMoveMode;
+  onToggleSelecting: () => void;
+  onToggleBox: (boxId: string) => void;
+  onMoveModeChange: (mode: BoxMoveMode) => void;
   onOpenBox: (index: number) => void;
   onBack: () => void;
 };
@@ -37,11 +45,18 @@ export function BoxOverview({
   slotSize,
   zoneId,
   testPrefix,
+  selecting,
+  selected,
+  moveMode,
+  onToggleSelecting,
+  onToggleBox,
+  onMoveModeChange,
   onOpenBox,
   onBack,
 }: BoxOverviewProps) {
   const drag = useDragApi();
-  const { hover } = useDragState();
+  const { item, hover } = useDragState();
+  const overviewId = useId();
   const gridRef = useRef<ComponentRef<typeof View>>(null);
   const previousRef = useRef<ComponentRef<typeof View>>(null);
   const nextRef = useRef<ComponentRef<typeof View>>(null);
@@ -54,6 +69,7 @@ export function BoxOverview({
   const first = page * pageSize;
   const last = Math.min(first + pageSize, storage.boxes.length);
   const cell = Math.max(3, Math.min(Math.floor((slotSize - 8) / BOX_COLUMNS), Math.floor((slotSize - 20) / rows)));
+  const draggedBoxes = item?.type === 'boxes' ? new Set(item.boxIds) : null;
 
   const occupied = useMemo(() => {
     const map = new Map<string, Set<number>>();
@@ -73,7 +89,7 @@ export function BoxOverview({
   const pageZone = overviewZoneId(zoneId, page);
 
   useEffect(
-    () => drag.registerZone(pageZone, { ref: gridRef, columns: BOX_COLUMNS, rows }),
+    () => drag.registerZone(pageZone, { ref: gridRef, columns: BOX_COLUMNS, rows, accepts: ['pokemon', 'boxes'] }),
     [drag, pageZone, rows],
   );
   useEffect(
@@ -83,6 +99,26 @@ export function BoxOverview({
   useEffect(
     () => drag.registerFlipZone(`${zoneId}-overview-next`, { ref: nextRef, onFlip: () => turn(1) }),
     [drag, turn, zoneId],
+  );
+
+  const startDrag = useCallback(
+    (box: Box, sourceKey: string, x: number, y: number) => {
+      const boxIds =
+        selecting && selected.has(box.id)
+          ? storage.boxes.filter((candidate) => selected.has(candidate.id)).map((candidate) => candidate.id)
+          : [box.id];
+      drag.begin(
+        { type: 'boxes', sourceKey, storageId: storage.id, boxIds, anchorId: box.id, mode: moveMode, label: boxName(box, t) },
+        x,
+        y,
+      );
+    },
+    [drag, moveMode, selected, selecting, storage, t],
+  );
+
+  const pressBox = useCallback(
+    (box: Box, index: number) => (selecting ? onToggleBox(box.id) : onOpenBox(index)),
+    [onOpenBox, onToggleBox, selecting],
   );
 
   return (
@@ -105,8 +141,33 @@ export function BoxOverview({
           {...titleHover.hoverProps}
           style={[styles.title, titleHover.hovered && styles.titleHovered]}
           testID={`${testPrefix}-overview-title`}>
-          <Text style={styles.titleText}>{t('boxes.overviewRange', { from: first + 1, to: last })}</Text>
-          <Text style={styles.meta}>{t('boxes.overviewPage', { current: page + 1, total: pageCount })}</Text>
+          <Text style={styles.titleText} numberOfLines={1}>
+            {t('boxes.overviewRange', { from: first + 1, to: last })}
+          </Text>
+          <Text style={styles.meta} numberOfLines={1}>
+            {selecting
+              ? t('boxes.selectedCount', { count: selected.size })
+              : t('boxes.overviewPage', { current: page + 1, total: pageCount })}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('boxes.boxMove.label', { mode: t(`boxes.boxMove.${moveMode}`) })}
+          onPress={() => onMoveModeChange(moveMode === 'swap' ? 'reorder' : 'swap')}
+          style={styles.tool}
+          testID={`${testPrefix}-box-move-mode`}>
+          <Text style={styles.toolText} numberOfLines={1}>
+            {t(`boxes.boxMove.${moveMode}`)}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('boxes.selectBoxes')}
+          accessibilityState={{ selected: selecting }}
+          onPress={onToggleSelecting}
+          style={[styles.tool, selecting && styles.toolActive]}
+          testID={`${testPrefix}-select-boxes`}>
+          <Text style={styles.toolText}>{selecting ? '☑' : '☐'}</Text>
         </Pressable>
         <View ref={nextRef} collapsable={false}>
           <Pressable
@@ -122,21 +183,27 @@ export function BoxOverview({
       <View ref={gridRef} collapsable={false} style={[styles.grid, { height: slotSize * rows }]}>
         {Array.from({ length: pageSize }, (_value, offset) => {
           const index = first + offset;
-          const box = storage.boxes[index];
-          if (!box) return <View key={offset} style={{ width: slotSize, height: slotSize }} />;
+          const box = storage.boxes[index] ?? null;
+          const sourceKey = `${overviewId}:${offset}`;
           return (
             <BoxTile
-              key={box.id}
+              key={offset}
               box={box}
               index={index}
-              occupied={occupied.get(box.id)}
+              occupied={box ? occupied.get(box.id) : undefined}
               slotsPerBox={storage.slotsPerBox}
               current={index === currentIndex}
               targeted={hover !== null && hover.zoneId === pageZone && hover.slot === offset}
+              selecting={selecting}
+              selected={box !== null && selected.has(box.id)}
+              dragging={box !== null && draggedBoxes !== null && draggedBoxes.has(box.id)}
+              dragSource={item?.sourceKey === sourceKey}
+              sourceKey={sourceKey}
               size={slotSize}
               cell={cell}
               testID={`${testPrefix}-overview-box-${index}`}
-              onPress={onOpenBox}
+              onPress={pressBox}
+              onDragStart={startDrag}
             />
           );
         })}
@@ -146,16 +213,22 @@ export function BoxOverview({
 }
 
 type BoxTileProps = {
-  box: Box;
+  box: Box | null;
   index: number;
   occupied: Set<number> | undefined;
   slotsPerBox: number;
   current: boolean;
   targeted: boolean;
+  selecting: boolean;
+  selected: boolean;
+  dragging: boolean;
+  dragSource: boolean;
+  sourceKey: string;
   size: number;
   cell: number;
   testID: string;
-  onPress: (index: number) => void;
+  onPress: (box: Box, index: number) => void;
+  onDragStart: (box: Box, sourceKey: string, x: number, y: number) => void;
 };
 
 const BoxTile = memo(function BoxTile({
@@ -165,48 +238,87 @@ const BoxTile = memo(function BoxTile({
   slotsPerBox,
   current,
   targeted,
+  selecting,
+  selected,
+  dragging,
+  dragSource,
+  sourceKey,
   size,
   cell,
   testID,
   onPress,
+  onDragStart,
 }: BoxTileProps) {
   const { t } = useTranslation();
+  const drag = useDragApi();
   const { hovered, hoverProps } = useHover();
+  const pan = usePanGesture({
+    minDistance: 4,
+    runOnJS: true,
+    enabled: box !== null || dragSource,
+    onActivate: (event) => {
+      if (box) onDragStart(box, sourceKey, event.absoluteX, event.absoluteY);
+    },
+    onUpdate: (event) => drag.update(event.absoluteX, event.absoluteY),
+    onDeactivate: (event) => drag.end(event.absoluteX, event.absoluteY, event.canceled),
+  });
+
+  if (!box) {
+    return (
+      <GestureDetector gesture={pan}>
+        <View style={{ width: size, height: size }} collapsable={false} />
+      </GestureDetector>
+    );
+  }
+
   const count = occupied?.size ?? 0;
   const name = boxName(box, t);
 
   return (
-    <View style={{ width: size, height: size, padding: 1 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${name}, ${count}/${slotsPerBox}`}
-        accessibilityState={{ selected: current }}
-        onPress={() => onPress(index)}
-        {...hoverProps}
-        style={[
-          styles.tile,
-          hovered && styles.tileHovered,
-          current && styles.tileCurrent,
-          targeted && styles.tileTargeted,
-        ]}
-        testID={testID}>
-        <Text style={styles.tileName} numberOfLines={1}>
-          {name}
-        </Text>
-        <View style={[styles.dots, { width: BOX_COLUMNS * cell }]}>
-          {Array.from({ length: slotsPerBox }, (_value, slot) => (
-            <View
-              key={slot}
-              style={[
-                styles.dot,
-                { width: cell - 2, height: cell - 2, borderRadius: (cell - 2) / 3 },
-                occupied?.has(slot) && styles.dotFilled,
-              ]}
-            />
-          ))}
-        </View>
-      </Pressable>
-    </View>
+    <GestureDetector gesture={pan}>
+      <View style={{ width: size, height: size, padding: 1 }} collapsable={false}>
+        <Pressable
+          accessibilityRole={selecting ? 'checkbox' : 'button'}
+          accessibilityLabel={`${name}, ${count}/${slotsPerBox}`}
+          accessibilityState={selecting ? { checked: selected } : { selected: current }}
+          onPress={() => {
+            if (!drag.recentlyDragged(sourceKey)) onPress(box, index);
+          }}
+          {...hoverProps}
+          style={[
+            styles.tile,
+            hovered && styles.tileHovered,
+            current && !selecting && styles.tileCurrent,
+            selected && styles.tileSelected,
+            targeted && styles.tileTargeted,
+            dragging && styles.tileDragging,
+          ]}
+          testID={testID}>
+          <View style={styles.tileContent} pointerEvents="none">
+            <Text style={styles.tileName} numberOfLines={1}>
+              {name}
+            </Text>
+            <View style={[styles.dots, { width: BOX_COLUMNS * cell }]}>
+              {Array.from({ length: slotsPerBox }, (_value, slot) => (
+                <View
+                  key={slot}
+                  style={[
+                    styles.dot,
+                    { width: cell - 2, height: cell - 2, borderRadius: (cell - 2) / 3 },
+                    occupied?.has(slot) && styles.dotFilled,
+                  ]}
+                />
+              ))}
+            </View>
+            {selected ? (
+              <View style={styles.check}>
+                <Text style={styles.checkGlyph}>✓</Text>
+              </View>
+            ) : null}
+          </View>
+        </Pressable>
+      </View>
+    </GestureDetector>
   );
 });
 
@@ -275,7 +387,55 @@ const styles = StyleSheet.create({
   },
   tileTargeted: {
     borderColor: colors.accent,
-    backgroundColor: colors.border,
+    backgroundColor: colors.accentTint,
+  },
+  tileSelected: {
+    borderColor: colors.sandbox,
+    backgroundColor: colors.sandboxTint,
+  },
+  tileDragging: {
+    opacity: 0.35,
+  },
+  tileContent: {
+    flex: 1,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  check: {
+    position: 'absolute',
+    bottom: 1,
+    right: 1,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.sandbox,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkGlyph: {
+    color: colors.text,
+    fontSize: 9,
+    lineHeight: 10,
+    fontWeight: '700',
+  },
+  tool: {
+    height: 40,
+    minWidth: 40,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toolActive: {
+    backgroundColor: colors.sandbox,
+  },
+  toolText: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '600',
   },
   tileName: {
     alignSelf: 'stretch',

@@ -4,6 +4,7 @@ import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 
 import { SegmentedControl } from '@/components/segmented-control';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
+import { type BoxMoveMode } from '@/domain/box-order';
 import { activateTab, type BoxTab, closeTab, updateTab, type Workspace } from '@/domain/box-workspace';
 import { type StorageKind } from '@/domain/transfer';
 import { colors, radius, spacing } from '@/theme';
@@ -59,6 +60,9 @@ export function BoxPane({
   const storage = storages.find((candidate) => candidate.kind === tab.kind);
   const rows = storage ? storage.slotsPerBox / BOX_COLUMNS : 5;
   const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selectedBoxes, setSelectedBoxes] = useState<ReadonlySet<string>>(new Set());
+  const [moveMode, setMoveMode] = useState<BoxMoveMode>('swap');
   const byWidth = frame ? Math.floor(frame.width / BOX_COLUMNS) : 0;
   const byHeight =
     frame && fillHeight ? Math.floor((frame.height - BOX_HEADER_HEIGHT - spacing.sm) / rows) : MAX_SLOT;
@@ -96,7 +100,24 @@ export function BoxPane({
     [update],
   );
 
+  const toggleSelecting = useCallback(() => {
+    setSelecting((current) => !current);
+    setSelectedBoxes(new Set());
+  }, []);
+
+  const toggleBox = useCallback(
+    (boxId: string) =>
+      setSelectedBoxes((current) => {
+        const next = new Set(current);
+        if (next.has(boxId)) next.delete(boxId);
+        else next.add(boxId);
+        return next;
+      }),
+    [],
+  );
+
   function changeKind(kind: StorageKind) {
+    setSelectedBoxes(new Set());
     const count = storages.find((candidate) => candidate.kind === kind)?.boxes.length ?? 1;
     change({ kind, boxIndex: Math.min(tab.boxIndex, count - 1) });
   }
@@ -153,6 +174,12 @@ export function BoxPane({
                   slotSize={slotSize}
                   zoneId={zoneIdFor(groupIndex)}
                   testPrefix={testPrefix}
+                  selecting={selecting}
+                  selected={selectedBoxes}
+                  moveMode={moveMode}
+                  onToggleSelecting={toggleSelecting}
+                  onToggleBox={toggleBox}
+                  onMoveModeChange={setMoveMode}
                   onOpenBox={(index) => change({ mode: 'box', boxIndex: index })}
                   onBack={() => change({ mode: 'box' })}
                 />

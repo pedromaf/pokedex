@@ -39,7 +39,7 @@ function BoxSlotView({
     onActivate: (event) => {
       if (pokemon) {
         drag.begin(
-          { sourceKey, pokemonId: pokemon.id, formId: pokemon.formId, shiny: pokemon.isShiny },
+          { type: 'pokemon', sourceKey, pokemonId: pokemon.id, formId: pokemon.formId, shiny: pokemon.isShiny },
           event.absoluteX,
           event.absoluteY,
         );

@@ -171,6 +171,15 @@
     "overviewPage": "Page {{current}} of {{total}}",
     "previousPage": "Previous page",
     "nextPage": "Next page",
-    "boxFull": "That box is full."
+    "boxFull": "That box is full.",
+    "selectBoxes": "Select boxes",
+    "selectedCount": "{{count}} selected",
+    "boxMove": {
+      "swap": "Swap",
+      "reorder": "Reorder",
+      "label": "When dropping boxes: {{mode}}",
+      "otherStorage": "Boxes only move within the same storage.",
+      "noRoom": "The selected boxes do not fit at that position."
+    }
   }
 }

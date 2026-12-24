@@ -10,20 +10,35 @@ import {
   useRef,
   useState,
 } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
+import { type BoxMoveMode } from '@/domain/box-order';
 import { contains, type Frame, slotAtPoint } from '@/domain/grid';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
+import { colors, radius } from '@/theme';
 
 import { type Measurable, measure } from './measure';
 
-export type DragItem = {
+export type PokemonDragItem = {
+  type: 'pokemon';
   sourceKey: string;
   pokemonId: string;
   formId: number;
   shiny: boolean;
 };
+
+export type BoxDragItem = {
+  type: 'boxes';
+  sourceKey: string;
+  storageId: string;
+  boxIds: string[];
+  anchorId: string;
+  mode: BoxMoveMode;
+  label: string;
+};
+
+export type DragItem = PokemonDragItem | BoxDragItem;
 
 export type DropTarget = {
   zoneId: string;
@@ -34,6 +49,7 @@ type Zone = {
   ref: RefObject<Measurable | null>;
   columns: number;
   rows: number;
+  accepts: DragItem['type'][];
 };
 
 type FlipZone = {
@@ -103,9 +119,10 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
   }, [rootX, rootY]);
 
   const targetAt = useCallback((x: number, y: number): DropTarget | null => {
+    const type = item.current?.type;
     for (const [zoneId, frame] of frames.current) {
       const zone = zones.current.get(zoneId);
-      if (!zone) continue;
+      if (!zone || !type || !zone.accepts.includes(type)) continue;
       const slot = slotAtPoint(frame, zone.columns, zone.rows, x, y);
       if (slot !== null) return { zoneId, slot };
     }
@@ -182,7 +199,7 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
       },
       end: (x, y, canceled) => {
         const dragged = item.current;
-        const target = canceled ? null : targetAt(x, y);
+        const target = canceled || !dragged ? null : targetAt(x, y);
         clearFlip();
         item.current = null;
         hover.current = null;
@@ -211,7 +228,18 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
           {children}
           {state.item ? (
             <Animated.View pointerEvents="none" style={[styles.overlay, overlayStyle]} testID="drag-overlay">
-              <PokemonSprite formId={state.item.formId} shiny={state.item.shiny} size={OVERLAY_SIZE} />
+              {state.item.type === 'pokemon' ? (
+                <PokemonSprite formId={state.item.formId} shiny={state.item.shiny} size={OVERLAY_SIZE} />
+              ) : (
+                <View style={styles.boxOverlay}>
+                  <Text style={styles.boxOverlayLabel} numberOfLines={2}>
+                    {state.item.label}
+                  </Text>
+                  {state.item.boxIds.length > 1 ? (
+                    <Text style={styles.boxOverlayCount}>×{state.item.boxIds.length}</Text>
+                  ) : null}
+                </View>
+              )}
             </Animated.View>
           ) : null}
         </View>
@@ -233,6 +261,27 @@ export function useDragApi(): DragApi {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  boxOverlay: {
+    flex: 1,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 4,
+  },
+  boxOverlayLabel: {
+    color: colors.text,
+    fontSize: 11,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  boxOverlayCount: {
+    color: colors.accent,
+    fontSize: 13,
+    fontWeight: '700',
   },
   overlay: {
     position: 'absolute',

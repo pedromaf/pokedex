@@ -19,6 +19,7 @@ import {
   useMovePokemon,
   useOwnedPokemon,
   useRenameBox,
+  useSetBoxOrder,
   useStorages,
   useUpdatePokemon,
 } from '@/data/storage';
@@ -33,6 +34,7 @@ import {
   splitRight,
   tabCount,
 } from '@/domain/box-workspace';
+import { moveBoxes } from '@/domain/box-order';
 import { findAt, firstFreeSlotInBox, type SlotRef } from '@/domain/layout';
 import {
   isOneWayTransfer,
@@ -47,7 +49,7 @@ import { BoxPane } from '@/features/boxes/box-pane';
 import { type StripAction, type StripTab } from '@/features/boxes/box-tab-strip';
 import { boxName } from '@/features/boxes/box-name';
 import { parseOverviewZone } from '@/features/boxes/box-overview';
-import { type DragItem, DragProvider, type DropTarget } from '@/features/boxes/drag-context';
+import { type BoxDragItem, type DragItem, DragProvider, type DropTarget } from '@/features/boxes/drag-context';
 import { PokemonSheet } from '@/features/boxes/pokemon-sheet';
 import { RenameBoxDialog } from '@/features/boxes/rename-box-dialog';
 import { spacing, useLayout } from '@/theme';
@@ -68,6 +70,7 @@ export default function StorageScreen() {
   const updatePokemon = useUpdatePokemon();
   const deletePokemon = useDeletePokemon();
   const renameBox = useRenameBox();
+  const setBoxOrder = useSetBoxOrder();
   const notice = useNotice();
   const [adding, setAdding] = useState<AddTarget | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -134,6 +137,23 @@ export default function StorageScreen() {
     [blockMessage, facts, notice, pokemon, runMove],
   );
 
+  const dropBoxes = useCallback(
+    (item: BoxDragItem, storage: Storage, target: number) => {
+      if (storage.id !== item.storageId) {
+        notice.show(t('boxes.boxMove.otherStorage'));
+        return;
+      }
+      const order = storage.boxes.map((box) => box.id);
+      const next = moveBoxes(order, item.boxIds, item.anchorId, target, item.mode);
+      if (!next) {
+        if (item.mode === 'swap' && order.indexOf(item.anchorId) !== target) notice.show(t('boxes.boxMove.noRoom'));
+        return;
+      }
+      setBoxOrder.mutate({ storageId: storage.id, boxIds: next }, { onError: () => notice.show(t('boxes.moveError')) });
+    },
+    [notice, setBoxOrder, t],
+  );
+
   const handleDrop = useCallback(
     (item: DragItem, drop: DropTarget) => {
       const overview = parseOverviewZone(drop.zoneId);
@@ -142,6 +162,11 @@ export default function StorageScreen() {
       const tab = activeTab(group);
       const storage = storageList.find((candidate) => candidate.kind === tab.kind);
       if (!storage) return;
+
+      if (item.type === 'boxes') {
+        if (overview) dropBoxes(item, storage, overview.page * storage.slotsPerBox + drop.slot);
+        return;
+      }
 
       if (!overview) {
         const box = storage.boxes[tab.boxIndex];
@@ -158,7 +183,7 @@ export default function StorageScreen() {
       }
       requestMove(item.pokemonId, { boxId: box.id, slot }, tab.kind);
     },
-    [notice, pokemon, requestMove, storageList, t],
+    [dropBoxes, notice, pokemon, requestMove, storageList, t],
   );
 
   if (reference.error || storages.error || owned.error) {

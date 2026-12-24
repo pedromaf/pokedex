@@ -11,6 +11,8 @@ export const colors = {
   partial: '#F59E0B',
   shiny: '#FACC15',
   sandbox: '#8B5CF6',
+  sandboxTint: 'rgba(139, 92, 246, 0.22)',
+  accentTint: 'rgba(239, 68, 68, 0.18)',
 } as const;
 
 export type ColorToken = keyof typeof colors;
