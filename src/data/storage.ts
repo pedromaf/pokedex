@@ -259,11 +259,14 @@ export function useDeletePokemon() {
   const optimistic = useOptimisticPokemon();
   return useMutation({
     scope: { id: 'boxes' },
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('owned_pokemon').delete().eq('id', id);
+    mutationFn: async (ids: string | string[]) => {
+      const { error } = await supabase.from('owned_pokemon').delete().in('id', [ids].flat());
       if (error) throw error;
     },
-    onMutate: (id) => optimistic.snapshot((current) => current.filter((entry) => entry.id !== id)),
+    onMutate: (ids) => {
+      const removed = new Set([ids].flat());
+      return optimistic.snapshot((current) => current.filter((entry) => !removed.has(entry.id)));
+    },
     onError: (_error, _id, context) => optimistic.rollback(context),
     onSettled: () => void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey }),
   });

@@ -58,6 +58,7 @@ type Zone = {
   columns: number;
   rows: number;
   accepts: DragItem['type'][];
+  priority?: number;
 };
 
 type FlipZone = {
@@ -128,7 +129,10 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
 
   const targetAt = useCallback((x: number, y: number): DropTarget | null => {
     const type = item.current?.type;
-    for (const [zoneId, frame] of frames.current) {
+    const ordered = [...frames.current].sort(
+      ([a], [b]) => (zones.current.get(b)?.priority ?? 0) - (zones.current.get(a)?.priority ?? 0),
+    );
+    for (const [zoneId, frame] of ordered) {
       const zone = zones.current.get(zoneId);
       if (!zone || !type || !zone.accepts.includes(type)) continue;
       const slot = slotAtPoint(frame, zone.columns, zone.rows, x, y);
