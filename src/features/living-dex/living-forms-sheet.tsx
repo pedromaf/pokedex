@@ -15,6 +15,7 @@ import { formLabel } from '@/features/dex/form-label';
 import { colors, radius, spacing, useLayout } from '@/theme';
 
 export type PokemonLocation = {
+  pokemonId: string;
   kind: StorageKind;
   box: Box;
   boxIndex: number;

@@ -74,7 +74,7 @@ export function LivingDexView() {
   );
 
   const boxes = useMemo(() => {
-    const byId = new Map<string, Omit<PokemonLocation, 'slot'>>();
+    const byId = new Map<string, Omit<PokemonLocation, 'slot' | 'pokemonId'>>();
     for (const storage of storagesQuery.data ?? []) {
       storage.boxes.forEach((box, boxIndex) => byId.set(box.id, { kind: storage.kind, box, boxIndex }));
     }
@@ -84,7 +84,7 @@ export function LivingDexView() {
   const locate = useCallback(
     (pokemon: OwnedPokemon): PokemonLocation | null => {
       const box = pokemon.boxId ? boxes.get(pokemon.boxId) : undefined;
-      return box && pokemon.slot !== null ? { ...box, slot: pokemon.slot } : null;
+      return box && pokemon.slot !== null ? { ...box, slot: pokemon.slot, pokemonId: pokemon.id } : null;
     },
     [boxes],
   );
@@ -92,7 +92,7 @@ export function LivingDexView() {
   const openBox = useCallback((location: PokemonLocation) => {
     setOpenSpeciesId(null);
     setBoxWorkspace(location.kind, (workspace) => revealBox(workspace, location.boxIndex));
-    router.navigate(storageHref(location.kind));
+    router.navigate({ pathname: storageHref(location.kind), params: { focus: location.pokemonId } });
   }, []);
 
   const openSheet = useCallback((entry: DexEntry) => setOpenSpeciesId(entry.speciesId), []);
