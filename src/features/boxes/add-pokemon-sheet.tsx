@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { Toggle } from '@/components/toggle';
 import { type Form, type ReferenceData } from '@/data/reference';
+import { matchesSearch } from '@/domain/search';
 import { type StorageKind } from '@/domain/transfer';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { formLabel } from '@/features/dex/form-label';
@@ -45,15 +46,8 @@ export function AddPokemonSheet({
   }, [reference.forms]);
 
   const species = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
     return [...reference.species.values()]
-      .filter((entry) => formsBySpecies.has(entry.id))
-      .filter(
-        (entry) =>
-          !normalized ||
-          entry.name.toLowerCase().includes(normalized) ||
-          String(entry.id) === normalized.replace(/^#?0*/, ''),
-      )
+      .filter((entry) => formsBySpecies.has(entry.id) && matchesSearch(query, entry.name, [entry.id]))
       .sort((a, b) => a.id - b.id);
   }, [formsBySpecies, query, reference.species]);
 
