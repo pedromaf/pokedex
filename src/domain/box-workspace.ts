@@ -1,12 +1,9 @@
-import { type StorageKind } from './transfer';
-
 export const MAX_TABS = 12;
 export const MAX_GROUPS = 2;
 
 export type BoxViewMode = 'box' | 'overview';
 
 export type BoxView = {
-  kind: StorageKind;
   mode: BoxViewMode;
   boxIndex: number;
 };
@@ -24,7 +21,7 @@ export type Workspace = {
   nextId: number;
 };
 
-const defaultView: BoxView = { kind: 'home', mode: 'box', boxIndex: 0 };
+const defaultView: BoxView = { mode: 'box', boxIndex: 0 };
 
 export function initialWorkspace(): Workspace {
   return { groups: [{ tabs: [{ id: 't1', ...defaultView }], activeTabId: 't1' }], activeGroup: 0, nextId: 2 };
@@ -47,7 +44,7 @@ export function activeTab(group: TabGroup): BoxTab {
 }
 
 function viewOf(tab: BoxTab): BoxView {
-  return { kind: tab.kind, mode: tab.mode, boxIndex: tab.boxIndex };
+  return { mode: tab.mode, boxIndex: tab.boxIndex };
 }
 
 function replaceGroup(workspace: Workspace, groupIndex: number, group: TabGroup): Workspace {
@@ -138,9 +135,8 @@ export function moveTabToGroup(workspace: Workspace, fromGroup: number, tabId: s
   return { ...moved, activeGroup: destination };
 }
 
-export function clampWorkspace(workspace: Workspace, boxCounts: Record<StorageKind, number>): Workspace {
+export function clampWorkspace(workspace: Workspace, count: number): Workspace {
   const clamp = (tab: BoxTab): BoxTab => {
-    const count = boxCounts[tab.kind];
     if (count <= 0 || (tab.boxIndex >= 0 && tab.boxIndex < count)) return tab;
     return { ...tab, boxIndex: Math.min(Math.max(0, tab.boxIndex), count - 1) };
   };
@@ -152,7 +148,6 @@ function isTab(value: unknown): value is BoxTab {
   const tab = value as Record<string, unknown>;
   return (
     typeof tab.id === 'string' &&
-    (tab.kind === 'home' || tab.kind === 'bank') &&
     (tab.mode === 'box' || tab.mode === 'overview') &&
     typeof tab.boxIndex === 'number' &&
     Number.isInteger(tab.boxIndex)
@@ -171,7 +166,6 @@ export function parseWorkspace(value: unknown): Workspace | null {
     if (!Array.isArray(group.tabs)) return null;
     const tabs = group.tabs.filter(isTab).map((tab) => ({
       id: tab.id,
-      kind: tab.kind,
       mode: tab.mode,
       boxIndex: tab.boxIndex,
     }));

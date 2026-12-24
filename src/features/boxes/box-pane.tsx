@@ -1,8 +1,6 @@
 import { useCallback, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 
-import { SegmentedControl } from '@/components/segmented-control';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
 import { type BoxMoveMode } from '@/domain/box-order';
 import { activateTab, type BoxTab, closeTab, updateTab, type Workspace } from '@/domain/box-workspace';
@@ -26,7 +24,7 @@ type BoxPaneProps = {
   canCloseTabs: boolean;
   focused: boolean;
   fillHeight: boolean;
-  storages: Storage[];
+  storage: Storage;
   pokemon: OwnedPokemon[];
   update: (change: (workspace: Workspace) => Workspace) => void;
   slotLabel: (pokemon: OwnedPokemon | null, slot: number) => string;
@@ -50,16 +48,14 @@ export function BoxPane({
   canCloseTabs,
   focused,
   fillHeight,
-  storages,
+  storage,
   pokemon,
   update,
   slotLabel,
   onSlotPress,
   onRename,
 }: BoxPaneProps) {
-  const { t } = useTranslation();
-  const storage = storages.find((candidate) => candidate.kind === tab.kind);
-  const rows = storage ? storage.slotsPerBox / BOX_COLUMNS : 5;
+  const rows = storage.slotsPerBox / BOX_COLUMNS;
   const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [selectedBoxes, setSelectedBoxes] = useState<ReadonlySet<string>>(new Set());
@@ -79,7 +75,7 @@ export function BoxPane({
         : { width, height },
     );
   }
-  const testPrefix = testPrefixFor(tab.kind, groupIndex);
+  const testPrefix = testPrefixFor(storage.kind, groupIndex);
   const overview = tab.mode === 'overview';
 
   const change = useCallback(
@@ -138,16 +134,9 @@ export function BoxPane({
     [],
   );
 
-  const currentBoxId = storage?.boxes[tab.boxIndex]?.id;
+  const currentBoxId = storage.boxes[tab.boxIndex]?.id;
   const selection =
     pokemonSelection && pokemonSelection.boxId === currentBoxId ? pokemonSelection.ids : NO_SELECTION;
-
-  function changeKind(kind: StorageKind) {
-    setSelectedBoxes(new Set());
-    setPokemonSelection(null);
-    const count = storages.find((candidate) => candidate.kind === kind)?.boxes.length ?? 1;
-    change({ kind, boxIndex: Math.min(tab.boxIndex, count - 1) });
-  }
 
   return (
     <View
@@ -161,16 +150,8 @@ export function BoxPane({
         onClose={(group, tabId) => update((workspace) => closeTab(workspace, group, tabId))}
       />
       <View style={[styles.body, fillHeight && styles.fill]}>
-        <SegmentedControl
-          options={[
-            { value: 'home', label: t('boxes.home') },
-            { value: 'bank', label: t('boxes.bank') },
-          ]}
-          value={tab.kind}
-          onChange={changeKind}
-        />
         <View style={[styles.boardFrame, fillHeight && styles.fill]} onLayout={measureFrame}>
-          {storage && frame ? (
+          {frame ? (
             <>
               <View
                 style={overview && styles.hidden}

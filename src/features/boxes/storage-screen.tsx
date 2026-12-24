@@ -27,6 +27,7 @@ import {
 import {
   activeTab,
   type BoxTab,
+  type Workspace,
   canOpenTab,
   canSplit,
   clampWorkspace,
@@ -50,6 +51,7 @@ import { AddPokemonSheet } from '@/features/boxes/add-pokemon-sheet';
 import { BoxPane } from '@/features/boxes/box-pane';
 import { type StripAction, type StripTab } from '@/features/boxes/box-tab-strip';
 import { boxName } from '@/features/boxes/box-name';
+import { StorageNav } from '@/features/boxes/storage-nav';
 import { parseOverviewZone } from '@/features/boxes/box-overview';
 import { BOX_COLUMNS } from '@/features/boxes/box-board';
 import {
@@ -67,10 +69,10 @@ type AddTarget = { kind: StorageKind; target: SlotRef };
 type PendingMove = { pokemonId: string; target: SlotRef };
 type GroupMove = { boxId: string; placements: GroupPlacement[] };
 
-export default function StorageScreen() {
+export function StorageScreen({ kind }: { kind: StorageKind }) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
-  const savedWorkspace = useBoxWorkspace();
+  const savedWorkspace = useBoxWorkspace(kind);
   const reference = useReferenceData();
   const storages = useStorages();
   const owned = useOwnedPokemon();
@@ -90,10 +92,15 @@ export default function StorageScreen() {
 
   const pokemon = useMemo(() => owned.data ?? [], [owned.data]);
   const storageList = useMemo(() => storages.data ?? [], [storages.data]);
-  const workspace = useMemo(() => {
-    const count = (target: StorageKind) => storageList.find((storage) => storage.kind === target)?.boxes.length ?? 0;
-    return clampWorkspace(savedWorkspace, { home: count('home'), bank: count('bank') });
-  }, [savedWorkspace, storageList]);
+  const current = useMemo(() => storageList.find((storage) => storage.kind === kind), [kind, storageList]);
+  const workspace = useMemo(
+    () => clampWorkspace(savedWorkspace, current?.boxes.length ?? 0),
+    [current, savedWorkspace],
+  );
+  const update = useCallback(
+    (change: (workspace: Workspace) => Workspace) => setBoxWorkspace(kind, change),
+    [kind],
+  );
   const split = desktop && workspace.groups.length > 1;
 
   const boxKinds = useMemo(
@@ -217,11 +224,10 @@ export default function StorageScreen() {
   const handleDrop = useCallback(
     (item: DragItem, drop: DropTarget) => {
       const overview = parseOverviewZone(drop.zoneId);
-      const group = getBoxWorkspace().groups[Number((overview?.zoneId ?? drop.zoneId).replace('pane-', ''))];
-      if (!group) return;
+      const group = getBoxWorkspace(kind).groups[Number((overview?.zoneId ?? drop.zoneId).replace('pane-', ''))];
+      const storage = current;
+      if (!group || !storage) return;
       const tab = activeTab(group);
-      const storage = storageList.find((candidate) => candidate.kind === tab.kind);
-      if (!storage) return;
 
       if (item.type === 'boxes') {
         if (overview) dropBoxes(item, storage, overview.page * storage.slotsPerBox + drop.slot);
@@ -236,7 +242,7 @@ export default function StorageScreen() {
 
       if (!overview) {
         const box = storage.boxes[tab.boxIndex];
-        if (box) requestMove(item.pokemonId, { boxId: box.id, slot: drop.slot }, tab.kind);
+        if (box) requestMove(item.pokemonId, { boxId: box.id, slot: drop.slot }, kind);
         return;
       }
 
@@ -247,9 +253,9 @@ export default function StorageScreen() {
         notice.show(t('boxes.boxFull'));
         return;
       }
-      requestMove(item.pokemonId, { boxId: box.id, slot }, tab.kind);
+      requestMove(item.pokemonId, { boxId: box.id, slot }, kind);
     },
-    [dropBoxes, dropGroup, notice, pokemon, requestMove, storageList, t],
+    [current, dropBoxes, dropGroup, kind, notice, pokemon, requestMove, t],
   );
 
   if (reference.error || storages.error || owned.error) {
@@ -259,7 +265,7 @@ export default function StorageScreen() {
       </Screen>
     );
   }
-  if (!reference.data || !storages.data || !owned.data) {
+  if (!reference.data || !storages.data || !owned.data || !current) {
     return (
       <Screen title={t('tabs.storage')}>
         <EmptyState message={t('common.loading')} />
@@ -308,11 +314,12 @@ export default function StorageScreen() {
     }
   }
 
+  const storage = current;
+
   function tabLabel(tab: BoxTab): string {
-    const storage = t(tab.kind === 'home' ? 'boxes.tabs.home' : 'boxes.tabs.bank');
-    if (tab.mode === 'overview') return `${storage} · ${t('boxes.tabs.overview')}`;
-    const box = storageList.find((candidate) => candidate.kind === tab.kind)?.boxes[tab.boxIndex];
-    return box ? `${storage} · ${boxName(box, t)}` : storage;
+    if (tab.mode === 'overview') return t('boxes.tabs.overview');
+    const box = storage.boxes[tab.boxIndex];
+    return box ? boxName(box, t) : t('boxes.tabs.overview');
   }
 
   function stripTabsFor(groupIndex: number): StripTab[] {
@@ -335,9 +342,7 @@ export default function StorageScreen() {
         label: t('boxes.tabs.new'),
         disabled: !canOpenTab(workspace),
         onPress: () =>
-          setBoxWorkspace((current) =>
-            openTab(current, groupIndex, { kind: tab.kind, mode: 'overview', boxIndex: tab.boxIndex }),
-          ),
+          update((workspace) => openTab(workspace, groupIndex, { mode: 'overview', boxIndex: tab.boxIndex })),
         testID: `box-tab-new-${groupIndex}`,
       },
     ];
@@ -347,14 +352,14 @@ export default function StorageScreen() {
         glyph: '◫',
         label: t('boxes.tabs.split'),
         disabled: !canSplit(workspace),
-        onPress: () => setBoxWorkspace((current) => splitRight(current, groupIndex)),
+        onPress: () => update((workspace) => splitRight(workspace, groupIndex)),
         testID: 'box-split',
       });
     } else {
       actions.push({
         glyph: groupIndex === 0 ? '→' : '←',
         label: t('boxes.tabs.moveToOther'),
-        onPress: () => setBoxWorkspace((current) => moveTabToGroup(current, groupIndex, tab.id, 1 - groupIndex)),
+        onPress: () => update((workspace) => moveTabToGroup(workspace, groupIndex, tab.id, 1 - groupIndex)),
         testID: `box-move-${groupIndex}`,
       });
     }
@@ -377,9 +382,9 @@ export default function StorageScreen() {
         canCloseTabs={tabCount(workspace) > 1}
         focused={split && workspace.activeGroup === groupIndex}
         fillHeight={desktop}
-        storages={storageList}
+        storage={storage}
         pokemon={pokemon}
-        update={setBoxWorkspace}
+        update={update}
         slotLabel={slotLabel}
         onSlotPress={onSlotPress}
         onRename={setRenaming}
@@ -388,7 +393,8 @@ export default function StorageScreen() {
   });
 
   return (
-    <Screen title={t('tabs.storage')}>
+    <Screen title={desktop ? storageTitle(kind) : t('tabs.storage')}>
+      {desktop ? null : <StorageNav kind={kind} />}
       <DragProvider onDrop={handleDrop}>
         <View style={[styles.panes, desktop && styles.panesFill, split && styles.panesSplit]}>{panes}</View>
       </DragProvider>
