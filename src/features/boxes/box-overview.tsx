@@ -2,6 +2,7 @@ import { type ComponentRef, memo, useCallback, useEffect, useId, useMemo, useRef
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useHover } from '@/components/use-hover';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
@@ -13,6 +14,7 @@ import { boxName } from './box-name';
 import { useDragApi, useDragState } from './drag-context';
 import { useAreaSelection } from './use-area-selection';
 
+const HOLD_TO_OPEN_MS = 3000;
 
 export function overviewZoneId(zoneId: string, page: number): string {
   return `${zoneId}:overview:${page}`;
@@ -180,6 +182,20 @@ export function BoxOverview({
     [consumeClick, drag],
   );
 
+  const holdOffset =
+    item?.type === 'pokemon' &&
+    hover !== null &&
+    hover.zoneId === pageZone &&
+    storage.boxes[first + hover.slot]
+      ? hover.slot
+      : null;
+
+  useEffect(() => {
+    if (holdOffset === null) return undefined;
+    const timer = setTimeout(() => onOpenBox(first + holdOffset), HOLD_TO_OPEN_MS);
+    return () => clearTimeout(timer);
+  }, [first, holdOffset, onOpenBox]);
+
   const pressBox = useCallback(
     (box: Box, index: number) => (selecting ? onToggleBox(box.id) : onOpenBox(index)),
     [onOpenBox, onToggleBox, selecting],
@@ -262,6 +278,7 @@ export function BoxOverview({
               selecting={selecting}
               selected={box !== null && selected.has(box.id)}
               inArea={areaCells !== null && areaCells.has(offset)}
+              holding={holdOffset === offset}
               dragging={box !== null && draggedBoxes !== null && draggedBoxes.has(box.id)}
               dragSource={item?.sourceKey === sourceKey}
               sourceKey={sourceKey}
@@ -292,6 +309,7 @@ type BoxTileProps = {
   selecting: boolean;
   selected: boolean;
   inArea: boolean;
+  holding: boolean;
   dragging: boolean;
   dragSource: boolean;
   sourceKey: string;
@@ -316,6 +334,7 @@ const BoxTile = memo(function BoxTile({
   selecting,
   selected,
   inArea,
+  holding,
   dragging,
   dragSource,
   sourceKey,
@@ -393,11 +412,21 @@ const BoxTile = memo(function BoxTile({
               </View>
             ) : null}
           </View>
+          {holding ? <HoldProgress testID={`${testID}-hold`} /> : null}
         </Pressable>
       </View>
     </GestureDetector>
   );
 });
+
+function HoldProgress({ testID }: { testID: string }) {
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.set(withTiming(1, { duration: HOLD_TO_OPEN_MS, easing: Easing.linear }));
+  }, [progress]);
+  const style = useAnimatedStyle(() => ({ width: `${progress.get() * 100}%` }));
+  return <Animated.View pointerEvents="none" style={[styles.holdBar, style]} testID={testID} />;
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -480,6 +509,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.sandbox,
     borderStyle: 'dashed',
+  },
+  holdBar: {
+    position: 'absolute',
+    left: 0,
+    bottom: 0,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.accent,
   },
   tileDragging: {
     opacity: 0.35,

@@ -132,6 +132,14 @@ export function BoxBoard({
     [active, boxCount, drag, onBoxIndexChange, zoneId],
   );
 
+  useEffect(
+    () =>
+      active
+        ? drag.registerFlipZone(`${zoneId}-title`, { ref: titleRef, onFlip: onOpenOverview })
+        : undefined,
+    [active, drag, onOpenOverview, zoneId],
+  );
+
   if (!box) return null;
   const currentBox = box;
 
