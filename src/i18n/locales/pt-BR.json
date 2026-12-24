@@ -11,5 +11,26 @@
     "livingDex": "Living Dex",
     "storage": "Caixas",
     "settings": "Configurações"
+  },
+  "settings": {
+    "assets": {
+      "title": "Sprites e sons",
+      "previewHint": "Toque no Pokémon para ouvir o cry.",
+      "shiny": "Shiny",
+      "playCry": "Tocar cry",
+      "cryStyle": "Estilo do cry",
+      "cryLatest": "Atual",
+      "cryLegacy": "Clássico (8-bit)",
+      "playCryOnOpen": "Tocar o cry ao abrir um Pokémon",
+      "offlineTitle": "Pacote offline",
+      "offlineNotInstalled": "Não instalado. Sem ele, sprites e sons são baixados conforme você usa.",
+      "offlineInstalled": "Instalado (versão de {{date}}).",
+      "offlineProgress": "Baixando {{done}} de {{total}} arquivos…",
+      "offlineError": "Não foi possível baixar o pacote. Tente de novo.",
+      "offlineDownload": "Baixar para uso offline",
+      "offlineUpdate": "Atualizar pacote",
+      "offlineDelete": "Remover pacote",
+      "offlineWebOnly": "O pacote offline está disponível no app para celular. No navegador, sprites e sons ficam no cache do próprio navegador."
+    }
   }
 }
