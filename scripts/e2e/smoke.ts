@@ -78,17 +78,39 @@ async function addPokemon(slot: string, query: string, speciesId: number) {
   await page.getByTestId('pokemon-sheet-close').click();
 }
 
-async function dragBetween(fromTestId: string, toTestId: string) {
-  const from = await page.getByTestId(fromTestId).boundingBox();
-  const to = await page.getByTestId(toTestId).boundingBox();
-  if (!from || !to) throw new Error(`cannot drag ${fromTestId} to ${toTestId}`);
-  const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
-  const end = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
+async function centerOf(testId: string) {
+  const box = await page.getByTestId(testId).boundingBox();
+  if (!box) throw new Error(`cannot find ${testId}`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function glide(start: { x: number; y: number }, end: { x: number; y: number }) {
   for (let step = 1; step <= 12; step += 1) {
     await page.mouse.move(start.x + ((end.x - start.x) * step) / 12, start.y + ((end.y - start.y) * step) / 12);
   }
+}
+
+async function dragBetween(fromTestId: string, toTestId: string) {
+  const start = await centerOf(fromTestId);
+  const end = await centerOf(toTestId);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await glide(start, end);
+  await page.mouse.up();
+}
+
+async function dragVia(fromTestId: string, viaTestId: string, toTestId: string) {
+  const start = await centerOf(fromTestId);
+  const via = await centerOf(viaTestId);
+  const end = await centerOf(toTestId);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await glide(start, via);
+  for (let tick = 0; tick < 20; tick += 1) {
+    await page.mouse.move(via.x + (tick % 2), via.y);
+    await page.waitForTimeout(40);
+  }
+  await glide(via, end);
   await page.mouse.up();
 }
 
@@ -183,6 +205,15 @@ try {
   await dragBetween('home-slot-0', 'home-slot-7');
   await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
   console.log('checked add and drag in HOME');
+
+  step = 'drag across boxes';
+  await dragVia('home-slot-7', 'home-next-box', 'home-slot-7');
+  await expectText(page.getByTestId('home-box-title'), 'Caixa 2');
+  await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
+  await dragVia('home-slot-7', 'home-previous-box', 'home-slot-7');
+  await expectText(page.getByTestId('home-box-title'), 'Caixa 1');
+  await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
+  console.log('checked drag across boxes');
 
   step = 'bank to home';
   await page.getByRole('radio', { name: 'Pokémon Bank' }).click();
