@@ -319,6 +319,24 @@ try {
   await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Espaço 8 vazio');
   console.log('checked delete Pokémon');
 
+  step = 'living dex';
+  await page.goto(`${baseUrl}/living-dex`, { waitUntil: 'networkidle' });
+  await page.getByTestId('species-card-2').click();
+  await page.getByTestId('living-add-2').click();
+  await page.getByTestId('living-open-2').click();
+  await page.waitForURL((url) => url.pathname === '/storage/home');
+  const ivysaur = page.locator('[data-testid^="home-slot-"][aria-label="Ivysaur"]');
+  await ivysaur.waitFor({ timeout: 15000 });
+  await ivysaur.click();
+  await page.getByTestId('pokemon-delete').click();
+  await page.getByTestId('pokemon-confirm-delete').click();
+  await ivysaur.waitFor({ state: 'detached', timeout: 15000 });
+  await page.goto(`${baseUrl}/living-dex`, { waitUntil: 'networkidle' });
+  await page.getByTestId('living-mode-shiny').click();
+  await page.getByTestId('living-filter-missing').click();
+  await page.getByTestId('species-card-1').waitFor({ timeout: 15000 });
+  console.log('checked living dex');
+
   step = 'sign out';
   await page.goto(`${baseUrl}/settings`, { waitUntil: 'networkidle' });
   await page.getByTestId('account-sign-out').click();

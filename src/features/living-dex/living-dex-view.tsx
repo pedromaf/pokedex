@@ -1,0 +1,227 @@
+import { router } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Chip } from '@/components/chip';
+import { EmptyState } from '@/components/empty-state';
+import { ProgressBar } from '@/components/progress-bar';
+import { SegmentedControl } from '@/components/segmented-control';
+import { setBoxWorkspace } from '@/data/box-workspace';
+import { useLivingDexSettings } from '@/data/living-dex-settings';
+import { useReferenceData } from '@/data/reference';
+import { type OwnedPokemon, useOwnedPokemon, useStorages } from '@/data/storage';
+import { revealBox } from '@/domain/box-workspace';
+import { type DexEntry } from '@/domain/dex';
+import {
+  filterLivingEntries,
+  type LivingDexFilter,
+  type LivingDexMode,
+  livingDexEntries,
+  livingDexProgress,
+  livingEntryCount,
+  obtainedForms,
+} from '@/domain/living-dex';
+import { storageHref } from '@/features/boxes/storage-nav';
+import { SpeciesCard } from '@/features/dex/species-card';
+import { colors, spacing, useLayout } from '@/theme';
+
+import { LivingFormsSheet, type PokemonLocation } from './living-forms-sheet';
+
+const CARD_MIN_WIDTH = 104;
+const CARD_MIN_WIDTH_DESKTOP = 128;
+const filters: LivingDexFilter[] = ['all', 'missing', 'incomplete'];
+
+export function LivingDexView() {
+  const { t } = useTranslation();
+  const { desktop, contentWidth } = useLayout();
+  const reference = useReferenceData();
+  const settings = useLivingDexSettings();
+  const pokemonQuery = useOwnedPokemon();
+  const storagesQuery = useStorages();
+  const [mode, setMode] = useState<LivingDexMode>('normal');
+  const [filter, setFilter] = useState<LivingDexFilter>('all');
+  const [openSpeciesId, setOpenSpeciesId] = useState<number | null>(null);
+
+  const columns = Math.max(3, Math.floor(contentWidth / (desktop ? CARD_MIN_WIDTH_DESKTOP : CARD_MIN_WIDTH)));
+  const kinds = settings.data?.[mode];
+
+  const entries = useMemo(() => {
+    if (!reference.data || !kinds) return null;
+    return livingDexEntries(reference.data.forms.values(), new Set(kinds), reference.data.formOrder);
+  }, [reference.data, kinds]);
+
+  const obtained = useMemo(
+    () => (pokemonQuery.data ? obtainedForms(pokemonQuery.data, mode) : null),
+    [pokemonQuery.data, mode],
+  );
+
+  const visible = useMemo(
+    () => (entries && obtained ? filterLivingEntries(entries, obtained, filter) : []),
+    [entries, obtained, filter],
+  );
+  const summary = useMemo(
+    () => (entries && obtained ? livingDexProgress(entries, obtained) : null),
+    [entries, obtained],
+  );
+
+  const boxes = useMemo(() => {
+    const byId = new Map<string, Omit<PokemonLocation, 'slot'>>();
+    for (const storage of storagesQuery.data ?? []) {
+      storage.boxes.forEach((box, boxIndex) => byId.set(box.id, { kind: storage.kind, box, boxIndex }));
+    }
+    return byId;
+  }, [storagesQuery.data]);
+
+  const locate = useCallback(
+    (pokemon: OwnedPokemon): PokemonLocation | null => {
+      const box = pokemon.boxId ? boxes.get(pokemon.boxId) : undefined;
+      return box && pokemon.slot !== null ? { ...box, slot: pokemon.slot } : null;
+    },
+    [boxes],
+  );
+
+  const openBox = useCallback((location: PokemonLocation) => {
+    setOpenSpeciesId(null);
+    setBoxWorkspace(location.kind, (workspace) => revealBox(workspace, location.boxIndex));
+    router.navigate(storageHref(location.kind));
+  }, []);
+
+  const openSheet = useCallback((entry: DexEntry) => setOpenSpeciesId(entry.speciesId), []);
+
+  if (reference.error || settings.error || pokemonQuery.error || storagesQuery.error) {
+    return <EmptyState message={t('common.loadError')} />;
+  }
+  if (!entries || !obtained || !summary || !reference.data)
+    return <EmptyState message={t('common.loading')} />;
+
+  const { species, forms } = reference.data;
+  const openEntry = entries.find((entry) => entry.speciesId === openSpeciesId) ?? null;
+
+  return (
+    <View style={styles.container}>
+      <View style={[styles.summary, desktop && styles.summaryDesktop]}>
+        <View style={desktop && styles.summaryItem}>
+          <ProgressBar
+            label={t('livingDex.progress.species')}
+            done={summary.species.done}
+            total={summary.species.total}
+            color={mode === 'shiny' ? colors.shiny : undefined}
+          />
+        </View>
+        <View style={desktop && styles.summaryItem}>
+          <ProgressBar
+            label={t('livingDex.progress.forms')}
+            done={summary.forms.done}
+            total={summary.forms.total}
+            color={colors.partial}
+          />
+        </View>
+      </View>
+      <View style={[styles.controls, desktop && styles.controlsDesktop]}>
+        <View style={desktop && styles.mode}>
+          <SegmentedControl<LivingDexMode>
+            options={[
+              { value: 'normal', label: t('livingDex.modes.normal'), testID: 'living-mode-normal' },
+              { value: 'shiny', label: `★ ${t('livingDex.modes.shiny')}`, testID: 'living-mode-shiny' },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipRow}
+          contentContainerStyle={styles.filters}>
+          {filters.map((value) => (
+            <Chip
+              key={value}
+              label={t(`livingDex.filters.${value}`)}
+              selected={filter === value}
+              onPress={() => setFilter(value)}
+              testID={`living-filter-${value}`}
+            />
+          ))}
+        </ScrollView>
+      </View>
+      <FlatList
+        key={columns}
+        data={visible}
+        numColumns={columns}
+        keyExtractor={(entry) => String(entry.speciesId)}
+        contentContainerStyle={styles.grid}
+        initialNumToRender={columns * 6}
+        windowSize={7}
+        ListEmptyComponent={<EmptyState message={t('dex.emptyFilter')} />}
+        renderItem={({ item }) => {
+          const count = livingEntryCount(item, obtained);
+          const firstObtained = item.formIds.find((formId) => obtained.has(formId));
+          return (
+            <View style={{ width: `${100 / columns}%` }}>
+              <SpeciesCard
+                entry={item}
+                name={species.get(item.speciesId)?.name ?? ''}
+                status={count.done > 0 ? 'caught' : 'none'}
+                spriteFormId={firstObtained ?? item.formIds[0]}
+                spriteShiny={mode === 'shiny'}
+                formsDone={count.done}
+                shiny={false}
+                onPress={openSheet}
+                onLongPress={openSheet}
+              />
+            </View>
+          );
+        }}
+      />
+      <LivingFormsSheet
+        entry={openEntry}
+        speciesName={openEntry ? (species.get(openEntry.speciesId)?.name ?? '') : ''}
+        mode={mode}
+        forms={forms}
+        obtained={obtained}
+        locate={locate}
+        onOpenBox={openBox}
+        onClose={() => setOpenSpeciesId(null)}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  chipRow: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  container: {
+    flex: 1,
+    gap: spacing.md,
+  },
+  controls: {
+    gap: spacing.sm,
+  },
+  controlsDesktop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+  },
+  mode: {
+    width: 240,
+  },
+  summary: {
+    gap: spacing.sm,
+  },
+  summaryDesktop: {
+    flexDirection: 'row',
+    gap: spacing.xl,
+  },
+  summaryItem: {
+    flex: 1,
+  },
+  filters: {
+    gap: spacing.sm,
+  },
+  grid: {
+    paddingBottom: spacing.xxl,
+  },
+});
