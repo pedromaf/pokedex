@@ -159,6 +159,7 @@ export function LivingDexView() {
             onChangeText={setQuery}
             placeholder={t('dex.search')}
             clearLabel={t('common.clear')}
+            shortcut
             testID="living-search"
           />
         </View>

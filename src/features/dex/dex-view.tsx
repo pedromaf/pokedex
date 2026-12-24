@@ -134,6 +134,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
             onChangeText={setQuery}
             placeholder={t('dex.search')}
             clearLabel={t('common.clear')}
+            shortcut
             testID="dex-search"
           />
         </View>
