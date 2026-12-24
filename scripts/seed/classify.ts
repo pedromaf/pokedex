@@ -4,6 +4,7 @@ export type FormKind =
   | 'gender'
   | 'alternate'
   | 'cosmetic'
+  | 'held_item'
   | 'battle_only'
   | 'mega'
   | 'gigantamax'
@@ -12,6 +13,8 @@ export type FormKind =
 export type FormGender = 'male' | 'female';
 
 export type FormOverrides = {
+  heldItem: string[];
+  heldItemPrefixes: string[];
   battleOnly: string[];
   unobtainable: string[];
   unobtainablePrefixes: string[];
@@ -45,7 +48,7 @@ const regionalFormSlugs: Record<string, string> = {
   'paldea-aqua-breed': 'paldea',
 };
 
-const storableKinds = new Set<FormKind>(['default', 'regional', 'gender', 'alternate', 'cosmetic']);
+const storableKinds = new Set<FormKind>(['default', 'regional', 'gender', 'alternate', 'cosmetic', 'held_item']);
 
 function isUnobtainable(facts: FormFacts, overrides: FormOverrides): boolean {
   if (overrides.unobtainable.includes(facts.slug)) return true;
@@ -54,11 +57,18 @@ function isUnobtainable(facts: FormFacts, overrides: FormOverrides): boolean {
   return overrides.unobtainablePrefixes.some((prefix) => facts.slug.startsWith(prefix));
 }
 
+function isHeldItemForm(facts: FormFacts, overrides: FormOverrides): boolean {
+  if (facts.isSpeciesDefault) return false;
+  if (overrides.heldItem.includes(facts.slug)) return true;
+  return overrides.heldItemPrefixes.some((prefix) => facts.slug.startsWith(prefix));
+}
+
 function classifyKind(facts: FormFacts, overrides: FormOverrides): FormKind {
   if (facts.isMega) return 'mega';
   if (/(^|-)gmax$/.test(facts.formSlug)) return 'gigantamax';
   if (facts.isBattleOnly || overrides.battleOnly.includes(facts.slug)) return 'battle_only';
   if (isUnobtainable(facts, overrides)) return 'unobtainable';
+  if (isHeldItemForm(facts, overrides)) return 'held_item';
   if (facts.formSlug === 'female') return 'gender';
   if (facts.formSlug in regionalFormSlugs) return 'regional';
   if (facts.isSpeciesDefault) return 'default';

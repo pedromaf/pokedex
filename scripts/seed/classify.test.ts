@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { classifyForm, type FormFacts, type FormOverrides } from './classify.ts';
 
 const overrides: FormOverrides = {
+  heldItem: ['giratina-origin'],
+  heldItemPrefixes: ['arceus-'],
   battleOnly: ['koraidon-limited-build', 'minior-red'],
   unobtainable: ['pikachu-cosplay', 'eternatus-eternamax'],
   unobtainablePrefixes: ['scatterbug-'],
@@ -87,6 +89,17 @@ describe('classifyForm', () => {
       classifyForm(facts({ slug: 'scatterbug-icy-snow', formSlug: 'icy-snow', isSpeciesDefault: true }), overrides)
         .kind,
     ).toBe('default');
+  });
+
+  it('classifies forms that depend on a held item', () => {
+    expect(classifyForm(facts({ slug: 'arceus-fire', formSlug: 'fire' }), overrides)).toMatchObject({
+      kind: 'held_item',
+      isStorable: true,
+    });
+    expect(
+      classifyForm(facts({ slug: 'giratina-origin', formSlug: 'origin', hasOwnPokemon: true }), overrides).kind,
+    ).toBe('held_item');
+    expect(classifyForm(facts({ slug: 'arceus-normal', isSpeciesDefault: true }), overrides).kind).toBe('default');
   });
 
   it('separates alternate forms with their own data from cosmetic forms', () => {

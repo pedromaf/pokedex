@@ -4,6 +4,7 @@ create type public.form_kind as enum (
   'gender',
   'alternate',
   'cosmetic',
+  'held_item',
   'battle_only',
   'mega',
   'gigantamax',

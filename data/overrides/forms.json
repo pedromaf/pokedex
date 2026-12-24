@@ -1,4 +1,17 @@
 {
+  "heldItemPrefixes": [
+    "arceus-",
+    "silvally-",
+    "genesect-"
+  ],
+  "heldItem": [
+    "ogerpon-wellspring-mask",
+    "ogerpon-hearthflame-mask",
+    "ogerpon-cornerstone-mask",
+    "giratina-origin",
+    "dialga-origin",
+    "palkia-origin"
+  ],
   "battleOnly": [
     "koraidon-limited-build",
     "koraidon-sprinting-build",
