@@ -337,6 +337,13 @@ try {
   await page.getByTestId('species-card-1').waitFor({ timeout: 15000 });
   console.log('checked living dex');
 
+  step = 'dashboard';
+  await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+  await page.getByTestId('dashboard-storage-home').waitFor({ timeout: 15000 });
+  await page.getByTestId('dashboard-living-shiny').click();
+  await page.waitForURL((url) => url.pathname === '/living-dex' && url.searchParams.get('mode') === 'shiny');
+  console.log('checked dashboard');
+
   step = 'sign out';
   await page.goto(`${baseUrl}/settings`, { waitUntil: 'networkidle' });
   await page.getByTestId('account-sign-out').click();

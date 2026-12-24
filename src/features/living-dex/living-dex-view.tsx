@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
@@ -39,7 +39,9 @@ export function LivingDexView() {
   const settings = useLivingDexSettings();
   const pokemonQuery = useOwnedPokemon();
   const storagesQuery = useStorages();
-  const [mode, setMode] = useState<LivingDexMode>('normal');
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const mode: LivingDexMode = params.mode === 'shiny' ? 'shiny' : 'normal';
+  const setMode = useCallback((next: LivingDexMode) => router.setParams({ mode: next }), []);
   const [filter, setFilter] = useState<LivingDexFilter>('all');
   const [openSpeciesId, setOpenSpeciesId] = useState<number | null>(null);
 

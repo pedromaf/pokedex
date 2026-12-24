@@ -256,5 +256,20 @@
     "missing": "Faltando",
     "openBox": "Abrir caixa",
     "add": "Adicionar ao HOME"
+  },
+  "dashboard": {
+    "livingDex": "Living Dex",
+    "normal": "Normal",
+    "shiny": "Shiny",
+    "species": "Espécies completas",
+    "forms": "Formas",
+    "storage": "Caixas",
+    "occupied": "Pokémon guardados",
+    "boxesUsed": "{{used}} de {{total}} caixas em uso",
+    "saves": "Saves",
+    "noSaves": "Nenhum save ainda.",
+    "goToGames": "Criar um save",
+    "caught": "Capturados",
+    "open": "Abrir"
   }
 }
