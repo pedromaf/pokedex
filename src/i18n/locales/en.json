@@ -297,6 +297,10 @@
       "message_one": "It leaves your boxes and living dex. This cannot be undone.",
       "message_other": "They leave your boxes and living dex. This cannot be undone.",
       "confirm": "Delete"
+    },
+    "emptyHint": {
+      "pointer": "Your boxes are empty. Click an empty slot to add a Pokémon, then drag to organize.",
+      "touch": "Your boxes are empty. Tap an empty slot to add a Pokémon, then drag to organize."
     }
   },
   "livingDex": {
