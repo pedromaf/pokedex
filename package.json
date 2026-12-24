@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo/ui": "~58.2.1",
     "@expo/vector-icons": "^15.0.2",
+    "@supabase/supabase-js": "^2.121.0",
     "expo": "~58.1.5",
     "expo-constants": "~58.0.16",
     "expo-device": "~58.0.5",
@@ -15,6 +16,7 @@
     "expo-localization": "~58.0.5",
     "expo-router": "~58.1.2",
     "expo-splash-screen": "~58.0.16",
+    "expo-sqlite": "~58.0.20",
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
@@ -35,6 +37,7 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "supabase": "^3.8.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -43,7 +46,11 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:status": "supabase status"
   },
   "private": true
 }

@@ -48,3 +48,7 @@ supabase/.branches/
 
 # assets pipeline
 assets-cache/
+# @generated expo skills start
+.agents/skills/expo-sqlite
+.claude/skills/expo-sqlite
+# @generated expo skills end
