@@ -45,8 +45,8 @@ export type OwnedPokemon = {
 
 export type PokemonDetails = Omit<OwnedPokemon, 'id' | 'reachedHome' | 'boxId' | 'slot'>;
 
-const storagesKey = ['storages'] as const;
-const pokemonKey = ['owned-pokemon'] as const;
+export const storagesKey = ['storages'] as const;
+export const pokemonKey = ['owned-pokemon'] as const;
 
 async function fetchStorages(): Promise<Storage[]> {
   const [storages, boxes] = await Promise.all([
