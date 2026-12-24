@@ -21,6 +21,10 @@ Fill `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` with the publishable
 
 To open the app on a phone on the same network, set `EXPO_PUBLIC_SUPABASE_URL` to this machine's LAN IP instead of `127.0.0.1`.
 
+## Accounts
+
+The app opens on a sign-in screen. Locally, email confirmation is off, so creating an account signs you in right away. Each account gets a HOME storage (200 boxes) and a Pokémon Bank storage (100 boxes) on sign-up. Emails sent by the local stack appear in Mailpit, at the URL printed by `npm run db:status`.
+
 ## Sprites and cries
 
 After `npm run db:reset`, run `npm run assets:build` to fill the `sprites` and `cries` buckets. Downloads are cached in `.cache/` (about 370 MB the first time), and later runs only upload files whose hash changed. To publish to a cloud project, set `ASSETS_SUPABASE_URL` and `ASSETS_SUPABASE_SECRET_KEY`.
@@ -37,7 +41,8 @@ After `npm run db:reset`, run `npm run assets:build` to fill the `sprites` and `
 | `npm run db:reset` | Recreate the local database from migrations and seed |
 | `npm run db:status` | Show local Supabase URLs and keys |
 | `npm run db:test` | Run the pgTAP database tests |
-| `npm run e2e:web` | Export the web app and smoke-test every tab in headless Microsoft Edge (needs the local stack and assets) |
+| `npm run db:types` | Regenerate `src/data/database.types.ts` from the local database |
+| `npm run e2e:web` | Export the web app and smoke-test sign-up, every tab, sign-out and sign-in in headless Microsoft Edge (needs the local stack and assets; deletes its test user) |
 | `npm test` | Run the Vitest unit tests |
 | `npm run assets:build` | Download HOME sprites and cries once, convert them to WebP/AAC and upload changed files to Supabase Storage |
 | `npm run seed:build` | Regenerate `supabase/seeds` from PokeAPI and Pokémon Showdown data plus `data/overrides` |

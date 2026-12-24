@@ -1,6 +1,7 @@
 import './local-storage';
 
 import { createClient } from '@supabase/supabase-js';
+import { AppState } from 'react-native';
 
 import { type Database } from './database.types';
 import { readSupabaseEnv } from './supabase-env';
@@ -14,4 +15,12 @@ export const supabase = createClient<Database>(url, publishableKey, {
     persistSession: true,
     detectSessionInUrl: false,
   },
+});
+
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') {
+    void supabase.auth.startAutoRefresh();
+  } else {
+    void supabase.auth.stopAutoRefresh();
+  }
 });

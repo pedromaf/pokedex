@@ -31,6 +31,30 @@
       "offlineUpdate": "Update pack",
       "offlineDelete": "Remove pack",
       "offlineWebOnly": "The offline pack is available in the mobile app. In the browser, sprites and sounds stay in the browser cache."
+    },
+    "account": {
+      "title": "Account",
+      "signedInAs": "Signed in as",
+      "signOut": "Sign out"
+    }
+  },
+  "auth": {
+    "subtitle": "Sign in to sync your progress between your phone and the web.",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "Use at least 6 characters.",
+    "submitSignIn": "Sign in",
+    "submitSignUp": "Create account",
+    "errors": {
+      "invalidCredentials": "Wrong email or password.",
+      "userAlreadyExists": "An account with this email already exists.",
+      "weakPassword": "Password is too weak. Use at least 6 characters.",
+      "invalidEmail": "Invalid email.",
+      "emailNotConfirmed": "Confirm your email before signing in.",
+      "rateLimited": "Too many attempts. Wait a moment and try again.",
+      "generic": "Something went wrong. Try again."
     }
   }
 }
