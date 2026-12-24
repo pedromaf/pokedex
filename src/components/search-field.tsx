@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, useLayout } from '@/theme';
 
 const webInput = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
@@ -10,15 +11,48 @@ type SearchFieldProps = {
   onChangeText: (value: string) => void;
   placeholder: string;
   clearLabel: string;
+  shortcut?: boolean;
   testID?: string;
 };
 
-export function SearchField({ value, onChangeText, placeholder, clearLabel, testID }: SearchFieldProps) {
+export function SearchField({
+  value,
+  onChangeText,
+  placeholder,
+  clearLabel,
+  shortcut = false,
+  testID,
+}: SearchFieldProps) {
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const screenFocused = useIsFocused();
+  const shortcutActive = Platform.OS === 'web' && shortcut && screenFocused;
+  const { desktop } = useLayout();
+
+  useEffect(() => {
+    if (!shortcutActive) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== '/' || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+      )
+        return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      event.preventDefault();
+      inputRef.current?.focus();
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [shortcutActive]);
 
   return (
     <View style={[styles.field, focused && styles.focused]}>
       <TextInput
+        ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -30,6 +64,11 @@ export function SearchField({ value, onChangeText, placeholder, clearLabel, test
         inputMode="search"
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
+        onKeyPress={(event) => {
+          if (event.nativeEvent.key !== 'Escape') return;
+          onChangeText('');
+          inputRef.current?.blur();
+        }}
         style={[styles.input, webInput]}
         testID={testID}
       />
@@ -42,6 +81,10 @@ export function SearchField({ value, onChangeText, placeholder, clearLabel, test
           style={styles.clear}>
           <Text style={styles.clearGlyph}>×</Text>
         </Pressable>
+      ) : shortcutActive && desktop && !focused ? (
+        <View style={styles.hint}>
+          <Text style={styles.hintGlyph}>/</Text>
+        </View>
       ) : null}
     </View>
   );
@@ -75,5 +118,17 @@ const styles = StyleSheet.create({
   clearGlyph: {
     color: colors.textMuted,
     fontSize: 18,
+  },
+  hint: {
+    marginRight: spacing.sm,
+    paddingHorizontal: 6,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  hintGlyph: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
   },
 });
