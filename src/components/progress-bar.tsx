@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { formatPercent } from '@/domain/percent';
 import { colors, radius, spacing } from '@/theme';
 
 type ProgressBarProps = {
@@ -10,13 +12,14 @@ type ProgressBarProps = {
 };
 
 export function ProgressBar({ label, done, total, color = colors.caught }: ProgressBarProps) {
+  const { i18n } = useTranslation();
   const ratio = total === 0 ? 0 : done / total;
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.label}>{label}</Text>
         <Text style={styles.value}>
-          {done}/{total} · {Math.floor(ratio * 100)}%
+          {done}/{total} · {formatPercent(done, total, i18n.language)}
         </Text>
       </View>
       <View style={styles.track}>
