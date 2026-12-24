@@ -1,0 +1,82 @@
+export type VersionGroupRow = {
+  id: number;
+  slug: string;
+  name: string;
+  generationId: number;
+  sortOrder: number;
+};
+
+export type GameRow = {
+  id: number;
+  slug: string;
+  name: string;
+  versionGroupId: number;
+  sortOrder: number;
+};
+
+export type PokedexRow = {
+  id: number;
+  slug: string;
+  name: string;
+  versionGroupId: number;
+  dlcVersionGroupId: number | null;
+  sortOrder: number;
+};
+
+export type CatalogPokedex = {
+  id: number;
+  slug: string;
+  name: string;
+  dlcName: string | null;
+};
+
+export type CatalogGame = {
+  id: number;
+  slug: string;
+  name: string;
+};
+
+export type CatalogGroup = {
+  id: number;
+  slug: string;
+  name: string;
+  generationId: number;
+  games: CatalogGame[];
+  pokedexes: CatalogPokedex[];
+};
+
+const bySortOrder = (a: { sortOrder: number }, b: { sortOrder: number }) => a.sortOrder - b.sortOrder;
+
+export function buildCatalog(
+  versionGroups: readonly VersionGroupRow[],
+  games: readonly GameRow[],
+  pokedexes: readonly PokedexRow[],
+): CatalogGroup[] {
+  const groupNames = new Map(versionGroups.map((group) => [group.id, group.name]));
+  return versionGroups
+    .filter((group) => pokedexes.some((dex) => dex.versionGroupId === group.id))
+    .sort((a, b) => b.sortOrder - a.sortOrder)
+    .map((group) => ({
+      id: group.id,
+      slug: group.slug,
+      name: group.name,
+      generationId: group.generationId,
+      games: games
+        .filter((game) => game.versionGroupId === group.id)
+        .sort(bySortOrder)
+        .map(({ id, slug, name }) => ({ id, slug, name })),
+      pokedexes: pokedexes
+        .filter((dex) => dex.versionGroupId === group.id)
+        .sort((a, b) => Number(a.dlcVersionGroupId !== null) - Number(b.dlcVersionGroupId !== null) || bySortOrder(a, b))
+        .map((dex) => ({
+          id: dex.id,
+          slug: dex.slug,
+          name: dex.name,
+          dlcName: dex.dlcVersionGroupId === null ? null : (groupNames.get(dex.dlcVersionGroupId) ?? null),
+        })),
+    }));
+}
+
+export function findGroupByGame(catalog: readonly CatalogGroup[], gameId: number): CatalogGroup | undefined {
+  return catalog.find((group) => group.games.some((game) => game.id === gameId));
+}
