@@ -17,6 +17,7 @@ import {
   useCreatePokemon,
   useDeletePokemon,
   useMovePokemon,
+  useMovePokemonGroup,
   useOwnedPokemon,
   useRenameBox,
   useSetBoxOrder,
@@ -35,6 +36,7 @@ import {
   tabCount,
 } from '@/domain/box-workspace';
 import { moveBoxes } from '@/domain/box-order';
+import { freeSlotPlacements, type GroupPlacement, occupiedInBox, planGroupMove } from '@/domain/group-move';
 import { findAt, firstFreeSlotInBox, type SlotRef } from '@/domain/layout';
 import {
   isOneWayTransfer,
@@ -49,14 +51,21 @@ import { BoxPane } from '@/features/boxes/box-pane';
 import { type StripAction, type StripTab } from '@/features/boxes/box-tab-strip';
 import { boxName } from '@/features/boxes/box-name';
 import { parseOverviewZone } from '@/features/boxes/box-overview';
-import { type BoxDragItem, type DragItem, DragProvider, type DropTarget } from '@/features/boxes/drag-context';
+import { BOX_COLUMNS } from '@/features/boxes/box-board';
+import {
+  type BoxDragItem,
+  type DragItem,
+  DragProvider,
+  type DropTarget,
+  type PokemonGroup,
+} from '@/features/boxes/drag-context';
 import { PokemonSheet } from '@/features/boxes/pokemon-sheet';
 import { RenameBoxDialog } from '@/features/boxes/rename-box-dialog';
 import { spacing, useLayout } from '@/theme';
 
-
 type AddTarget = { kind: StorageKind; target: SlotRef };
 type PendingMove = { pokemonId: string; target: SlotRef };
+type GroupMove = { boxId: string; placements: GroupPlacement[] };
 
 export default function StorageScreen() {
   const { t } = useTranslation();
@@ -66,6 +75,7 @@ export default function StorageScreen() {
   const storages = useStorages();
   const owned = useOwnedPokemon();
   const movePokemon = useMovePokemon();
+  const movePokemonGroup = useMovePokemonGroup();
   const createPokemon = useCreatePokemon();
   const updatePokemon = useUpdatePokemon();
   const deletePokemon = useDeletePokemon();
@@ -75,6 +85,7 @@ export default function StorageScreen() {
   const [adding, setAdding] = useState<AddTarget | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
+  const [pendingGroup, setPendingGroup] = useState<GroupMove | null>(null);
   const [renaming, setRenaming] = useState<Box | null>(null);
 
   const pokemon = useMemo(() => owned.data ?? [], [owned.data]);
@@ -137,6 +148,55 @@ export default function StorageScreen() {
     [blockMessage, facts, notice, pokemon, runMove],
   );
 
+  const runGroupMove = useCallback(
+    (move: GroupMove) =>
+      movePokemonGroup.mutate(move, {
+        onError: (error) =>
+          notice.show(
+            errorHint(error) === 'slot_occupied' ? t('boxes.groupMove.failed') : t('boxes.moveError'),
+          ),
+      }),
+    [movePokemonGroup, notice, t],
+  );
+
+  const dropGroup = useCallback(
+    (group: PokemonGroup, anchorId: string, storage: Storage, boxId: string, target: number | null) => {
+      if (storage.id !== group.storageId) {
+        notice.show(t('boxes.groupMove.otherStorage'));
+        return;
+      }
+      const occupied = occupiedInBox(pokemon, boxId);
+      if (target === null) {
+        if (boxId === group.boxId) return;
+        const placements = freeSlotPlacements(group.members, storage.slotsPerBox, occupied);
+        if (placements) runGroupMove({ boxId, placements });
+        else notice.show(t('boxes.groupMove.noRoom'));
+        return;
+      }
+      const plan = planGroupMove({
+        members: group.members,
+        anchorId,
+        target,
+        columns: BOX_COLUMNS,
+        rows: storage.slotsPerBox / BOX_COLUMNS,
+        occupied,
+      });
+      if (plan.kind === 'noRoom') {
+        notice.show(t('boxes.groupMove.noRoom'));
+        return;
+      }
+      if (plan.kind === 'freeSlots') {
+        setPendingGroup({ boxId, placements: plan.placements });
+        return;
+      }
+      const unchanged =
+        boxId === group.boxId &&
+        plan.placements.every((placement, index) => placement.slot === group.members[index].slot);
+      if (!unchanged) runGroupMove({ boxId, placements: plan.placements });
+    },
+    [notice, pokemon, runGroupMove, t],
+  );
+
   const dropBoxes = useCallback(
     (item: BoxDragItem, storage: Storage, target: number) => {
       if (storage.id !== item.storageId) {
@@ -168,6 +228,12 @@ export default function StorageScreen() {
         return;
       }
 
+      if (item.group) {
+        const box = storage.boxes[overview ? overview.page * storage.slotsPerBox + drop.slot : tab.boxIndex];
+        if (box) dropGroup(item.group, item.pokemonId, storage, box.id, overview ? null : drop.slot);
+        return;
+      }
+
       if (!overview) {
         const box = storage.boxes[tab.boxIndex];
         if (box) requestMove(item.pokemonId, { boxId: box.id, slot: drop.slot }, tab.kind);
@@ -183,7 +249,7 @@ export default function StorageScreen() {
       }
       requestMove(item.pokemonId, { boxId: box.id, slot }, tab.kind);
     },
-    [dropBoxes, notice, pokemon, requestMove, storageList, t],
+    [dropBoxes, dropGroup, notice, pokemon, requestMove, storageList, t],
   );
 
   if (reference.error || storages.error || owned.error) {
@@ -377,6 +443,17 @@ export default function StorageScreen() {
           setPendingMove(null);
         }}
         onCancel={() => setPendingMove(null)}
+      />
+      <ConfirmDialog
+        visible={pendingGroup !== null}
+        title={t('boxes.groupMove.freeSlotsTitle')}
+        message={t('boxes.groupMove.freeSlotsMessage', { count: pendingGroup?.placements.length ?? 0 })}
+        confirmLabel={t('boxes.groupMove.confirm')}
+        onConfirm={() => {
+          if (pendingGroup) runGroupMove(pendingGroup);
+          setPendingGroup(null);
+        }}
+        onCancel={() => setPendingGroup(null)}
       />
       <RenameBoxDialog
         box={renaming}
