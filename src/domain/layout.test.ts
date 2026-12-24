@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyMove, boxFill, boxSlots, findAt, type Placed } from './layout';
+import { applyMove, boxFill, boxSlots, findAt, firstFreeSlotInBox, type Placed } from './layout';
 
 const pokemon: Placed[] = [
   { id: 'pikachu', boxId: 'home-1', slot: 0 },
@@ -54,5 +54,28 @@ describe('boxSlots and boxFill', () => {
         ['bank-1', 1],
       ]),
     );
+  });
+});
+
+describe('firstFreeSlotInBox', () => {
+  const box: Placed[] = [
+    { id: 'a', boxId: 'b1', slot: 0 },
+    { id: 'b', boxId: 'b1', slot: 1 },
+    { id: 'c', boxId: 'b1', slot: 3 },
+    { id: 'd', boxId: 'b2', slot: 2 },
+  ];
+
+  it('finds the first gap', () => {
+    expect(firstFreeSlotInBox(box, 'b1', 30)).toBe(2);
+    expect(firstFreeSlotInBox(box, 'b2', 30)).toBe(0);
+  });
+
+  it('can ignore the Pokémon being moved', () => {
+    expect(firstFreeSlotInBox(box, 'b1', 30, 'a')).toBe(0);
+  });
+
+  it('returns null for a full box', () => {
+    const full = Array.from({ length: 4 }, (_value, slot) => ({ id: `p${slot}`, boxId: 'b1', slot }));
+    expect(firstFreeSlotInBox(full, 'b1', 4)).toBeNull();
   });
 });

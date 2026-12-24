@@ -46,3 +46,16 @@ export function boxFill(pokemon: readonly Placed[]): Map<string, number> {
   }
   return fill;
 }
+
+export function firstFreeSlotInBox<T extends Placed>(
+  pokemon: readonly T[],
+  boxId: string,
+  slotsPerBox: number,
+  ignoreId?: string,
+): number | null {
+  const taken = new Set(
+    pokemon.filter((entry) => entry.boxId === boxId && entry.id !== ignoreId).map((entry) => entry.slot),
+  );
+  for (let slot = 0; slot < slotsPerBox; slot += 1) if (!taken.has(slot)) return slot;
+  return null;
+}
