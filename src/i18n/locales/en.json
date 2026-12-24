@@ -323,5 +323,13 @@
     "goToGames": "Create a save",
     "caught": "Caught",
     "open": "Open"
+  },
+  "fallback": {
+    "notFoundTitle": "Page not found",
+    "notFoundMessage": "This address does not exist in the app. It may have changed or been mistyped.",
+    "errorTitle": "Something went wrong",
+    "errorMessage": "This screen hit an unexpected error. Try again; if it keeps happening, go back home.",
+    "retry": "Try again",
+    "goHome": "Go home"
   }
 }
