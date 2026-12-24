@@ -254,7 +254,7 @@ try {
     'home-slot-0',
     [
       { testId: 'home-box-title', holdMs: 900 },
-      { testId: 'home-overview-box-1', holdMs: 3500 },
+      { testId: 'home-overview-box-1', holdMs: 2000 },
     ],
     'home-slot-7',
   );

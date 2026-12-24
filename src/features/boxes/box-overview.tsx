@@ -14,7 +14,7 @@ import { boxName } from './box-name';
 import { useDragApi, useDragState } from './drag-context';
 import { useAreaSelection } from './use-area-selection';
 
-const HOLD_TO_OPEN_MS = 3000;
+const HOLD_TO_OPEN_MS = 1500;
 
 export function overviewZoneId(zoneId: string, page: number): string {
   return `${zoneId}:overview:${page}`;
