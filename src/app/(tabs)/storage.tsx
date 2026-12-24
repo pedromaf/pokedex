@@ -33,7 +33,7 @@ import {
   splitRight,
   tabCount,
 } from '@/domain/box-workspace';
-import { findAt, type SlotRef } from '@/domain/layout';
+import { findAt, firstFreeSlotInBox, type SlotRef } from '@/domain/layout';
 import {
   isOneWayTransfer,
   type MoveBlock,
@@ -46,6 +46,7 @@ import { AddPokemonSheet } from '@/features/boxes/add-pokemon-sheet';
 import { BoxPane } from '@/features/boxes/box-pane';
 import { type StripAction, type StripTab } from '@/features/boxes/box-tab-strip';
 import { boxName } from '@/features/boxes/box-name';
+import { parseOverviewZone } from '@/features/boxes/box-overview';
 import { type DragItem, DragProvider, type DropTarget } from '@/features/boxes/drag-context';
 import { PokemonSheet } from '@/features/boxes/pokemon-sheet';
 import { RenameBoxDialog } from '@/features/boxes/rename-box-dialog';
@@ -135,14 +136,29 @@ export default function StorageScreen() {
 
   const handleDrop = useCallback(
     (item: DragItem, drop: DropTarget) => {
-      const group = getBoxWorkspace().groups[Number(drop.zoneId.replace('pane-', ''))];
+      const overview = parseOverviewZone(drop.zoneId);
+      const group = getBoxWorkspace().groups[Number((overview?.zoneId ?? drop.zoneId).replace('pane-', ''))];
       if (!group) return;
       const tab = activeTab(group);
-      const box = storageList.find((candidate) => candidate.kind === tab.kind)?.boxes[tab.boxIndex];
-      if (!box) return;
-      requestMove(item.pokemonId, { boxId: box.id, slot: drop.slot }, tab.kind);
+      const storage = storageList.find((candidate) => candidate.kind === tab.kind);
+      if (!storage) return;
+
+      if (!overview) {
+        const box = storage.boxes[tab.boxIndex];
+        if (box) requestMove(item.pokemonId, { boxId: box.id, slot: drop.slot }, tab.kind);
+        return;
+      }
+
+      const box = storage.boxes[overview.page * storage.slotsPerBox + drop.slot];
+      if (!box || pokemon.some((entry) => entry.id === item.pokemonId && entry.boxId === box.id)) return;
+      const slot = firstFreeSlotInBox(pokemon, box.id, storage.slotsPerBox, item.pokemonId);
+      if (slot === null) {
+        notice.show(t('boxes.boxFull'));
+        return;
+      }
+      requestMove(item.pokemonId, { boxId: box.id, slot }, tab.kind);
     },
-    [requestMove, storageList],
+    [notice, pokemon, requestMove, storageList, t],
   );
 
   if (reference.error || storages.error || owned.error) {
