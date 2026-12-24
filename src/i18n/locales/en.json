@@ -155,11 +155,9 @@
       "delete": "Delete",
       "confirmDelete": "Confirm deletion"
     },
-    "overview": "All boxes",
     "openOverview": "Shows all boxes",
     "backToBox": "Back to the box",
     "renameBox": "Rename box",
-    "boxCount": "{{count}} boxes",
     "tabs": {
       "home": "HOME",
       "bank": "Bank",
@@ -168,6 +166,10 @@
       "close": "Close {{name}}",
       "split": "Split right",
       "moveToOther": "Move tab to the other side"
-    }
+    },
+    "overviewRange": "Boxes {{from}}–{{to}}",
+    "overviewPage": "Page {{current}} of {{total}}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page"
   }
 }

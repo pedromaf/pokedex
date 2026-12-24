@@ -155,11 +155,9 @@
       "delete": "Excluir",
       "confirmDelete": "Confirmar exclusão"
     },
-    "overview": "Todas as caixas",
     "openOverview": "Mostra todas as caixas",
     "backToBox": "Voltar para a caixa",
     "renameBox": "Renomear caixa",
-    "boxCount": "{{count}} caixas",
     "tabs": {
       "home": "HOME",
       "bank": "Bank",
@@ -168,6 +166,10 @@
       "close": "Fechar {{name}}",
       "split": "Dividir à direita",
       "moveToOther": "Mover aba para o outro lado"
-    }
+    },
+    "overviewRange": "Caixas {{from}}–{{to}}",
+    "overviewPage": "Página {{current}} de {{total}}",
+    "previousPage": "Página anterior",
+    "nextPage": "Próxima página"
   }
 }
