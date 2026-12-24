@@ -3,7 +3,13 @@
     "name": "Pokédex"
   },
   "common": {
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "back": "Back",
+    "close": "Close",
+    "loading": "Loading…",
+    "loadError": "Could not load. Check your connection and try again.",
+    "saveError": "Could not save. Try again.",
+    "notFound": "Not found."
   },
   "tabs": {
     "dashboard": "Home",
@@ -55,6 +61,47 @@
       "emailNotConfirmed": "Confirm your email before signing in.",
       "rateLimited": "Too many attempts. Wait a moment and try again.",
       "generic": "Something went wrong. Try again."
+    }
+  },
+  "games": {
+    "newSave": "New save",
+    "noSaves": "No saves yet."
+  },
+  "saveForm": {
+    "titleNew": "New save",
+    "titleEdit": "Edit save",
+    "edit": "Edit",
+    "name": "Save name",
+    "trainerName": "Trainer name",
+    "trainerId": "Trainer ID",
+    "notes": "Notes",
+    "create": "Create save",
+    "update": "Save changes",
+    "delete": "Delete save",
+    "confirmDelete": "Confirm deletion (erases progress)"
+  },
+  "dex": {
+    "combined": "Combined",
+    "emptyFilter": "Nothing here with this filter.",
+    "shinyCaught": "Shiny caught",
+    "filters": {
+      "all": "All",
+      "missing": "Missing",
+      "incompleteForms": "Incomplete forms"
+    },
+    "progress": {
+      "caught": "Caught",
+      "forms": "Forms"
+    },
+    "status": {
+      "none": "—",
+      "seen": "Seen",
+      "caught": "Caught"
+    },
+    "forms": {
+      "default": "Default",
+      "male": "Male",
+      "female": "Female"
     }
   }
 }

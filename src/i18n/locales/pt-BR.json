@@ -3,7 +3,13 @@
     "name": "Pokédex"
   },
   "common": {
-    "comingSoon": "Em construção"
+    "comingSoon": "Em construção",
+    "back": "Voltar",
+    "close": "Fechar",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar. Verifique a conexão e tente de novo.",
+    "saveError": "Não foi possível salvar. Tente de novo.",
+    "notFound": "Não encontrado."
   },
   "tabs": {
     "dashboard": "Início",
@@ -55,6 +61,47 @@
       "emailNotConfirmed": "Confirme seu e-mail antes de entrar.",
       "rateLimited": "Muitas tentativas. Espere um pouco e tente de novo.",
       "generic": "Não foi possível concluir. Tente de novo."
+    }
+  },
+  "games": {
+    "newSave": "Novo save",
+    "noSaves": "Nenhum save ainda."
+  },
+  "saveForm": {
+    "titleNew": "Novo save",
+    "titleEdit": "Editar save",
+    "edit": "Editar",
+    "name": "Nome do save",
+    "trainerName": "Nome do treinador",
+    "trainerId": "ID do treinador",
+    "notes": "Notas",
+    "create": "Criar save",
+    "update": "Salvar alterações",
+    "delete": "Excluir save",
+    "confirmDelete": "Confirmar exclusão (apaga o progresso)"
+  },
+  "dex": {
+    "combined": "Combinada",
+    "emptyFilter": "Nada por aqui com esse filtro.",
+    "shinyCaught": "Shiny capturado",
+    "filters": {
+      "all": "Todos",
+      "missing": "Faltando",
+      "incompleteForms": "Formas incompletas"
+    },
+    "progress": {
+      "caught": "Capturados",
+      "forms": "Formas"
+    },
+    "status": {
+      "none": "—",
+      "seen": "Visto",
+      "caught": "Capturado"
+    },
+    "forms": {
+      "default": "Padrão",
+      "male": "Macho",
+      "female": "Fêmea"
     }
   }
 }

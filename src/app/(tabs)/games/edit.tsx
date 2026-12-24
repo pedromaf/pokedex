@@ -1,0 +1,57 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { Button } from '@/components/button';
+import { EmptyState } from '@/components/empty-state';
+import { Screen } from '@/components/screen';
+import { useCatalog } from '@/data/catalog';
+import { useDeleteSave, useSaves, useUpdateSave } from '@/data/saves';
+import { findGroupByGame } from '@/domain/catalog';
+import { SaveForm } from '@/features/saves/save-form';
+
+export default function EditSaveScreen() {
+  const { t } = useTranslation();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const catalog = useCatalog();
+  const saves = useSaves();
+  const updateSave = useUpdateSave();
+  const deleteSave = useDeleteSave();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const save = saves.data?.find((candidate) => candidate.id === id);
+  const group = save && catalog.data ? findGroupByGame(catalog.data, save.gameId) : undefined;
+
+  return (
+    <Screen title={t('saveForm.titleEdit')} subtitle={group?.name} backTo="/games">
+      {save && group ? (
+        <SaveForm
+          games={group.games}
+          initial={save}
+          submitLabel={t('saveForm.update')}
+          submitting={updateSave.isPending}
+          error={updateSave.error || deleteSave.error ? t('common.saveError') : null}
+          onSubmit={(input) => updateSave.mutate({ id: save.id, ...input }, { onSuccess: () => router.back() })}
+          footer={
+            confirmingDelete ? (
+              <Button
+                label={t('saveForm.confirmDelete')}
+                disabled={deleteSave.isPending}
+                onPress={() => deleteSave.mutate(save.id, { onSuccess: () => router.dismissTo('/games') })}
+                testID="save-confirm-delete"
+              />
+            ) : (
+              <Button
+                label={t('saveForm.delete')}
+                variant="secondary"
+                onPress={() => setConfirmingDelete(true)}
+                testID="save-delete"
+              />
+            )
+          }
+        />
+      ) : (
+        <EmptyState message={saves.isLoading || catalog.isLoading ? t('common.loading') : t('common.notFound')} />
+      )}
+    </Screen>
+  );
+}
