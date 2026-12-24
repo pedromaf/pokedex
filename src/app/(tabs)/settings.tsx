@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { Screen } from '@/components/screen';
+import { AccountSection } from '@/features/settings/account-section';
 import { AssetsSection } from '@/features/settings/assets-section';
 import { spacing } from '@/theme';
 
@@ -12,6 +13,7 @@ export default function SettingsScreen() {
     <Screen title={t('tabs.settings')}>
       <ScrollView contentContainerStyle={styles.content}>
         <AssetsSection />
+        <AccountSection />
       </ScrollView>
     </Screen>
   );

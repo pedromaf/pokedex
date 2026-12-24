@@ -3,19 +3,47 @@ import '@/i18n';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { StyleSheet, View } from 'react-native';
 
 import { queryClient } from '@/data/query-client';
+import { SessionProvider, useSession } from '@/features/auth/session-provider';
+import { SplashScreenController } from '@/features/auth/splash-screen-controller';
 import { colors, navigationTheme } from '@/theme';
 
 export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider value={navigationTheme}>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
-        />
-      </ThemeProvider>
+      <SessionProvider>
+        <SplashScreenController />
+        <ThemeProvider value={navigationTheme}>
+          <StatusBar style="light" />
+          <RootNavigator />
+        </ThemeProvider>
+      </SessionProvider>
     </QueryClientProvider>
   );
 }
+
+function RootNavigator() {
+  const { session, isLoading } = useSession();
+
+  if (isLoading) return <View style={styles.loading} />;
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+      <Stack.Protected guard={!!session} redirectTo="sign-in">
+        <Stack.Screen name="(tabs)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!session} redirectTo="(tabs)">
+        <Stack.Screen name="sign-in" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+});
