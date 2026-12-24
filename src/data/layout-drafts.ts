@@ -1,14 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { type DraftPlacement } from '@/domain/sandbox';
+
 import { type Json, type Tables } from './database.types';
 import { pokemonKey, storagesKey } from './storage';
 import { supabase } from './supabase';
-
-export type DraftPlacement = {
-  id: string;
-  box: string;
-  slot: number;
-};
 
 export type LayoutDraft = {
   id: string;
