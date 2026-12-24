@@ -520,6 +520,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   return (
     <Screen
       title={desktop ? storageTitle(kind) : t('tabs.storage')}
+      documentTitle={storageTitle(kind)}
       actions={
         drafting ? null : (
           <Button

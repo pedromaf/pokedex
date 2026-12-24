@@ -6,18 +6,29 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, type ContentSize, contentMaxWidth, spacing, useLayout } from '@/theme';
 
+import { useDocumentTitle } from './use-document-title';
 import { useHover } from './use-hover';
 
 type ScreenProps = PropsWithChildren<{
   title?: string;
+  documentTitle?: string;
   subtitle?: string;
   backTo?: string;
   actions?: ReactNode;
   size?: ContentSize;
 }>;
 
-export function Screen({ title, subtitle, backTo, actions, size = 'wide', children }: ScreenProps) {
+export function Screen({
+  title,
+  documentTitle,
+  subtitle,
+  backTo,
+  actions,
+  size = 'wide',
+  children,
+}: ScreenProps) {
   const { desktop, padding } = useLayout(size);
+  useDocumentTitle(documentTitle ?? title);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
