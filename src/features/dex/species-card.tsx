@@ -13,6 +13,7 @@ type SpeciesCardProps = {
   spriteFormId: number;
   formsDone: number;
   shiny: boolean;
+  spriteShiny?: boolean;
   onPress: (entry: DexEntry) => void;
   onLongPress: (entry: DexEntry) => void;
 };
@@ -24,6 +25,7 @@ function SpeciesCardView({
   spriteFormId,
   formsDone,
   shiny,
+  spriteShiny = false,
   onPress,
   onLongPress,
 }: SpeciesCardProps) {
@@ -49,7 +51,7 @@ function SpeciesCardView({
         {shiny ? <Text style={styles.shiny}>★</Text> : null}
       </View>
       <View style={[styles.sprite, status === 'none' && styles.unseen, status === 'seen' && styles.seen]}>
-        <PokemonSprite formId={spriteFormId} size={64} />
+        <PokemonSprite formId={spriteFormId} shiny={spriteShiny} size={64} />
       </View>
       <Text style={[styles.name, status === 'none' && styles.mutedName]} numberOfLines={1}>
         {name}
