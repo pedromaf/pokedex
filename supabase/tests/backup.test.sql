@@ -1,0 +1,128 @@
+begin;
+
+select plan(9);
+
+insert into auth.users (id, email)
+values
+  ('00000000-0000-0000-0000-00000000000a', 'ash@example.com'),
+  ('00000000-0000-0000-0000-00000000000b', 'gary@example.com');
+
+create temporary table fixture as
+select
+  (select b.id from public.boxes b join public.storages s on s.id = b.storage_id
+   where s.user_id = '00000000-0000-0000-0000-00000000000a' and s.kind = 'home' and b.position = 0) as home_0,
+  (select b.id from public.boxes b join public.storages s on s.id = b.storage_id
+   where s.user_id = '00000000-0000-0000-0000-00000000000a' and s.kind = 'home' and b.position = 1) as home_1,
+  (select b.id from public.boxes b join public.storages s on s.id = b.storage_id
+   where s.user_id = '00000000-0000-0000-0000-00000000000a' and s.kind = 'bank' and b.position = 0) as bank_0,
+  (select b.id from public.boxes b join public.storages s on s.id = b.storage_id
+   where s.user_id = '00000000-0000-0000-0000-00000000000b' and s.kind = 'home' and b.position = 0) as other_home_0;
+
+grant select on fixture to authenticated;
+
+insert into public.owned_pokemon (user_id, form_id, is_shiny, ball_id, origin_game_id, nickname, box_id, slot_index)
+select '00000000-0000-0000-0000-00000000000a', 25, true, (select id from public.balls where slug = 'great-ball'),
+  (select id from public.games where slug = 'scarlet'), 'Sparky', home_1, 4
+from fixture;
+
+insert into public.owned_pokemon (user_id, form_id, origin_game_id, box_id, slot_index)
+select '00000000-0000-0000-0000-00000000000a', 1, (select id from public.games where slug = 'x'), bank_0, 2
+from fixture;
+
+insert into public.owned_pokemon (user_id, form_id, box_id, slot_index)
+values ('00000000-0000-0000-0000-00000000000a', 4, null, null);
+
+insert into public.owned_pokemon (user_id, form_id, box_id, slot_index)
+select '00000000-0000-0000-0000-00000000000b', 7, other_home_0, 0 from fixture;
+
+insert into public.saves (id, user_id, game_id, name, trainer_name)
+values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a',
+  (select id from public.games where slug = 'scarlet'), 'Main', 'Ash');
+
+insert into public.save_form_progress (save_id, user_id, form_id, status, shiny_caught)
+values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a',
+  25, 'caught', true);
+
+update public.boxes set name = 'Favoritos' where id = (select home_1 from fixture);
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+
+select public.set_box_order(
+  (select storage_id from public.boxes where id = (select home_0 from fixture)),
+  (select array_agg(id order by case when id = (select home_1 from fixture) then -1 else position end)
+   from public.boxes where storage_id = (select storage_id from public.boxes where id = (select home_0 from fixture)))
+);
+
+update public.living_dex_settings set normal_kinds = '{default,regional}'
+where user_id = '00000000-0000-0000-0000-00000000000a';
+
+create temporary table snapshot as select public.export_backup() as backup;
+
+select is(
+  (select jsonb_array_length(backup -> 'pokemon') from snapshot),
+  3,
+  'the backup lists every Pokémon of the user, boxed or not'
+);
+
+select is(
+  (select backup -> 'storages' -> 0 -> 'boxes' -> 0 from snapshot),
+  '{"number": 2, "name": "Favoritos"}'::jsonb,
+  'the backup keeps box order and names'
+);
+
+delete from public.saves;
+delete from public.owned_pokemon;
+update public.boxes set name = null;
+update public.living_dex_settings set normal_kinds = '{default}';
+
+select is(
+  (select public.import_backup(backup) from snapshot),
+  '{"saves": 1, "pokemon": 3}'::jsonb,
+  'importing reports what came back'
+);
+
+select is(
+  (select public.export_backup() - 'exportedAt' from snapshot),
+  (select backup - 'exportedAt' from snapshot),
+  'an import restores exactly what was exported'
+);
+
+select is(
+  (select public.import_backup(backup) - 'x' from snapshot),
+  '{"saves": 1, "pokemon": 3}'::jsonb,
+  'importing again replaces the data instead of duplicating it'
+);
+
+select is(
+  (select count(*)::integer from public.owned_pokemon),
+  3,
+  'the second import leaves no duplicates'
+);
+
+select throws_ok(
+  $$ select public.import_backup('{"format":"something-else","version":1}') $$,
+  '22023',
+  'Not a Pokédex backup',
+  'foreign files are refused'
+);
+
+select throws_ok(
+  $$ select public.import_backup(jsonb_set(backup, '{pokemon,1,slot}', backup -> 'pokemon' -> 0 -> 'slot')
+       || jsonb_build_object('pokemon', jsonb_build_array(backup -> 'pokemon' -> 0, backup -> 'pokemon' -> 0)))
+     from snapshot $$,
+  '22023',
+  null,
+  'a backup with two Pokémon in one slot is refused'
+);
+
+reset role;
+
+select is(
+  (select count(*)::integer from public.owned_pokemon where user_id = '00000000-0000-0000-0000-00000000000b'),
+  1,
+  'other users keep their data'
+);
+
+select * from finish();
+rollback;
