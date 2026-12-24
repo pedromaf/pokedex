@@ -81,6 +81,15 @@
       "confirmMessage": "Your current saves, Pokémon, boxes and drafts will be replaced by the ones in the file ({{saves}} saves and {{pokemon}} Pokémon). This cannot be undone.",
       "confirm": "Replace",
       "webOnly": "For now, file backups work in the browser."
+    },
+    "language": {
+      "title": "Language",
+      "hint": "Pokémon, game and form names follow the official English data.",
+      "options": {
+        "system": "System",
+        "pt-BR": "Português",
+        "en": "English"
+      }
     }
   },
   "auth": {

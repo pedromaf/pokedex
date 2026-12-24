@@ -81,6 +81,15 @@
       "confirmMessage": "Seus saves, Pokémon, caixas e rascunhos atuais serão trocados pelos do arquivo ({{saves}} saves e {{pokemon}} Pokémon). Isso não pode ser desfeito.",
       "confirm": "Substituir",
       "webOnly": "Por enquanto o backup em arquivo funciona no navegador."
+    },
+    "language": {
+      "title": "Idioma",
+      "hint": "Nomes de Pokémon, jogos e formas seguem os dados oficiais em inglês.",
+      "options": {
+        "system": "Do sistema",
+        "pt-BR": "Português",
+        "en": "English"
+      }
     }
   },
   "auth": {
