@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SelectField } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
+import { Toggle } from '@/components/toggle';
 import { type FormGender, type ReferenceData } from '@/data/reference';
 import { type OwnedPokemon, type PokemonDetails } from '@/data/storage';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
@@ -29,7 +30,9 @@ export function PokemonSheet(props: PokemonSheetProps) {
     <Modal visible={props.pokemon !== null} transparent animationType="fade" onRequestClose={props.onClose}>
       <Pressable style={styles.backdrop} onPress={props.onClose}>
         <Pressable style={styles.sheet} onPress={() => undefined} testID="pokemon-sheet">
-          {props.pokemon ? <PokemonDetailsForm key={props.pokemon.id} {...props} pokemon={props.pokemon} /> : null}
+          {props.pokemon ? (
+            <PokemonDetailsForm key={props.pokemon.id} {...props} pokemon={props.pokemon} />
+          ) : null}
         </Pressable>
       </Pressable>
     </Modal>
@@ -83,7 +86,10 @@ function PokemonDetailsForm({
   return (
     <>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('settings.assets.playCry')} onPress={play}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.assets.playCry')}
+          onPress={play}>
           <PokemonSprite formId={pokemon.formId} shiny={isShiny} size={88} />
         </Pressable>
         <View style={styles.headerText}>
@@ -99,12 +105,7 @@ function PokemonDetailsForm({
         <TextField label={t('boxes.pokemon.nickname')} value={nickname} onChangeText={setNickname} />
         <View style={styles.switchRow}>
           <Text style={[styles.switchLabel, isShiny && styles.shinyOn]}>★ {t('boxes.pokemon.shiny')}</Text>
-          <Switch
-            value={isShiny}
-            onValueChange={setIsShiny}
-            trackColor={{ true: colors.shiny, false: colors.border }}
-            thumbColor={colors.text}
-          />
+          <Toggle value={isShiny} onValueChange={setIsShiny} color={colors.shiny} />
         </View>
         {chooseGender ? (
           <SegmentedControl<GenderOption>
@@ -142,22 +143,32 @@ function PokemonDetailsForm({
         />
         <TextField label={t('boxes.pokemon.otName')} value={otName} onChangeText={setOtName} />
         <TextField label={t('boxes.pokemon.otId')} value={otId} onChangeText={setOtId} inputMode="numeric" />
-        <TextField label={t('boxes.pokemon.notes')} value={notes} onChangeText={setNotes} multiline style={styles.notes} />
+        <TextField
+          label={t('boxes.pokemon.notes')}
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+          style={styles.notes}
+        />
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>{t('boxes.pokemon.countsForLivingDex')}</Text>
-          <Switch
-            value={countsForLivingDex}
-            onValueChange={setCountsForLivingDex}
-            trackColor={{ true: colors.caught, false: colors.border }}
-            thumbColor={colors.text}
-          />
+          <Toggle value={countsForLivingDex} onValueChange={setCountsForLivingDex} />
         </View>
         <Button label={t('common.save')} onPress={save} testID="pokemon-save" />
         {canSendToHome ? (
-          <Button label={t('boxes.pokemon.sendToHome')} variant="secondary" onPress={onSendToHome} testID="pokemon-send-home" />
+          <Button
+            label={t('boxes.pokemon.sendToHome')}
+            variant="secondary"
+            onPress={onSendToHome}
+            testID="pokemon-send-home"
+          />
         ) : null}
         {confirmingDelete ? (
-          <Button label={t('boxes.pokemon.confirmDelete')} onPress={onDelete} testID="pokemon-confirm-delete" />
+          <Button
+            label={t('boxes.pokemon.confirmDelete')}
+            onPress={onDelete}
+            testID="pokemon-confirm-delete"
+          />
         ) : (
           <Button
             label={t('boxes.pokemon.delete')}

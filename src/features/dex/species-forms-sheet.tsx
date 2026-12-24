@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SegmentedControl } from '@/components/segmented-control';
+import { Toggle } from '@/components/toggle';
 import { usePreferences } from '@/data/preferences';
 import { type Form } from '@/data/reference';
 import { type DexEntry, type DexStatus, type FormProgress, type ProgressMap, withShiny } from '@/domain/dex';
@@ -33,7 +34,10 @@ export function SpeciesFormsSheet({ entry, speciesName, forms, progress, onChang
         style={[styles.backdrop, desktop && styles.backdropCentered]}
         onPress={onClose}
         accessibilityLabel={t('common.close')}>
-        <Pressable style={[styles.sheet, desktop && styles.sheetCentered]} onPress={() => undefined} testID="species-forms-sheet">
+        <Pressable
+          style={[styles.sheet, desktop && styles.sheetCentered]}
+          onPress={() => undefined}
+          testID="species-forms-sheet">
           {entry ? (
             <>
               <View style={styles.header}>
@@ -41,7 +45,11 @@ export function SpeciesFormsSheet({ entry, speciesName, forms, progress, onChang
                   <Text style={styles.number}>#{String(entry.entryNumber).padStart(3, '0')}</Text>
                   <Text style={styles.title}>{speciesName}</Text>
                 </View>
-                <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} testID="species-forms-close">
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={onClose}
+                  hitSlop={12}
+                  testID="species-forms-close">
                   <Text style={styles.close}>{t('common.close')}</Text>
                 </Pressable>
               </View>
@@ -111,11 +119,10 @@ function FormRow({ form, progress, onChange }: FormRowProps) {
         />
         <View style={styles.shinyRow}>
           <Text style={[styles.shinyLabel, shiny && styles.shinyOn]}>★ {t('dex.shinyCaught')}</Text>
-          <Switch
+          <Toggle
             value={shiny}
             onValueChange={(value) => onChange(withShiny(progress, value))}
-            trackColor={{ true: colors.shiny, false: colors.border }}
-            thumbColor={colors.text}
+            color={colors.shiny}
           />
         </View>
       </View>

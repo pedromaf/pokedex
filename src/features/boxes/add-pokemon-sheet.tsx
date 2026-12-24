@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
+import { Toggle } from '@/components/toggle';
 import { type Form, type ReferenceData } from '@/data/reference';
 import { type StorageKind } from '@/domain/transfer';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
@@ -19,7 +20,14 @@ type AddPokemonSheetProps = {
   onClose: () => void;
 };
 
-export function AddPokemonSheet({ visible, storageKind, reference, submitting, onAdd, onClose }: AddPokemonSheetProps) {
+export function AddPokemonSheet({
+  visible,
+  storageKind,
+  reference,
+  submitting,
+  onAdd,
+  onClose,
+}: AddPokemonSheetProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [speciesId, setSpeciesId] = useState<number | null>(null);
@@ -42,7 +50,9 @@ export function AddPokemonSheet({ visible, storageKind, reference, submitting, o
       .filter((entry) => formsBySpecies.has(entry.id))
       .filter(
         (entry) =>
-          !normalized || entry.name.toLowerCase().includes(normalized) || String(entry.id) === normalized.replace(/^#?0*/, ''),
+          !normalized ||
+          entry.name.toLowerCase().includes(normalized) ||
+          String(entry.id) === normalized.replace(/^#?0*/, ''),
       )
       .sort((a, b) => a.id - b.id);
   }, [formsBySpecies, query, reference.species]);
@@ -124,7 +134,11 @@ export function AddPokemonSheet({ visible, storageKind, reference, submitting, o
                       accessibilityState={{ selected: formId === item.id, disabled: !enabled }}
                       disabled={!enabled}
                       onPress={() => setFormId(item.id)}
-                      style={[styles.form, formId === item.id && styles.formSelected, !enabled && styles.formDisabled]}
+                      style={[
+                        styles.form,
+                        formId === item.id && styles.formSelected,
+                        !enabled && styles.formDisabled,
+                      ]}
                       testID={`add-form-${item.id}`}>
                       <PokemonSprite formId={item.id} shiny={shiny} size={56} />
                       <Text style={styles.formName} numberOfLines={2}>
@@ -137,12 +151,7 @@ export function AddPokemonSheet({ visible, storageKind, reference, submitting, o
               />
               <View style={styles.shinyRow}>
                 <Text style={[styles.shinyLabel, shiny && styles.shinyOn]}>★ {t('boxes.pokemon.shiny')}</Text>
-                <Switch
-                  value={shiny}
-                  onValueChange={setShiny}
-                  trackColor={{ true: colors.shiny, false: colors.border }}
-                  thumbColor={colors.text}
-                />
+                <Toggle value={shiny} onValueChange={setShiny} color={colors.shiny} />
               </View>
               <Button
                 label={t('boxes.add.confirm')}
