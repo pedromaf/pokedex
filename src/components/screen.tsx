@@ -21,8 +21,8 @@ export function Screen({ title, subtitle, backTo, actions, size = 'wide', childr
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <View style={[styles.frame, { padding, maxWidth: contentMaxWidth.wide + padding * 2 }]}>
-        <View style={[styles.content, { maxWidth: contentMaxWidth[size] }, desktop && styles.contentDesktop]}>
+      <View style={[styles.frame, { padding }]}>
+        <View style={[styles.content, { maxWidth: contentMaxWidth[size] ?? undefined }]}>
           {title || backTo ? (
             <View style={[styles.header, desktop && styles.headerDesktop]}>
               {backTo ? <BackButton backTo={backTo} /> : null}
@@ -77,15 +77,11 @@ const styles = StyleSheet.create({
   frame: {
     flex: 1,
     width: '100%',
-    alignSelf: 'center',
   },
   content: {
     flex: 1,
     width: '100%',
     gap: spacing.md,
-  },
-  contentDesktop: {
-    gap: spacing.lg,
   },
   header: {
     flexDirection: 'row',
@@ -93,7 +89,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   headerDesktop: {
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
@@ -124,7 +120,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
   },
   titleDesktop: {
-    fontSize: 30,
+    fontSize: 24,
   },
   subtitle: {
     color: colors.textMuted,

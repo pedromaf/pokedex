@@ -8,11 +8,11 @@ describe('layoutFor', () => {
   });
 
   it('leaves room for the sidebar on desktop', () => {
-    expect(layoutFor(1100)).toEqual({ desktop: true, padding: 32, contentWidth: 1100 - SIDEBAR_WIDTH - 64 });
+    expect(layoutFor(1100)).toEqual({ desktop: true, padding: 16, contentWidth: 1100 - SIDEBAR_WIDTH - 32 });
   });
 
-  it('caps the content width on large screens', () => {
-    expect(layoutFor(2560).contentWidth).toBe(1280);
+  it('uses the whole width on large screens and caps narrow pages', () => {
+    expect(layoutFor(2560).contentWidth).toBe(2560 - SIDEBAR_WIDTH - 32);
     expect(layoutFor(2560, 'narrow').contentWidth).toBe(760);
   });
 });
