@@ -34,11 +34,13 @@
     "react-native-worklets": "0.13.3"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "supabase": "^3.8.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "start": "expo start",
@@ -50,7 +52,10 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "db:status": "supabase status"
+    "db:status": "supabase status",
+    "test": "vitest run",
+    "seed:build": "node scripts/seed/index.ts",
+    "db:test": "supabase test db"
   },
   "private": true
 }
