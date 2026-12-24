@@ -217,6 +217,16 @@ try {
   await submitCredentials(page, password);
   await expectSignedIn();
   console.log('checked sign in');
+
+  step = 'desktop sidebar';
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
+  await page.getByTestId('sidebar-settings').click();
+  await page.getByTestId('account-email').waitFor({ timeout: 15000 });
+  await page.getByTestId('sidebar-storage').click();
+  await page.getByTestId('home-grid').waitFor({ timeout: 15000 });
+  await page.getByTestId('bank-grid').waitFor({ timeout: 15000 });
+  console.log('checked desktop sidebar');
 } catch (error) {
   failures.push(`${step}: ${error instanceof Error ? error.message : String(error)}`);
 } finally {

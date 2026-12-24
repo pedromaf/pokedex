@@ -4,53 +4,68 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/theme';
+import { colors, type ContentSize, contentMaxWidth, spacing, useLayout } from '@/theme';
+
+import { useHover } from './use-hover';
 
 type ScreenProps = PropsWithChildren<{
   title?: string;
   subtitle?: string;
   backTo?: string;
   actions?: ReactNode;
+  size?: ContentSize;
 }>;
 
-export function Screen({ title, subtitle, backTo, actions, children }: ScreenProps) {
-  const { t } = useTranslation();
-
-  function goBack() {
-    if (router.canGoBack()) router.back();
-    else if (backTo) router.replace(backTo as never);
-  }
+export function Screen({ title, subtitle, backTo, actions, size = 'wide', children }: ScreenProps) {
+  const { desktop, padding } = useLayout(size);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <View style={styles.content}>
-        {title || backTo ? (
-          <View style={styles.header}>
-            {backTo ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('common.back')}
-                hitSlop={12}
-                onPress={goBack}
-                style={styles.back}
-                testID="screen-back">
-                <Text style={styles.backGlyph}>‹</Text>
-              </Pressable>
-            ) : null}
-            <View style={styles.titles}>
-              {title ? (
-                <Text style={[styles.title, backTo && styles.titleCompact]} numberOfLines={1}>
-                  {title}
-                </Text>
-              ) : null}
-              {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      <View style={[styles.frame, { padding, maxWidth: contentMaxWidth.wide + padding * 2 }]}>
+        <View style={[styles.content, { maxWidth: contentMaxWidth[size] }, desktop && styles.contentDesktop]}>
+          {title || backTo ? (
+            <View style={[styles.header, desktop && styles.headerDesktop]}>
+              {backTo ? <BackButton backTo={backTo} /> : null}
+              <View style={styles.titles}>
+                {title ? (
+                  <Text
+                    style={[styles.title, backTo && styles.titleCompact, desktop && styles.titleDesktop]}
+                    numberOfLines={1}>
+                    {title}
+                  </Text>
+                ) : null}
+                {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+              </View>
+              {actions}
             </View>
-            {actions}
-          </View>
-        ) : null}
-        {children}
+          ) : null}
+          {children}
+        </View>
       </View>
     </SafeAreaView>
+  );
+}
+
+function BackButton({ backTo }: { backTo: string }) {
+  const { t } = useTranslation();
+  const { hovered, hoverProps } = useHover();
+
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace(backTo as never);
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('common.back')}
+      hitSlop={12}
+      onPress={goBack}
+      {...hoverProps}
+      style={[styles.back, hovered && styles.backHovered]}
+      testID="screen-back">
+      <Text style={styles.backGlyph}>‹</Text>
+    </Pressable>
   );
 }
 
@@ -59,23 +74,43 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  frame: {
+    flex: 1,
+    width: '100%',
+    alignSelf: 'center',
+  },
   content: {
     flex: 1,
-    padding: spacing.lg,
+    width: '100%',
     gap: spacing.md,
+  },
+  contentDesktop: {
+    gap: spacing.lg,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
+  headerDesktop: {
+    paddingBottom: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
   back: {
-    paddingRight: spacing.xs,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backHovered: {
+    backgroundColor: colors.surfaceRaised,
   },
   backGlyph: {
     color: colors.text,
-    fontSize: 34,
-    lineHeight: 34,
+    fontSize: 30,
+    lineHeight: 32,
   },
   titles: {
     flex: 1,
@@ -87,6 +122,9 @@ const styles = StyleSheet.create({
   },
   titleCompact: {
     fontSize: 22,
+  },
+  titleDesktop: {
+    fontSize: 30,
   },
   subtitle: {
     color: colors.textMuted,

@@ -22,7 +22,7 @@ export default function EditSaveScreen() {
   const group = save && catalog.data ? findGroupByGame(catalog.data, save.gameId) : undefined;
 
   return (
-    <Screen title={t('saveForm.titleEdit')} subtitle={group?.name} backTo="/games">
+    <Screen title={t('saveForm.titleEdit')} subtitle={group?.name} backTo="/games" size="narrow">
       {save && group ? (
         <SaveForm
           games={group.games}

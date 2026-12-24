@@ -8,12 +8,17 @@ import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { type Save, useSaves } from '@/data/saves';
 import { type CatalogGroup } from '@/domain/catalog';
-import { colors, radius, spacing } from '@/theme';
+import { useHover } from '@/components/use-hover';
+import { colors, radius, spacing, useLayout } from '@/theme';
+
+const CARD_MIN_WIDTH = 340;
 
 export default function GamesScreen() {
   const { t } = useTranslation();
   const catalog = useCatalog();
   const saves = useSaves();
+  const { desktop, contentWidth } = useLayout();
+  const columns = desktop ? Math.max(1, Math.floor((contentWidth + spacing.lg) / (CARD_MIN_WIDTH + spacing.lg))) : 1;
 
   if (catalog.error || saves.error) return <Screen title={t('tabs.games')}><EmptyState message={t('common.loadError')} /></Screen>;
   if (!catalog.data || !saves.data) return <Screen title={t('tabs.games')}><EmptyState message={t('common.loading')} /></Screen>;
@@ -23,14 +28,19 @@ export default function GamesScreen() {
   return (
     <Screen title={t('tabs.games')}>
       <FlatList
+        key={columns}
         data={catalog.data}
+        numColumns={columns}
+        columnWrapperStyle={columns > 1 ? styles.row : undefined}
         keyExtractor={(group) => String(group.id)}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, desktop && styles.listDesktop]}
         renderItem={({ item }) => (
-          <GroupCard
-            group={item}
-            saves={savesByGame.filter((save) => item.games.some((game) => game.id === save.gameId))}
-          />
+          <View style={columns > 1 ? { width: (contentWidth - spacing.lg * (columns - 1)) / columns } : undefined}>
+            <GroupCard
+              group={item}
+              saves={savesByGame.filter((save) => item.games.some((game) => game.id === save.gameId))}
+            />
+          </View>
         )}
       />
     </Screen>
@@ -49,16 +59,9 @@ function GroupCard({ group, saves }: { group: CatalogGroup; saves: Save[] }) {
       </View>
       {saves.length === 0 ? <Text style={styles.noSaves}>{t('games.noSaves')}</Text> : null}
       {saves.map((save) => (
-        <Link key={save.id} href={{ pathname: '/games/save', params: { id: save.id } }} asChild>
-          <Pressable
-            accessibilityRole="link"
-            style={({ pressed }) => [styles.save, pressed && styles.pressed]}
-            testID={`save-${save.id}`}>
-            <Text style={styles.saveName}>{save.name}</Text>
-            <Text style={styles.saveGame}>{gameName(save.gameId)}</Text>
-          </Pressable>
-        </Link>
+        <SaveLink key={save.id} save={save} gameName={gameName(save.gameId)} />
       ))}
+      <View style={styles.spacer} />
       <Button
         label={t('games.newSave')}
         variant="secondary"
@@ -69,7 +72,36 @@ function GroupCard({ group, saves }: { group: CatalogGroup; saves: Save[] }) {
   );
 }
 
+function SaveLink({ save, gameName }: { save: Save; gameName: string }) {
+  const { hovered, hoverProps } = useHover();
+
+  return (
+    <Link href={{ pathname: '/games/save', params: { id: save.id } }} asChild>
+      <Pressable
+        accessibilityRole="link"
+        {...hoverProps}
+        style={({ pressed }) => [styles.save, hovered && styles.saveHovered, pressed && styles.pressed]}
+        testID={`save-${save.id}`}>
+        <Text style={styles.saveName}>{save.name}</Text>
+        <Text style={styles.saveGame}>{gameName}</Text>
+      </Pressable>
+    </Link>
+  );
+}
+
 const styles = StyleSheet.create({
+  row: {
+    gap: spacing.lg,
+  },
+  listDesktop: {
+    gap: spacing.lg,
+  },
+  spacer: {
+    flexGrow: 1,
+  },
+  saveHovered: {
+    borderColor: colors.textMuted,
+  },
   list: {
     gap: spacing.md,
     paddingBottom: spacing.xxl,
@@ -81,6 +113,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.sm,
+    flexGrow: 1,
   },
   cardHeader: {
     gap: 2,
@@ -104,6 +137,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderRadius: radius.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.md,
   },

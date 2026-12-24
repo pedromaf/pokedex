@@ -8,7 +8,7 @@ import { type Form } from '@/data/reference';
 import { type DexEntry, type DexStatus, type FormProgress, type ProgressMap, withShiny } from '@/domain/dex';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, useLayout } from '@/theme';
 
 import { formLabel } from './form-label';
 
@@ -25,11 +25,15 @@ type StatusOption = DexStatus | 'none';
 
 export function SpeciesFormsSheet({ entry, speciesName, forms, progress, onChange, onClose }: SheetProps) {
   const { t } = useTranslation();
+  const { desktop } = useLayout();
 
   return (
     <Modal visible={entry !== null} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('common.close')}>
-        <Pressable style={styles.sheet} onPress={() => undefined} testID="species-forms-sheet">
+      <Pressable
+        style={[styles.backdrop, desktop && styles.backdropCentered]}
+        onPress={onClose}
+        accessibilityLabel={t('common.close')}>
+        <Pressable style={[styles.sheet, desktop && styles.sheetCentered]} onPress={() => undefined} testID="species-forms-sheet">
           {entry ? (
             <>
               <View style={styles.header}>
@@ -125,6 +129,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
     justifyContent: 'flex-end',
     alignItems: 'center',
+  },
+  backdropCentered: {
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
+  sheetCentered: {
+    maxWidth: 600,
+    borderRadius: radius.lg,
   },
   sheet: {
     width: '100%',

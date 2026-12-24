@@ -15,7 +15,7 @@ export default function NewSaveScreen() {
   const group = catalog.data?.find((candidate) => String(candidate.id) === groupParam);
 
   return (
-    <Screen title={t('saveForm.titleNew')} subtitle={group?.name} backTo="/games">
+    <Screen title={t('saveForm.titleNew')} subtitle={group?.name} backTo="/games" size="narrow">
       {group ? (
         <SaveForm
           games={group.games}

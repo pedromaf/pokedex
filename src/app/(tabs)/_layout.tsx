@@ -1,9 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Tabs } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import { type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { colors } from '@/theme';
+import { Sidebar } from '@/features/navigation/sidebar';
+import { colors, useLayout } from '@/theme';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -21,11 +22,14 @@ function tabIcon(name: IconName) {
 
 export default function TabsLayout() {
   const { t } = useTranslation();
+  const { desktop } = useLayout();
 
   return (
     <Tabs
+      tabBar={desktop ? (props) => <Sidebar {...props} /> : undefined}
       screenOptions={{
         headerShown: false,
+        tabBarPosition: desktop ? 'left' : 'bottom',
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
