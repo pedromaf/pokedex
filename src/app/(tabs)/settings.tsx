@@ -1,14 +1,25 @@
 import { useTranslation } from 'react-i18next';
+import { ScrollView, StyleSheet } from 'react-native';
 
-import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
+import { AssetsSection } from '@/features/settings/assets-section';
+import { spacing } from '@/theme';
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
 
   return (
     <Screen title={t('tabs.settings')}>
-      <EmptyState message={t('common.comingSoon')} />
+      <ScrollView contentContainerStyle={styles.content}>
+        <AssetsSection />
+      </ScrollView>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  content: {
+    gap: spacing.xl,
+    paddingBottom: spacing.xxl,
+  },
+});

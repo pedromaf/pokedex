@@ -11,5 +11,26 @@
     "livingDex": "Living Dex",
     "storage": "Boxes",
     "settings": "Settings"
+  },
+  "settings": {
+    "assets": {
+      "title": "Sprites and sounds",
+      "previewHint": "Tap the Pokémon to hear its cry.",
+      "shiny": "Shiny",
+      "playCry": "Play cry",
+      "cryStyle": "Cry style",
+      "cryLatest": "Current",
+      "cryLegacy": "Classic (8-bit)",
+      "playCryOnOpen": "Play the cry when opening a Pokémon",
+      "offlineTitle": "Offline pack",
+      "offlineNotInstalled": "Not installed. Without it, sprites and sounds are downloaded as you use them.",
+      "offlineInstalled": "Installed (version from {{date}}).",
+      "offlineProgress": "Downloading {{done}} of {{total}} files…",
+      "offlineError": "The pack could not be downloaded. Try again.",
+      "offlineDownload": "Download for offline use",
+      "offlineUpdate": "Update pack",
+      "offlineDelete": "Remove pack",
+      "offlineWebOnly": "The offline pack is available in the mobile app. In the browser, sprites and sounds stay in the browser cache."
+    }
   }
 }
