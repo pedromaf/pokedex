@@ -323,5 +323,13 @@
     "goToGames": "Criar um save",
     "caught": "Capturados",
     "open": "Abrir"
+  },
+  "fallback": {
+    "notFoundTitle": "Página não encontrada",
+    "notFoundMessage": "Esse endereço não existe no app. Ele pode ter mudado ou estar digitado errado.",
+    "errorTitle": "Algo deu errado",
+    "errorMessage": "Esta tela encontrou um erro inesperado. Tente de novo; se continuar, volte para o início.",
+    "retry": "Tentar de novo",
+    "goHome": "Ir para o início"
   }
 }
