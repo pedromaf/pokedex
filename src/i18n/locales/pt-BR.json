@@ -171,6 +171,15 @@
     "overviewPage": "Página {{current}} de {{total}}",
     "previousPage": "Página anterior",
     "nextPage": "Próxima página",
-    "boxFull": "Essa caixa está cheia."
+    "boxFull": "Essa caixa está cheia.",
+    "selectBoxes": "Selecionar caixas",
+    "selectedCount": "{{count}} selecionadas",
+    "boxMove": {
+      "swap": "Trocar",
+      "reorder": "Reordenar",
+      "label": "Ao soltar caixas: {{mode}}",
+      "otherStorage": "Caixas só mudam de lugar dentro do mesmo armazenamento.",
+      "noRoom": "As caixas selecionadas não cabem nessa posição."
+    }
   }
 }
