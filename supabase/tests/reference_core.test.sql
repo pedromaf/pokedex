@@ -1,6 +1,6 @@
 begin;
 
-select plan(14);
+select plan(16);
 
 select is((select count(*)::int from public.species), 1025, 'all species up to generation 9 are loaded');
 
@@ -40,9 +40,10 @@ select is(
 );
 
 select is(
-  (select count(*)::int from public.forms where (kind = 'regional') <> (region_id is not null)),
+  (select count(*)::int from public.forms
+   where (kind = 'regional' or (kind = 'gender' and form_slug like '%-female' and form_slug <> 'female')) <> (region_id is not null)),
   0,
-  'only regional forms have a region'
+  'only regional forms and their female variants have a region'
 );
 
 select set_eq(
@@ -90,6 +91,22 @@ select results_eq(
   $$ select slug from public.balls order by sort_order limit 4 $$,
   $$ values ('poke-ball'), ('great-ball'), ('ultra-ball'), ('master-ball') $$,
   'the common balls lead the list'
+);
+
+select is(
+  (select count(*)::int from public.forms where slug like 'pikachu-%-cap' and (gender is distinct from 'male' or shiny_available)),
+  0,
+  'cap Pikachu is always male and never shiny'
+);
+
+select is(
+  (select array_agg(f.slug order by f.slug)
+   from public.pokedex_entry_forms e
+   join public.pokedexes p on p.id = e.pokedex_id
+   join public.forms f on f.id = e.form_id
+   where p.slug = 'hisui' and f.slug like 'sneasel-hisui%'),
+  array['sneasel-hisui', 'sneasel-hisui-female'],
+  'Hisuian Sneasel has a female form wherever the regional form appears'
 );
 
 select * from finish();

@@ -5544,6 +5544,7 @@ insert into public.pokedex_entry_forms (pokedex_id, species_id, form_id, sort_or
   (30, 215, 215, 0),
   (30, 215, 100215, 1),
   (30, 215, 10404, 2),
+  (30, 215, 210404, 3),
   (30, 903, 903, 0),
   (30, 461, 461, 0),
   (30, 461, 100461, 1),
@@ -5600,10 +5601,10 @@ insert into public.pokedex_entry_forms (pokedex_id, species_id, form_id, sort_or
   (30, 493, 10041, 6),
   (30, 493, 10048, 7),
   (30, 493, 10055, 8),
-  (30, 493, 10046, 9),
-  (30, 493, 10056, 10);
+  (30, 493, 10046, 9);
 
 insert into public.pokedex_entry_forms (pokedex_id, species_id, form_id, sort_order) values
+  (30, 493, 10056, 10),
   (30, 493, 10049, 11),
   (30, 493, 10044, 12),
   (30, 493, 10053, 13),
@@ -5957,6 +5958,7 @@ insert into public.pokedex_entry_forms (pokedex_id, species_id, form_id, sort_or
   (31, 215, 215, 0),
   (31, 215, 100215, 1),
   (31, 215, 10404, 2),
+  (31, 215, 210404, 3),
   (31, 461, 461, 0),
   (31, 461, 100461, 1),
   (31, 198, 198, 0),
@@ -6101,11 +6103,11 @@ insert into public.pokedex_entry_forms (pokedex_id, species_id, form_id, sort_or
   (31, 872, 872, 0),
   (31, 873, 873, 0),
   (31, 459, 459, 0),
-  (31, 459, 100459, 1),
-  (31, 460, 460, 0),
-  (31, 460, 100460, 1);
+  (31, 459, 100459, 1);
 
 insert into public.pokedex_entry_forms (pokedex_id, species_id, form_id, sort_order) values
+  (31, 460, 460, 0),
+  (31, 460, 100460, 1),
   (31, 225, 225, 0),
   (31, 613, 613, 0),
   (31, 614, 614, 0),
@@ -6387,6 +6389,7 @@ insert into public.pokedex_entry_forms (pokedex_id, species_id, form_id, sort_or
   (32, 215, 215, 0),
   (32, 215, 100215, 1),
   (32, 215, 10404, 2),
+  (32, 215, 210404, 3),
   (32, 461, 461, 0),
   (32, 461, 100461, 1),
   (32, 361, 361, 0),
@@ -6602,12 +6605,12 @@ insert into public.pokedex_entry_forms (pokedex_id, species_id, form_id, sort_or
   (33, 80, 10324, 1),
   (33, 199, 199, 0),
   (33, 199, 10331, 1),
-  (33, 170, 170, 0),
-  (33, 171, 171, 0),
-  (33, 686, 686, 0),
-  (33, 687, 687, 0);
+  (33, 170, 170, 0);
 
 insert into public.pokedex_entry_forms (pokedex_id, species_id, form_id, sort_order) values
+  (33, 171, 171, 0),
+  (33, 686, 686, 0),
+  (33, 687, 687, 0),
   (33, 370, 370, 0),
   (33, 456, 456, 0),
   (33, 456, 100456, 1),
@@ -7104,12 +7107,12 @@ insert into public.pokedex_entry_forms (pokedex_id, species_id, form_id, sort_or
   (34, 655, 655, 0),
   (34, 371, 371, 0),
   (34, 372, 372, 0),
-  (34, 373, 373, 0),
-  (34, 115, 115, 0),
-  (34, 780, 780, 0),
-  (34, 374, 374, 0);
+  (34, 373, 373, 0);
 
 insert into public.pokedex_entry_forms (pokedex_id, species_id, form_id, sort_order) values
+  (34, 115, 115, 0),
+  (34, 780, 780, 0),
+  (34, 374, 374, 0),
   (34, 375, 375, 0),
   (34, 376, 376, 0),
   (34, 716, 10132, 0),
