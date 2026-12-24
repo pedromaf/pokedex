@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { Notice, useNotice } from '@/components/notice';
 import { Screen } from '@/components/screen';
-import { SegmentedControl } from '@/components/segmented-control';
+import { getBoxWorkspace, setBoxWorkspace, useBoxWorkspace } from '@/data/box-workspace';
 import { useReferenceData } from '@/data/reference';
 import {
   type Box,
@@ -18,9 +18,21 @@ import {
   useDeletePokemon,
   useMovePokemon,
   useOwnedPokemon,
+  useRenameBox,
   useStorages,
   useUpdatePokemon,
 } from '@/data/storage';
+import {
+  activeTab,
+  type BoxTab,
+  canOpenTab,
+  canSplit,
+  clampWorkspace,
+  moveTabToGroup,
+  openTab,
+  splitRight,
+  tabCount,
+} from '@/domain/box-workspace';
 import { findAt, type SlotRef } from '@/domain/layout';
 import {
   isOneWayTransfer,
@@ -31,15 +43,18 @@ import {
   type StorageKind,
 } from '@/domain/transfer';
 import { AddPokemonSheet } from '@/features/boxes/add-pokemon-sheet';
-import { BOX_COLUMNS, BoxBoard } from '@/features/boxes/box-board';
+import { BOX_COLUMNS } from '@/features/boxes/box-board';
+import { BoxPane, PANE_PADDING } from '@/features/boxes/box-pane';
+import { type StripAction, type StripTab } from '@/features/boxes/box-tab-strip';
 import { boxName } from '@/features/boxes/box-name';
 import { type DragItem, DragProvider, type DropTarget } from '@/features/boxes/drag-context';
 import { PokemonSheet } from '@/features/boxes/pokemon-sheet';
+import { RenameBoxDialog } from '@/features/boxes/rename-box-dialog';
 import { spacing, useLayout } from '@/theme';
 
-const WIDE_LAYOUT = 920;
 const MAX_SLOT = 64;
 const MAX_SLOT_DESKTOP = 84;
+const PANE_BORDER = 1;
 
 type AddTarget = { kind: StorageKind; target: SlotRef };
 type PendingMove = { pokemonId: string; target: SlotRef };
@@ -47,6 +62,7 @@ type PendingMove = { pokemonId: string; target: SlotRef };
 export default function StorageScreen() {
   const { t } = useTranslation();
   const { desktop, contentWidth } = useLayout();
+  const savedWorkspace = useBoxWorkspace();
   const reference = useReferenceData();
   const storages = useStorages();
   const owned = useOwnedPokemon();
@@ -54,18 +70,25 @@ export default function StorageScreen() {
   const createPokemon = useCreatePokemon();
   const updatePokemon = useUpdatePokemon();
   const deletePokemon = useDeletePokemon();
+  const renameBox = useRenameBox();
   const notice = useNotice();
-  const [kind, setKind] = useState<StorageKind>('home');
-  const [boxIndex, setBoxIndex] = useState<Record<StorageKind, number>>({ home: 0, bank: 0 });
   const [adding, setAdding] = useState<AddTarget | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
+  const [renaming, setRenaming] = useState<Box | null>(null);
 
-  const wide = contentWidth >= WIDE_LAYOUT;
-  const boardWidth = wide ? (contentWidth - spacing.lg) / 2 : contentWidth;
-  const slotSize = Math.min(desktop ? MAX_SLOT_DESKTOP : MAX_SLOT, Math.floor((boardWidth - spacing.md * 2) / BOX_COLUMNS));
   const pokemon = useMemo(() => owned.data ?? [], [owned.data]);
   const storageList = useMemo(() => storages.data ?? [], [storages.data]);
+  const workspace = useMemo(() => {
+    const count = (target: StorageKind) => storageList.find((storage) => storage.kind === target)?.boxes.length ?? 0;
+    return clampWorkspace(savedWorkspace, { home: count('home'), bank: count('bank') });
+  }, [savedWorkspace, storageList]);
+  const split = desktop && workspace.groups.length > 1;
+  const paneWidth = split ? (contentWidth - spacing.lg) / 2 : contentWidth;
+  const slotSize = Math.min(
+    desktop ? MAX_SLOT_DESKTOP : MAX_SLOT,
+    Math.floor((paneWidth - PANE_PADDING * 2 - PANE_BORDER * 2) / BOX_COLUMNS),
+  );
 
   const boxKinds = useMemo(
     () => new Map(storageList.flatMap((storage) => storage.boxes.map((box) => [box.id, storage.kind] as const))),
@@ -121,22 +144,15 @@ export default function StorageScreen() {
 
   const handleDrop = useCallback(
     (item: DragItem, drop: DropTarget) => {
-      const targetKind = drop.zoneId as StorageKind;
-      const storage = storageList.find((candidate) => candidate.kind === targetKind);
-      const box = storage?.boxes[boxIndex[targetKind]];
+      const group = getBoxWorkspace().groups[Number(drop.zoneId.replace('pane-', ''))];
+      if (!group) return;
+      const tab = activeTab(group);
+      const box = storageList.find((candidate) => candidate.kind === tab.kind)?.boxes[tab.boxIndex];
       if (!box) return;
-      requestMove(item.pokemonId, { boxId: box.id, slot: drop.slot }, targetKind);
+      requestMove(item.pokemonId, { boxId: box.id, slot: drop.slot }, tab.kind);
     },
-    [boxIndex, requestMove, storageList],
+    [requestMove, storageList],
   );
-
-  const changeBox = useCallback(
-    (target: StorageKind) => (update: (index: number) => number) =>
-      setBoxIndex((current) => ({ ...current, [target]: update(current[target]) })),
-    [],
-  );
-  const changeHomeBox = useMemo(() => changeBox('home'), [changeBox]);
-  const changeBankBox = useMemo(() => changeBox('bank'), [changeBox]);
 
   if (reference.error || storages.error || owned.error) {
     return (
@@ -194,38 +210,90 @@ export default function StorageScreen() {
     }
   }
 
-  const boards = storageList
-    .filter((storage) => wide || storage.kind === kind)
-    .map((storage) => (
-      <BoxBoard
-        key={storage.kind}
-        storage={storage}
-        pokemon={pokemon}
-        boxIndex={boxIndex[storage.kind]}
-        onBoxIndexChange={storage.kind === 'home' ? changeHomeBox : changeBankBox}
+  function tabLabel(tab: BoxTab): string {
+    const storage = t(tab.kind === 'home' ? 'boxes.tabs.home' : 'boxes.tabs.bank');
+    if (tab.mode === 'overview') return `${storage} · ${t('boxes.tabs.overview')}`;
+    const box = storageList.find((candidate) => candidate.kind === tab.kind)?.boxes[tab.boxIndex];
+    return box ? `${storage} · ${boxName(box, t)}` : storage;
+  }
+
+  function stripTabsFor(groupIndex: number): StripTab[] {
+    const groups = desktop ? [groupIndex] : workspace.groups.map((_group, index) => index);
+    return groups.flatMap((index) => {
+      const group = workspace.groups[index];
+      return group.tabs.map((tab) => ({
+        groupIndex: index,
+        tab,
+        label: tabLabel(tab),
+        active: tab.id === group.activeTabId && (desktop || index === workspace.activeGroup),
+      }));
+    });
+  }
+
+  function actionsFor(groupIndex: number, tab: BoxTab): StripAction[] {
+    const actions: StripAction[] = [
+      {
+        glyph: '+',
+        label: t('boxes.tabs.new'),
+        disabled: !canOpenTab(workspace),
+        onPress: () =>
+          setBoxWorkspace((current) =>
+            openTab(current, groupIndex, { kind: tab.kind, mode: 'overview', boxIndex: tab.boxIndex }),
+          ),
+        testID: `box-tab-new-${groupIndex}`,
+      },
+    ];
+    if (!desktop) return actions;
+    if (workspace.groups.length === 1) {
+      actions.push({
+        glyph: '◫',
+        label: t('boxes.tabs.split'),
+        disabled: !canSplit(workspace),
+        onPress: () => setBoxWorkspace((current) => splitRight(current, groupIndex)),
+        testID: 'box-split',
+      });
+    } else {
+      actions.push({
+        glyph: groupIndex === 0 ? '→' : '←',
+        label: t('boxes.tabs.moveToOther'),
+        onPress: () => setBoxWorkspace((current) => moveTabToGroup(current, groupIndex, tab.id, 1 - groupIndex)),
+        testID: `box-move-${groupIndex}`,
+      });
+    }
+    return actions;
+  }
+
+  const visibleGroups = desktop
+    ? workspace.groups.map((_group, index) => index)
+    : [Math.min(workspace.activeGroup, workspace.groups.length - 1)];
+
+  const panes = visibleGroups.map((groupIndex) => {
+    const tab = activeTab(workspace.groups[groupIndex]);
+    return (
+      <BoxPane
+        key={groupIndex}
+        groupIndex={groupIndex}
+        tab={tab}
+        stripTabs={stripTabsFor(groupIndex)}
+        actions={actionsFor(groupIndex, tab)}
+        canCloseTabs={tabCount(workspace) > 1}
+        focused={split && workspace.activeGroup === groupIndex}
+        width={paneWidth}
         slotSize={slotSize}
-        title={storageTitle(storage.kind)}
+        storages={storageList}
+        pokemon={pokemon}
+        update={setBoxWorkspace}
         slotLabel={slotLabel}
-        onSlotPress={(box, slot, entry) => onSlotPress(storage, box, slot, entry)}
+        onSlotPress={onSlotPress}
+        onRename={setRenaming}
       />
-    ));
+    );
+  });
 
   return (
     <Screen title={t('tabs.storage')}>
       <DragProvider onDrop={handleDrop}>
-        <ScrollView contentContainerStyle={styles.content} scrollEnabled={false}>
-          {!wide ? (
-            <SegmentedControl
-              options={[
-                { value: 'home', label: storageTitle('home') },
-                { value: 'bank', label: storageTitle('bank') },
-              ]}
-              value={kind}
-              onChange={setKind}
-            />
-          ) : null}
-          <View style={[styles.boards, wide && styles.boardsWide]}>{boards}</View>
-        </ScrollView>
+        <View style={[styles.panes, split && styles.panesSplit]}>{panes}</View>
       </DragProvider>
       <AddPokemonSheet
         visible={adding !== null}
@@ -279,23 +347,22 @@ export default function StorageScreen() {
         }}
         onCancel={() => setPendingMove(null)}
       />
+      <RenameBoxDialog
+        box={renaming}
+        onRename={(box, name) => renameBox.mutate({ boxId: box.id, name })}
+        onClose={() => setRenaming(null)}
+      />
       <Notice message={notice.message} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    gap: spacing.md,
-    paddingBottom: spacing.xxl,
-  },
-  boards: {
+  panes: {
     gap: spacing.lg,
-    alignItems: 'center',
   },
-  boardsWide: {
+  panesSplit: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'flex-start',
   },
 });

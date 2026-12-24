@@ -114,8 +114,7 @@
     "boxPosition": "{{current}} of {{total}}",
     "previous": "Previous box",
     "next": "Next box",
-    "pickBox": "Boxes",
-    "rename": "Current box name",
+    "rename": "Box name",
     "emptySlot": "Empty slot {{number}}",
     "moveError": "Could not finish. Try again.",
     "homeFull": "HOME is full.",
@@ -155,6 +154,20 @@
       "sendToHome": "Send to HOME",
       "delete": "Delete",
       "confirmDelete": "Confirm deletion"
+    },
+    "overview": "All boxes",
+    "openOverview": "Shows all boxes",
+    "backToBox": "Back to the box",
+    "renameBox": "Rename box",
+    "boxCount": "{{count}} boxes",
+    "tabs": {
+      "home": "HOME",
+      "bank": "Bank",
+      "overview": "Boxes",
+      "new": "New tab",
+      "close": "Close {{name}}",
+      "split": "Split right",
+      "moveToOther": "Move tab to the other side"
     }
   }
 }
