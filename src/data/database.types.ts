@@ -275,22 +275,22 @@ isOneToOne: false
                   ]
                 },"save_form_progress": {
                   Row: {
-                    "form_id": number,"pokedex_id": number,"save_id": string,"shiny_caught": boolean,"species_id": number,"status": Database["public"]['Enums']["dex_status"],"updated_at": string,"user_id": string
+                    "form_id": number,"save_id": string,"shiny_caught": boolean,"status": Database["public"]['Enums']["dex_status"],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "form_id": number,"pokedex_id": number,"save_id": string,"shiny_caught"?: boolean,"species_id": number,"status": Database["public"]['Enums']["dex_status"],"updated_at"?: string,"user_id"?: string
+                    "form_id": number,"save_id": string,"shiny_caught"?: boolean,"status": Database["public"]['Enums']["dex_status"],"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "form_id"?: number,"pokedex_id"?: number,"save_id"?: string,"shiny_caught"?: boolean,"species_id"?: number,"status"?: Database["public"]['Enums']["dex_status"],"updated_at"?: string,"user_id"?: string
+                    "form_id"?: number,"save_id"?: string,"shiny_caught"?: boolean,"status"?: Database["public"]['Enums']["dex_status"],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "save_form_progress_pokedex_id_species_id_form_id_fkey"
-      columns: ["pokedex_id","species_id","form_id"]
+      foreignKeyName: "save_form_progress_form_id_fkey"
+      columns: ["form_id"]
 isOneToOne: false
-      referencedRelation: "pokedex_entry_forms"
-      referencedColumns: ["pokedex_id","species_id","form_id"]
+      referencedRelation: "forms"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "save_form_progress_save_id_user_id_fkey"
       columns: ["save_id","user_id"]
