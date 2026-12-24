@@ -3,7 +3,10 @@ import { type PropsWithChildren } from 'react';
 
 import { colors } from '@/theme/colors';
 
-const rootStyle = `html, body { background-color: ${colors.background}; color-scheme: dark; }`;
+const rootStyle = [
+  `html, body { background-color: ${colors.background}; color-scheme: dark; }`,
+  `:focus-visible { outline: 2px solid ${colors.accent}; outline-offset: 2px; }`,
+].join('\n');
 
 export default function Root({ children }: PropsWithChildren) {
   const { headNodes, bodyNodes, htmlAttributes, bodyAttributes } = useServerDocumentContext();
