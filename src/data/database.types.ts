@@ -393,6 +393,9 @@ isOneToOne: false
 "move_pokemon":
 { Args: { "pokemon_id": string,"target_box_id": string,"target_slot": number }; Returns: undefined
                            },
+"move_pokemon_group":
+{ Args: { "placements": Json,"target_box_id": string }; Returns: undefined
+                           },
 "set_box_order":
 { Args: { "box_ids": (string)[],"target_storage_id": string }; Returns: undefined
                            }
