@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
@@ -80,7 +80,7 @@ import { useAutoSort } from '@/features/boxes/use-auto-sort';
 import { type SortStrategy } from '@/domain/auto-sort';
 import { RenameBoxDialog } from '@/features/boxes/rename-box-dialog';
 import { Button } from '@/components/button';
-import { spacing, useLayout } from '@/theme';
+import { colors, spacing, useLayout } from '@/theme';
 
 type AddTarget = { kind: StorageKind; target: SlotRef };
 type PendingMove = { pokemonId: string; target: SlotRef };
@@ -133,6 +133,11 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   const pokemon = sandbox.view?.pokemon ?? realPokemon;
   const shown = sandbox.view?.storage ?? current;
   const drafting = sandbox.draft !== null;
+  const storageEmpty = useMemo(() => {
+    if (!current) return false;
+    const boxIds = new Set(current.boxes.map((box) => box.id));
+    return !realPokemon.some((entry) => entry.boxId !== null && boxIds.has(entry.boxId));
+  }, [current, realPokemon]);
   const { commit: commitDraft } = sandbox;
   const showSaveError = useCallback(() => notice.show(t('boxes.sandbox.saveError')), [notice, t]);
   const workspace = useMemo(
@@ -552,6 +557,11 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
           onDiscard={() => setDiscarding(sandbox.draft)}
         />
       ) : null}
+      {storageEmpty && !drafting ? (
+        <Text style={styles.hint} testID="storage-empty-hint">
+          {t(desktop ? 'boxes.emptyHint.pointer' : 'boxes.emptyHint.touch')}
+        </Text>
+      ) : null}
       <DragProvider onDrop={handleDrop}>
         <View style={[styles.panes, desktop && styles.panesFill, split && styles.panesSplit]}>{panes}</View>
         {drafting ? null : <TrashZone desktop={desktop} />}
@@ -685,6 +695,11 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
 const styles = StyleSheet.create({
   panes: {
     gap: spacing.md,
+  },
+  hint: {
+    color: colors.textMuted,
+    fontSize: 14,
+    marginBottom: spacing.sm,
   },
   panesFill: {
     flex: 1,
