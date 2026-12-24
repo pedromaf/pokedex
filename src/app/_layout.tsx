@@ -1,26 +1,29 @@
-import '@/i18n';
+import "@/i18n";
 
-import { QueryClientProvider } from '@tanstack/react-query';
-import { Stack, ThemeProvider } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Stack, ThemeProvider } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { StyleSheet, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { queryClient } from '@/data/query-client';
-import { SessionProvider, useSession } from '@/features/auth/session-provider';
-import { SplashScreenController } from '@/features/auth/splash-screen-controller';
-import { colors, navigationTheme } from '@/theme';
+import { queryClient } from "@/data/query-client";
+import { SessionProvider, useSession } from "@/features/auth/session-provider";
+import { SplashScreenController } from "@/features/auth/splash-screen-controller";
+import { colors, navigationTheme } from "@/theme";
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <SessionProvider>
-        <SplashScreenController />
-        <ThemeProvider value={navigationTheme}>
-          <StatusBar style="light" />
-          <RootNavigator />
-        </ThemeProvider>
-      </SessionProvider>
-    </QueryClientProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <QueryClientProvider client={queryClient}>
+        <SessionProvider>
+          <SplashScreenController />
+          <ThemeProvider value={navigationTheme}>
+            <StatusBar style="light" />
+            <RootNavigator />
+          </ThemeProvider>
+        </SessionProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -30,7 +33,12 @@ function RootNavigator() {
   if (isLoading) return <View style={styles.loading} />;
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
       <Stack.Protected guard={!!session} redirectTo="sign-in">
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
@@ -42,6 +50,10 @@ function RootNavigator() {
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
   loading: {
     flex: 1,
     backgroundColor: colors.background,
