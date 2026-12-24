@@ -275,6 +275,15 @@ try {
   await page.getByTestId('box-pane-1').getByRole('radio', { name: 'Pokémon Bank' }).click();
   await page.getByTestId('bank-split-grid').waitFor({ timeout: 15000 });
   console.log('checked box overview and storage switch');
+
+  step = 'drop on overview';
+  await page.getByTestId('box-pane-1').getByRole('radio', { name: 'Pokémon HOME' }).click();
+  await page.getByTestId('home-split-box-title').click();
+  await page.getByTestId('home-split-overview-box-4').waitFor({ timeout: 15000 });
+  await dragBetween('home-slot-3', 'home-split-overview-box-4');
+  await expectAttribute(page.getByTestId('home-split-overview-box-4'), 'aria-label', 'Caixa 5, 1/30');
+  await expectAttribute(page.getByTestId('home-slot-3'), 'aria-label', 'Espaço 4 vazio');
+  console.log('checked drop on overview');
 } catch (error) {
   failures.push(`${step}: ${error instanceof Error ? error.message : String(error)}`);
 } finally {

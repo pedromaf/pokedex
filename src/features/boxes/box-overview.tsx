@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -8,12 +8,23 @@ import { colors, radius, spacing } from '@/theme';
 
 import { BOX_COLUMNS, BOX_HEADER_HEIGHT } from './box-board';
 import { boxName } from './box-name';
+import { useDragApi, useDragState } from './drag-context';
+
+export function overviewZoneId(zoneId: string, page: number): string {
+  return `${zoneId}:overview:${page}`;
+}
+
+export function parseOverviewZone(id: string): { zoneId: string; page: number } | null {
+  const match = /^(.+):overview:(\d+)$/.exec(id);
+  return match ? { zoneId: match[1], page: Number(match[2]) } : null;
+}
 
 type BoxOverviewProps = {
   storage: Storage;
   pokemon: OwnedPokemon[];
   currentIndex: number;
   slotSize: number;
+  zoneId: string;
   testPrefix: string;
   onOpenBox: (index: number) => void;
   onBack: () => void;
@@ -24,10 +35,16 @@ export function BoxOverview({
   pokemon,
   currentIndex,
   slotSize,
+  zoneId,
   testPrefix,
   onOpenBox,
   onBack,
 }: BoxOverviewProps) {
+  const drag = useDragApi();
+  const { hover } = useDragState();
+  const gridRef = useRef<ComponentRef<typeof View>>(null);
+  const previousRef = useRef<ComponentRef<typeof View>>(null);
+  const nextRef = useRef<ComponentRef<typeof View>>(null);
   const { t } = useTranslation();
   const titleHover = useHover();
   const rows = storage.slotsPerBox / BOX_COLUMNS;
@@ -49,19 +66,38 @@ export function BoxOverview({
     return map;
   }, [pokemon]);
 
-  const turn = (step: number) => setPage((current) => (current + step + pageCount) % pageCount);
+  const turn = useCallback(
+    (step: number) => setPage((current) => (current + step + pageCount) % pageCount),
+    [pageCount],
+  );
+  const pageZone = overviewZoneId(zoneId, page);
+
+  useEffect(
+    () => drag.registerZone(pageZone, { ref: gridRef, columns: BOX_COLUMNS, rows }),
+    [drag, pageZone, rows],
+  );
+  useEffect(
+    () => drag.registerFlipZone(`${zoneId}-overview-previous`, { ref: previousRef, onFlip: () => turn(-1) }),
+    [drag, turn, zoneId],
+  );
+  useEffect(
+    () => drag.registerFlipZone(`${zoneId}-overview-next`, { ref: nextRef, onFlip: () => turn(1) }),
+    [drag, turn, zoneId],
+  );
 
   return (
     <View style={[styles.container, { width: slotSize * BOX_COLUMNS }]} testID={`${testPrefix}-overview`}>
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('boxes.previousPage')}
-          onPress={() => turn(-1)}
-          style={styles.arrow}
-          testID={`${testPrefix}-overview-previous`}>
-          <Text style={styles.arrowGlyph}>‹</Text>
-        </Pressable>
+        <View ref={previousRef} collapsable={false}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('boxes.previousPage')}
+            onPress={() => turn(-1)}
+            style={styles.arrow}
+            testID={`${testPrefix}-overview-previous`}>
+            <Text style={styles.arrowGlyph}>‹</Text>
+          </Pressable>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityHint={t('boxes.backToBox')}
@@ -72,16 +108,18 @@ export function BoxOverview({
           <Text style={styles.titleText}>{t('boxes.overviewRange', { from: first + 1, to: last })}</Text>
           <Text style={styles.meta}>{t('boxes.overviewPage', { current: page + 1, total: pageCount })}</Text>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('boxes.nextPage')}
-          onPress={() => turn(1)}
-          style={styles.arrow}
-          testID={`${testPrefix}-overview-next`}>
-          <Text style={styles.arrowGlyph}>›</Text>
-        </Pressable>
+        <View ref={nextRef} collapsable={false}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('boxes.nextPage')}
+            onPress={() => turn(1)}
+            style={styles.arrow}
+            testID={`${testPrefix}-overview-next`}>
+            <Text style={styles.arrowGlyph}>›</Text>
+          </Pressable>
+        </View>
       </View>
-      <View style={[styles.grid, { height: slotSize * rows }]}>
+      <View ref={gridRef} collapsable={false} style={[styles.grid, { height: slotSize * rows }]}>
         {Array.from({ length: pageSize }, (_value, offset) => {
           const index = first + offset;
           const box = storage.boxes[index];
@@ -94,6 +132,7 @@ export function BoxOverview({
               occupied={occupied.get(box.id)}
               slotsPerBox={storage.slotsPerBox}
               current={index === currentIndex}
+              targeted={hover !== null && hover.zoneId === pageZone && hover.slot === offset}
               size={slotSize}
               cell={cell}
               testID={`${testPrefix}-overview-box-${index}`}
@@ -112,6 +151,7 @@ type BoxTileProps = {
   occupied: Set<number> | undefined;
   slotsPerBox: number;
   current: boolean;
+  targeted: boolean;
   size: number;
   cell: number;
   testID: string;
@@ -124,6 +164,7 @@ const BoxTile = memo(function BoxTile({
   occupied,
   slotsPerBox,
   current,
+  targeted,
   size,
   cell,
   testID,
@@ -142,7 +183,12 @@ const BoxTile = memo(function BoxTile({
         accessibilityState={{ selected: current }}
         onPress={() => onPress(index)}
         {...hoverProps}
-        style={[styles.tile, hovered && styles.tileHovered, current && styles.tileCurrent]}
+        style={[
+          styles.tile,
+          hovered && styles.tileHovered,
+          current && styles.tileCurrent,
+          targeted && styles.tileTargeted,
+        ]}
         testID={testID}>
         <Text style={styles.tileName} numberOfLines={1}>
           {name}
@@ -226,6 +272,10 @@ const styles = StyleSheet.create({
   },
   tileCurrent: {
     borderColor: colors.accent,
+  },
+  tileTargeted: {
+    borderColor: colors.accent,
+    backgroundColor: colors.border,
   },
   tileName: {
     alignSelf: 'stretch',

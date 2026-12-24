@@ -151,6 +151,7 @@ export function BoxPane({
                   pokemon={pokemon}
                   currentIndex={tab.boxIndex}
                   slotSize={slotSize}
+                  zoneId={zoneIdFor(groupIndex)}
                   testPrefix={testPrefix}
                   onOpenBox={(index) => change({ mode: 'box', boxIndex: index })}
                   onBack={() => change({ mode: 'box' })}

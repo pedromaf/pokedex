@@ -170,6 +170,7 @@
     "overviewRange": "Caixas {{from}}–{{to}}",
     "overviewPage": "Página {{current}} de {{total}}",
     "previousPage": "Página anterior",
-    "nextPage": "Próxima página"
+    "nextPage": "Próxima página",
+    "boxFull": "Essa caixa está cheia."
   }
 }

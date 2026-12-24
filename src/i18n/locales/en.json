@@ -170,6 +170,7 @@
     "overviewRange": "Boxes {{from}}–{{to}}",
     "overviewPage": "Page {{current}} of {{total}}",
     "previousPage": "Previous page",
-    "nextPage": "Next page"
+    "nextPage": "Next page",
+    "boxFull": "That box is full."
   }
 }
