@@ -124,11 +124,13 @@ export function useApplyDraft() {
       if (error) throw error;
       return data === 'applied' ? 'applied' : 'conflict';
     },
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       if (result !== 'applied') return;
-      void queryClient.invalidateQueries({ queryKey: draftsKey });
-      void queryClient.invalidateQueries({ queryKey: pokemonKey });
-      void queryClient.invalidateQueries({ queryKey: storagesKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: draftsKey }),
+        queryClient.invalidateQueries({ queryKey: pokemonKey }),
+        queryClient.invalidateQueries({ queryKey: storagesKey }),
+      ]);
     },
   });
 }

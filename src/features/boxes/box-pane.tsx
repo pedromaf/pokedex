@@ -25,6 +25,8 @@ type BoxPaneProps = {
   focused: boolean;
   fillHeight: boolean;
   storage: Storage;
+  sandbox: boolean;
+  changedSlots: ReadonlySet<string> | null;
   pokemon: OwnedPokemon[];
   update: (change: (workspace: Workspace) => Workspace) => void;
   slotLabel: (pokemon: OwnedPokemon | null, slot: number) => string;
@@ -49,6 +51,8 @@ export function BoxPane({
   focused,
   fillHeight,
   storage,
+  sandbox,
+  changedSlots,
   pokemon,
   update,
   slotLabel,
@@ -140,7 +144,12 @@ export function BoxPane({
 
   return (
     <View
-      style={[styles.pane, fillHeight && styles.fill, focused && styles.paneFocused]}
+      style={[
+        styles.pane,
+        fillHeight && styles.fill,
+        focused && styles.paneFocused,
+        sandbox && styles.paneSandbox,
+      ]}
       testID={`box-pane-${groupIndex}`}>
       <BoxTabStrip
         tabs={stripTabs}
@@ -171,6 +180,7 @@ export function BoxPane({
                   onSlotPress={(box, slot, entry) => onSlotPress(storage, box, slot, entry)}
                   onOpenOverview={openOverview}
                   onRename={onRename}
+                  changedSlots={changedSlots}
                   selecting={selectingPokemon}
                   selection={selection}
                   onToggleSelecting={toggleSelectingPokemon}
@@ -216,6 +226,9 @@ const styles = StyleSheet.create({
   hidden: {
     position: 'absolute',
     opacity: 0,
+  },
+  paneSandbox: {
+    borderColor: colors.sandbox,
   },
   paneFocused: {
     borderColor: colors.textMuted,

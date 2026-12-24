@@ -78,6 +78,10 @@ async function addPokemon(slot: string, query: string, speciesId: number) {
   await page.getByTestId('pokemon-sheet-close').click();
 }
 
+async function acceptConfirm() {
+  await page.getByTestId('confirm-accept').click();
+}
+
 async function centerOf(testId: string) {
   const box = await page.getByTestId(testId).boundingBox();
   if (!box) throw new Error(`cannot find ${testId}`);
@@ -244,7 +248,7 @@ try {
 
   step = 'group into free slots';
   await dragBetween('home-slot-13', 'home-slot-5');
-  await page.getByTestId('confirm-accept').click();
+  await acceptConfirm();
   await expectAttribute(page.getByTestId('home-slot-0'), 'aria-label', 'Pikachu');
   await expectAttribute(page.getByTestId('home-slot-1'), 'aria-label', 'Charmander');
   console.log('checked group move into free slots');
@@ -271,12 +275,38 @@ try {
   await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
   console.log('checked opening boxes while dragging');
 
+  step = 'sandbox';
+  await page.getByTestId('sandbox-start').click();
+  await page.getByTestId('sandbox-bar').waitFor({ timeout: 15000 });
+  await dragBetween('home-slot-7', 'home-slot-9');
+  await expectAttribute(page.getByTestId('home-slot-9'), 'aria-label', 'Pikachu');
+  await expectText(page.getByTestId('sandbox-summary'), '1 Pokémon');
+  await page.getByTestId('sandbox-exit').click();
+  await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
+  await page.getByTestId('sandbox-start').click();
+  await page.locator('[data-testid^="draft-open-"]').first().click();
+  await expectAttribute(page.getByTestId('home-slot-9'), 'aria-label', 'Pikachu');
+  await page.getByTestId('sandbox-discard').click();
+  await acceptConfirm();
+  await page.getByTestId('sandbox-bar').waitFor({ state: 'detached', timeout: 10000 });
+  await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
+  await page.getByTestId('sandbox-start').click();
+  await page.getByTestId('sandbox-bar').waitFor({ timeout: 15000 });
+  await dragBetween('home-slot-7', 'home-slot-9');
+  await page.getByTestId('sandbox-apply').click();
+  await acceptConfirm();
+  await page.getByTestId('sandbox-bar').waitFor({ state: 'detached', timeout: 15000 });
+  await expectAttribute(page.getByTestId('home-slot-9'), 'aria-label', 'Pikachu');
+  await dragBetween('home-slot-9', 'home-slot-7');
+  await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Pikachu');
+  console.log('checked sandbox');
+
   step = 'bank to home';
   await page.getByTestId('storage-nav-bank').click();
   await addPokemon('bank-slot-0', 'bulba', 1);
   await page.getByTestId('bank-slot-0').click();
   await page.getByTestId('pokemon-send-home').click();
-  await page.getByTestId('confirm-accept').click();
+  await acceptConfirm();
   await expectAttribute(page.getByTestId('bank-slot-0'), 'aria-label', 'Espaço 1 vazio');
   await page.getByTestId('storage-nav-home').click();
   await expectAttribute(page.getByTestId('home-slot-0'), 'aria-label', 'Bulbasaur');
