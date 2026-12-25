@@ -27,4 +27,9 @@ describe('formatPercent', () => {
     expect(formatPercent(6, 1025, 'en')).toBe('0.5%');
     expect(formatPercent(50, 100, 'pt-BR')).toBe('50%');
   });
+
+  it('never shows zero once something is done', () => {
+    expect(formatPercent(1, 3000, 'pt-BR')).toBe('<0,1%');
+    expect(formatPercent(0, 3000, 'pt-BR')).toBe('0%');
+  });
 });
