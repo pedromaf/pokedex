@@ -220,8 +220,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   action: {
-    width: 30,
-    height: 30,
+    width: 34,
+    height: 34,
     borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   },
   actionGlyph: {
     color: colors.text,
-    fontSize: 16,
-    lineHeight: 18,
+    fontSize: 18,
+    lineHeight: 20,
   },
 });
