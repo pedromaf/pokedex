@@ -414,7 +414,21 @@ isOneToOne: false
                 }
           }
           Views: {
-            "form_version_groups": {
+            "form_game_groups": {
+                  Row: {
+                    "form_id": number,"version_group_ids": (number)[] | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "pokedex_entry_forms_form_id_fkey"
+      columns: ["form_id"]
+isOneToOne: false
+      referencedRelation: "forms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"form_version_groups": {
                   Row: {
                     "form_id": number,"version_group_ids": (number)[] | null
                   }
