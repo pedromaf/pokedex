@@ -153,7 +153,12 @@ function PokemonDetailsForm({
         <TextField label={t('boxes.pokemon.nickname')} value={nickname} onChangeText={setNickname} />
         <View style={styles.switchRow}>
           <Text style={[styles.switchLabel, isShiny && styles.shinyOn]}>★ {t('boxes.pokemon.shiny')}</Text>
-          <Toggle value={isShiny} onValueChange={setIsShiny} color={colors.shiny} />
+          <Toggle
+            value={isShiny}
+            onValueChange={setIsShiny}
+            color={colors.shiny}
+            accessibilityLabel={t('boxes.pokemon.shiny')}
+          />
         </View>
         {chooseGender ? (
           <SegmentedControl<GenderOption>
@@ -200,7 +205,11 @@ function PokemonDetailsForm({
         />
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>{t('boxes.pokemon.countsForLivingDex')}</Text>
-          <Toggle value={countsForLivingDex} onValueChange={setCountsForLivingDex} />
+          <Toggle
+            value={countsForLivingDex}
+            onValueChange={setCountsForLivingDex}
+            accessibilityLabel={t('boxes.pokemon.countsForLivingDex')}
+          />
         </View>
         <Button label={t('common.save')} onPress={save} testID="pokemon-save" />
         {canSendToHome ? (

@@ -90,7 +90,12 @@ export function AssetsSection() {
           <Text style={styles.hint}>{t('settings.assets.previewHint')}</Text>
           <View style={styles.row}>
             <Text style={styles.label}>{t('settings.assets.shiny')}</Text>
-            <Toggle value={shiny} onValueChange={setShiny} color={colors.shiny} />
+            <Toggle
+              value={shiny}
+              onValueChange={setShiny}
+              color={colors.shiny}
+              accessibilityLabel={t('settings.assets.shiny')}
+            />
           </View>
         </View>
       </View>
@@ -111,6 +116,7 @@ export function AssetsSection() {
         <Text style={[styles.label, styles.grow]}>{t('settings.assets.playCryOnOpen')}</Text>
         <Toggle
           value={preferences.playCryOnOpen}
+          accessibilityLabel={t('settings.assets.playCryOnOpen')}
           onValueChange={(playCryOnOpen) => setPreferences({ playCryOnOpen })}
         />
       </View>

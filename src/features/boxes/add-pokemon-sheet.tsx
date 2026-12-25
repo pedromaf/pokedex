@@ -145,7 +145,12 @@ export function AddPokemonSheet({
               />
               <View style={styles.shinyRow}>
                 <Text style={[styles.shinyLabel, shiny && styles.shinyOn]}>★ {t('boxes.pokemon.shiny')}</Text>
-                <Toggle value={shiny} onValueChange={setShiny} color={colors.shiny} />
+                <Toggle
+                  value={shiny}
+                  onValueChange={setShiny}
+                  color={colors.shiny}
+                  accessibilityLabel={t('boxes.pokemon.shiny')}
+                />
               </View>
               <Button
                 label={t('boxes.add.confirm')}
