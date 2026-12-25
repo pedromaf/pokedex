@@ -214,7 +214,8 @@
         "title": "Descartar alterações?",
         "message": "As mudanças nesta ficha ainda não foram salvas.",
         "confirm": "Descartar"
-      }
+      },
+      "gender": "Gênero"
     },
     "openOverview": "Mostra todas as caixas",
     "backToBox": "Voltar para a caixa",
