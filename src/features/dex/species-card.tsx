@@ -17,6 +17,7 @@ type SpeciesCardProps = {
   formsDone: number;
   shiny: boolean;
   spriteShiny?: boolean;
+  statusLabel?: string;
   onPress: (entry: DexEntry) => void;
   onLongPress: (entry: DexEntry) => void;
 };
@@ -29,6 +30,7 @@ function SpeciesCardView({
   formsDone,
   shiny,
   spriteShiny = false,
+  statusLabel,
   onPress,
   onLongPress,
 }: SpeciesCardProps) {
@@ -37,13 +39,14 @@ function SpeciesCardView({
   const multiForm = formsTotal > 1;
   const partial = multiForm && status === 'caught' && formsDone < formsTotal;
   const menuRef = useWebContextMenu(() => onLongPress(entry));
-  useWebTitle(`${name} · ${t(status === 'none' ? 'dex.status.unmarked' : `dex.status.${status}`)}`, menuRef);
+  const label = statusLabel ?? t(status === 'none' ? 'dex.status.unmarked' : `dex.status.${status}`);
+  useWebTitle(`${name} · ${label}`, menuRef);
 
   return (
     <Pressable
       ref={menuRef}
       accessibilityRole="button"
-      accessibilityLabel={status === 'none' ? name : `${name}, ${t(`dex.status.${status}`)}`}
+      accessibilityLabel={status === 'none' && !statusLabel ? name : `${name}, ${label}`}
       onPress={() => onPress(entry)}
       onLongPress={() => onLongPress(entry)}
       testID={`species-card-${entry.speciesId}`}

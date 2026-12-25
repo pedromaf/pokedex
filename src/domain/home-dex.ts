@@ -16,6 +16,12 @@ export type HomeSpecimen = {
   boxId: string | null;
 };
 
+export type RegisteredSpecies = {
+  copies: number;
+};
+
+export type Registry = Pick<ReadonlyMap<number, unknown>, 'has'>;
+
 export function parseHomeDexId(value: string | undefined): HomeDexId | null {
   if (value === NATIONAL_DEX) return NATIONAL_DEX;
   const id = Number(value);
@@ -26,12 +32,15 @@ export function registeredSpecies(
   pokemon: Iterable<HomeSpecimen>,
   homeBoxIds: ReadonlySet<string>,
   speciesOf: (formId: number) => number | undefined,
-): Set<number> {
-  const registered = new Set<number>();
+): Map<number, RegisteredSpecies> {
+  const registered = new Map<number, RegisteredSpecies>();
   for (const entry of pokemon) {
     if (entry.boxId === null || !homeBoxIds.has(entry.boxId)) continue;
     const speciesId = speciesOf(entry.formId);
-    if (speciesId !== undefined) registered.add(speciesId);
+    if (speciesId === undefined) continue;
+    const current = registered.get(speciesId);
+    if (current) current.copies += 1;
+    else registered.set(speciesId, { copies: 1 });
   }
   return registered;
 }
@@ -47,7 +56,7 @@ export function pokedexEntries(numbers: ReadonlyMap<number, number> | undefined)
     .sort((a, b) => a.entryNumber - b.entryNumber || a.speciesId - b.speciesId);
 }
 
-export function homeDexProgress(entries: readonly HomeDexEntry[], registered: ReadonlySet<number>): Count {
+export function homeDexProgress(entries: readonly HomeDexEntry[], registered: Registry): Count {
   return {
     done: entries.filter((entry) => registered.has(entry.speciesId)).length,
     total: entries.length,
@@ -56,7 +65,7 @@ export function homeDexProgress(entries: readonly HomeDexEntry[], registered: Re
 
 export function filterHomeDexEntries(
   entries: readonly HomeDexEntry[],
-  registered: ReadonlySet<number>,
+  registered: Registry,
   filter: HomeDexFilter,
 ): HomeDexEntry[] {
   if (filter === 'all') return [...entries];

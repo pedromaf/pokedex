@@ -18,13 +18,14 @@ describe('registeredSpecies', () => {
     const registered = registeredSpecies(
       [
         { formId: 10001, boxId: 'home-box' },
+        { formId: 25, boxId: 'home-box' },
         { formId: 26, boxId: 'bank-box' },
         { formId: 1, boxId: null },
       ],
       home,
       speciesOf,
     );
-    expect([...registered]).toEqual([25]);
+    expect([...registered]).toEqual([[25, { copies: 2 }]]);
   });
 
   it('skips forms it does not know', () => {

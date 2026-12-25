@@ -22,7 +22,9 @@
     "settings": "Configurações",
     "settingsShort": "Ajustes",
     "pokedex": "Pokémon Data",
-    "pokedexShort": "Dados"
+    "pokedexShort": "Dados",
+    "homeDex": "Dex",
+    "livingDexShort": "Living"
   },
   "settings": {
     "assets": {
@@ -630,5 +632,27 @@
     },
     "form": "Forma",
     "game": "Jogo"
+  },
+  "homeDex": {
+    "subtitle": "Registros do HOME: uma cópia de qualquer forma, shiny ou não, registra a espécie.",
+    "national": "National",
+    "nationalHint": "Todas as espécies, de todas as gerações",
+    "dlc": "DLC · {{name}}",
+    "registered": "Registradas",
+    "filters": {
+      "all": "Todas",
+      "missing": "Faltando",
+      "registered": "Registradas"
+    },
+    "status": {
+      "registered": "Registrada",
+      "missing": "Não registrada"
+    },
+    "copies_one": "{{count}} cópia no HOME",
+    "copies_other": "{{count}} cópias no HOME",
+    "notRegistered": "Ainda não registrada. Deposite uma cópia de qualquer forma no HOME para registrar.",
+    "searchHome": "Buscar no HOME",
+    "notFound": "Esta pokédex não existe.",
+    "backToList": "Voltar para Dex"
   }
 }
