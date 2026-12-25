@@ -64,10 +64,10 @@ select is(
     select count(*)::int
     from public.pokedexes p
     join public.version_groups vg on vg.id = p.version_group_id
-    where vg.parent_id is not null or not vg.home_compatible
+    where vg.parent_id is not null or not vg.supports_saves
   ),
   0,
-  'dexes belong to base HOME-compatible version groups'
+  'dexes belong to base version groups that take saves'
 );
 
 select set_eq(

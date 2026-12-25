@@ -74,3 +74,13 @@ export function availableForms(
 
   return speciesForms.filter(isAvailable);
 }
+
+export function introducedForms(
+  speciesForms: FormRef[],
+  introducedOrder: (form: FormRef) => number,
+  versionGroupOrder: number,
+): FormRef[] {
+  return speciesForms.filter(
+    (form) => form.isStorable && (form.isDefault || introducedOrder(form) <= versionGroupOrder),
+  );
+}

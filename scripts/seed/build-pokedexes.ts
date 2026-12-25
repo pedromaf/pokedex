@@ -1,5 +1,5 @@
 import { type FormKind } from './classify.ts';
-import { availableForms, type FormRef, matchShowdownIds } from './form-availability.ts';
+import { availableForms, type FormRef, introducedForms, matchShowdownIds } from './form-availability.ts';
 import { type PokeApiData } from './pokeapi.ts';
 import { type ShowdownData, type ShowdownGame } from './showdown.ts';
 import { type SqlRow } from './sql.ts';
@@ -11,7 +11,7 @@ export type PokedexConfig = {
   shortName: string;
   versionGroup: string;
   dlcVersionGroup?: string;
-  showdownGame: ShowdownGame;
+  showdownGame?: ShowdownGame;
   source?: { pokedexId: number; maxEntryNumber: number };
 };
 
@@ -48,6 +48,13 @@ export function buildPokedexes(
   };
 
   const formRefs = forms.map(toFormRef);
+  const versionGroupOrder = new Map(versionGroups.map((group) => [group.id as number, group.sort_order as number]));
+  const introducedOrder = new Map(
+    forms.map((row) => [
+      row.id as number,
+      versionGroupOrder.get(row.introduced_in_version_group_id as number) ?? Number.POSITIVE_INFINITY,
+    ]),
+  );
   const sortOrderByForm = new Map(forms.map((row) => [row.id as number, row.sort_order as number]));
   const formsBySpecies = new Map<number, FormRef[]>();
   for (const form of formRefs) {
@@ -85,14 +92,21 @@ export function buildPokedexes(
 
     if (dexNumbers.length === 0) throw new Error(`Pokédex ${config.slug} has no entries`);
 
-    const available = showdown.available[config.showdownGame];
+    const available = config.showdownGame ? showdown.available[config.showdownGame] : null;
+    const groupOrder = versionGroupOrder.get(versionGroupId(config.versionGroup)) ?? 0;
 
     for (const row of dexNumbers) {
       const speciesId = Number(row.species_id);
       entries.push({ pokedex_id: config.id, species_id: speciesId, entry_number: Number(row.pokedex_number) });
 
       const speciesForms = formsBySpecies.get(speciesId) ?? [];
-      let selected = availableForms(speciesForms, showdownIdByForm, available);
+      let selected = available
+        ? availableForms(speciesForms, showdownIdByForm, available)
+        : introducedForms(
+            speciesForms,
+            (form) => introducedOrder.get(form.id) ?? Number.POSITIVE_INFINITY,
+            groupOrder,
+          );
       if (selected.length === 0) {
         const fallback = speciesForms.find((form) => form.isDefault);
         if (!fallback) throw new Error(`Species ${speciesId} has no default form`);
