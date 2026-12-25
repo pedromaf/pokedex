@@ -331,7 +331,11 @@
       "touch": "Your boxes are empty. Tap an empty slot to add a Pokémon, then drag to organize."
     },
     "sentTo": "Sent to {{location}}.",
-    "shinyName": "{{name}} (shiny)"
+    "shinyName": "{{name}} (shiny)",
+    "originBadges": {
+      "show": "Show origin and dex number",
+      "hide": "Hide origin and dex number"
+    }
   },
   "livingDex": {
     "modes": {

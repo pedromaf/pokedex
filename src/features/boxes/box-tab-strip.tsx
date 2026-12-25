@@ -21,6 +21,7 @@ export type StripAction = {
   glyph: string;
   label: string;
   disabled?: boolean;
+  active?: boolean;
   onPress: () => void;
   testID: string;
 };
@@ -126,17 +127,18 @@ function ActionButton({ action }: { action: StripAction }) {
       ref={titleRef}
       accessibilityRole="button"
       accessibilityLabel={action.label}
-      accessibilityState={{ disabled: action.disabled }}
+      accessibilityState={{ disabled: action.disabled, selected: action.active }}
       disabled={action.disabled}
       onPress={action.onPress}
       {...hoverProps}
       style={[
         styles.action,
         hovered && !action.disabled && styles.actionHovered,
+        action.active && styles.actionActive,
         action.disabled && styles.disabled,
       ]}
       testID={action.testID}>
-      <Text style={styles.actionGlyph}>{action.glyph}</Text>
+      <Text style={[styles.actionGlyph, action.active && styles.actionGlyphActive]}>{action.glyph}</Text>
     </Pressable>
   );
 }
@@ -228,6 +230,13 @@ const styles = StyleSheet.create({
   },
   actionHovered: {
     backgroundColor: colors.surfaceRaised,
+  },
+  actionActive: {
+    backgroundColor: colors.accentTint,
+  },
+  actionGlyphActive: {
+    color: colors.accent,
+    fontWeight: '700',
   },
   disabled: {
     opacity: 0.35,

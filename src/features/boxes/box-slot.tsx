@@ -2,17 +2,29 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
+import { GenderSymbol, type GenderMark } from '@/components/gender-symbol';
 import { type OwnedPokemon } from '@/data/storage';
+import { BallIcon } from '@/features/assets/ball-icon';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { colors, radius } from '@/theme';
 import { ShinyIcon } from '@/components/shiny-icon';
 
 const NAME_MIN_SIZE = 64;
+const BADGE_MIN_SIZE = 44;
+const GENDER_MIN_SIZE = 72;
+
+export type SlotBadge = {
+  origin: string | null;
+  number: number | null;
+  ball: string | null;
+  gender: GenderMark | null;
+};
 
 type BoxSlotProps = {
   pokemon: OwnedPokemon | null;
   size: number;
   label: string;
+  badge: SlotBadge | null;
   hovered: boolean;
   dragging: boolean;
   selecting: boolean;
@@ -33,6 +45,7 @@ function BoxSlotView({
   pokemon,
   size,
   label,
+  badge,
   hovered,
   dragging,
   selecting,
@@ -56,6 +69,12 @@ function BoxSlotView({
     onUpdate: (event) => onGestureMove(event.absoluteX, event.absoluteY),
     onDeactivate: (event) => onGestureEnd(event.absoluteX, event.absoluteY, event.canceled),
   });
+  const markSize = Math.max(11, Math.round(size * 0.16));
+  const badgeFont = Math.min(12, Math.max(9, Math.round(size * 0.1)));
+  const showRow =
+    badge !== null &&
+    size >= BADGE_MIN_SIZE &&
+    (badge.origin !== null || (badge.gender !== null && size >= GENDER_MIN_SIZE));
 
   return (
     <GestureDetector gesture={pan}>
@@ -84,7 +103,12 @@ function BoxSlotView({
                   <PokemonSprite formId={pokemon.formId} shiny={pokemon.isShiny} size={size - 6} />
                   {pokemon.isShiny ? (
                     <View style={styles.shiny}>
-                      <ShinyIcon size={Math.max(11, Math.round(size * 0.16))} />
+                      <ShinyIcon size={markSize} />
+                    </View>
+                  ) : null}
+                  {badge?.ball ? (
+                    <View style={styles.ball}>
+                      <BallIcon slug={badge.ball} size={markSize + 3} />
                     </View>
                   ) : null}
                 </View>
@@ -93,6 +117,24 @@ function BoxSlotView({
                 <Text style={styles.name} numberOfLines={1} pointerEvents="none">
                   {label}
                 </Text>
+              ) : pokemon && showRow && !dragging ? (
+                <View style={styles.badgeRow} pointerEvents="none">
+                  {badge.origin ? (
+                    <Text
+                      style={[styles.chip, { fontSize: badgeFont, lineHeight: badgeFont + 3 }]}
+                      numberOfLines={1}>
+                      {badge.origin}
+                      {badge.number !== null ? (
+                        <Text style={styles.chipNumber}>{` ${String(badge.number).padStart(3, '0')}`}</Text>
+                      ) : null}
+                    </Text>
+                  ) : (
+                    <View />
+                  )}
+                  {badge.gender && size >= GENDER_MIN_SIZE ? (
+                    <GenderSymbol gender={badge.gender} size={badgeFont + 2} />
+                  ) : null}
+                </View>
               ) : null}
               {selected ? (
                 <View style={styles.check} pointerEvents="none">
@@ -186,5 +228,33 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 1,
     right: 1,
+  },
+  ball: {
+    position: 'absolute',
+    top: 1,
+    left: 1,
+  },
+  badgeRow: {
+    position: 'absolute',
+    left: 3,
+    right: 3,
+    bottom: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 2,
+  },
+  chip: {
+    flexShrink: 1,
+    paddingHorizontal: 3,
+    borderRadius: 4,
+    backgroundColor: 'rgba(14, 16, 20, 0.78)',
+    color: colors.text,
+    fontWeight: '700',
+    overflow: 'hidden',
+  },
+  chipNumber: {
+    color: colors.textMuted,
+    fontWeight: '600',
   },
 });

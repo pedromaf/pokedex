@@ -12,6 +12,8 @@ export const colors = {
   caught: '#22C55E',
   partial: '#F59E0B',
   shiny: '#FACC15',
+  male: '#60A5FA',
+  female: '#F472B6',
   sandbox: '#8B5CF6',
   sandboxTint: 'rgba(139, 92, 246, 0.22)',
   accentTint: 'rgba(239, 68, 68, 0.18)',

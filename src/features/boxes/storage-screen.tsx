@@ -10,6 +10,7 @@ import { Notice, useNotice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { getBoxWorkspace, setBoxWorkspace, useBoxWorkspace } from '@/data/box-workspace';
 import { type LayoutDraft, useApplyDraft, useCreateDraft, useDeleteDraft } from '@/data/layout-drafts';
+import { setPreferences } from '@/data/preferences';
 import { useReferenceData } from '@/data/reference';
 import {
   type Box,
@@ -58,6 +59,7 @@ import {
 } from '@/domain/transfer';
 import { AddPokemonSheet } from '@/features/boxes/add-pokemon-sheet';
 import { BoxPane } from '@/features/boxes/box-pane';
+import { useSlotBadges } from '@/features/boxes/use-slot-badges';
 import { type StripAction, type StripTab } from '@/features/boxes/box-tab-strip';
 import { boxName } from '@/features/boxes/box-name';
 import { StorageNav } from '@/features/boxes/storage-nav';
@@ -133,6 +135,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   const pokemon = sandbox.view?.pokemon ?? realPokemon;
   const shown = sandbox.view?.storage ?? current;
   const drafting = sandbox.draft !== null;
+  const { showOriginBadges, slotBadge } = useSlotBadges(pokemon, reference.data);
   const storageEmpty = useMemo(() => {
     if (!current) return false;
     const boxIds = new Set(current.boxes.map((box) => box.id));
@@ -490,6 +493,13 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   function actionsFor(groupIndex: number, tab: BoxTab): StripAction[] {
     const actions: StripAction[] = [
       {
+        glyph: '#',
+        label: t(showOriginBadges ? 'boxes.originBadges.hide' : 'boxes.originBadges.show'),
+        active: showOriginBadges,
+        onPress: () => setPreferences({ showOriginBadges: !showOriginBadges }),
+        testID: `box-origin-badges-${groupIndex}`,
+      },
+      {
         glyph: '+',
         label: t('boxes.tabs.new'),
         disabled: !canOpenTab(workspace),
@@ -542,6 +552,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         pokemon={pokemon}
         update={update}
         slotLabel={slotLabel}
+        slotBadge={slotBadge}
         onSlotPress={onSlotPress}
         onRename={setRenaming}
       />

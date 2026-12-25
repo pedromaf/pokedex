@@ -10,6 +10,7 @@ export type Preferences = {
   cryStyle: CryStyle;
   playCryOnOpen: boolean;
   language: LanguagePreference;
+  showOriginBadges: boolean;
 };
 
 const STORAGE_KEY = 'pokedex.preferences';
@@ -18,6 +19,7 @@ const defaults: Preferences = {
   cryStyle: 'latest',
   playCryOnOpen: false,
   language: 'system',
+  showOriginBadges: true,
 };
 
 const listeners = new Set<() => void>();
