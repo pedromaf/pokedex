@@ -459,7 +459,8 @@ try {
   await page.goto(`${baseUrl}/pokedex`, { waitUntil: 'networkidle' });
   await page.getByTestId('pokedex-species-25').click();
   await expectText(page.getByTestId('pokedex-panel-stats'), '320');
-  await page.getByTestId('pokedex-next').click();
+  await expectText(page.getByTestId('pokedex-panel-evolution'), 'Raichu');
+  await page.getByTestId('pokedex-evolution-26').click();
   await expectText(page.getByTestId('pokedex-panel-data'), '#0026');
   console.log('checked pokedex detail');
 } catch (error) {

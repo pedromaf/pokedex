@@ -437,7 +437,7 @@
       "weight": "Weight",
       "abilities": "Abilities",
       "hidden": "{{name}} (hidden)",
-      "localNumbers": "Local №",
+      "localNumbers": "Number in game dexes",
       "evYield": "EV yield",
       "catchRate": "Catch rate",
       "friendship": "Base friendship",
@@ -458,6 +458,56 @@
       "speed": "Speed",
       "total": "Total"
     },
-    "defensesHint": "Damage multiplier taken from each move type."
+    "defensesHint": "Damage multiplier taken from each move type.",
+    "evolution": {
+      "none": "This Pokémon does not evolve.",
+      "triggers": {
+        "levelUp": "Level up",
+        "level": "Level {{level}}",
+        "inBattleLevel": "Level {{level}} in battle",
+        "trade": "Trade",
+        "useItem": "Use {{item}}",
+        "shed": "Level 20 with a free party slot and a Poké Ball in the bag",
+        "spin": "Spin around holding a Sweet",
+        "towerOfDarkness": "Train in the Tower of Darkness",
+        "towerOfWaters": "Train in the Tower of Waters",
+        "threeCriticalHits": "Land 3 critical hits in one battle",
+        "takeDamage": "Take at least {{damage}} damage and walk under the stone arch",
+        "agileStyle": "Use {{move}} in Agile Style {{count}} times",
+        "strongStyle": "Use {{move}} in Strong Style {{count}} times",
+        "recoilDamage": "Lose {{damage}} HP from recoil without fainting",
+        "useMove": "Use {{move}} {{count}} times",
+        "threeDefeatedBisharp": "Defeat 3 Bisharp holding a Leader's Crest",
+        "gimmighoulCoins": "Collect 999 Gimmighoul Coins",
+        "meltanCandies": "400 Meltan Candy (Pokémon GO)",
+        "other": "Special condition"
+      },
+      "modifiers": {
+        "heldItem": "holding {{item}}",
+        "day": "during the day",
+        "night": "at night",
+        "dusk": "at dusk",
+        "fullMoon": "under a full moon",
+        "knownMove": "knowing {{move}}",
+        "knownMoveType": "knowing a {{type}}-type move",
+        "happiness": "with high friendship",
+        "beauty": "with high beauty",
+        "affection": "with high affection",
+        "location": "at {{location}}",
+        "female": "female",
+        "male": "male",
+        "rain": "while raining",
+        "upsideDown": "with the console upside down",
+        "tradeSpecies": "traded for {{species}}",
+        "partySpecies": "with {{species}} in the party",
+        "partyType": "with a {{type}}-type Pokémon in the party",
+        "attackHigher": "Attack higher than Defense",
+        "attackLower": "Attack lower than Defense",
+        "attackEqual": "Attack equal to Defense",
+        "steps": "after walking {{steps}} steps with it"
+      },
+      "more_one": "+{{count}} variation",
+      "more_other": "+{{count}} variations"
+    }
   }
 }
