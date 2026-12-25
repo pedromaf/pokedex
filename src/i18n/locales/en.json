@@ -341,7 +341,8 @@
     "add": "Add to HOME",
     "allGenerations": "All generations",
     "addMissing": "Add the {{count}} missing to HOME",
-    "adding": "Adding…"
+    "adding": "Adding…",
+    "addShort": "Add"
   },
   "dashboard": {
     "livingDex": "Living Dex",
