@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Toggle } from '@/components/toggle';
 import { usePreferences } from '@/data/preferences';
@@ -19,14 +20,24 @@ type SheetProps = {
   forms: ReadonlyMap<number, Form>;
   progress: ProgressMap;
   onChange: (formId: number, progress: FormProgress | null) => void;
+  onCatchAll: (formIds: number[]) => void;
   onClose: () => void;
 };
 
 type StatusOption = DexStatus | 'none';
 
-export function SpeciesFormsSheet({ entry, speciesName, forms, progress, onChange, onClose }: SheetProps) {
+export function SpeciesFormsSheet({
+  entry,
+  speciesName,
+  forms,
+  progress,
+  onChange,
+  onCatchAll,
+  onClose,
+}: SheetProps) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
+  const uncaught = entry?.formIds.filter((formId) => progress.get(formId)?.status !== 'caught') ?? [];
 
   return (
     <Modal visible={entry !== null} transparent animationType="fade" onRequestClose={onClose}>
@@ -54,6 +65,17 @@ export function SpeciesFormsSheet({ entry, speciesName, forms, progress, onChang
                 </Pressable>
               </View>
               <AutoCry formId={entry.formIds[0]} />
+              {entry.formIds.length > 2 ? (
+                <View style={styles.bulk}>
+                  <Button
+                    label={t('dex.catchAll')}
+                    variant="secondary"
+                    disabled={uncaught.length === 0}
+                    onPress={() => onCatchAll(uncaught)}
+                    testID="species-forms-catch-all"
+                  />
+                </View>
+              ) : null}
               <ScrollView contentContainerStyle={styles.list}>
                 {entry.formIds.map((formId) => {
                   const form = forms.get(formId);
@@ -131,6 +153,10 @@ function FormRow({ form, progress, onChange }: FormRowProps) {
 }
 
 const styles = StyleSheet.create({
+  bulk: {
+    flexDirection: 'row',
+    marginBottom: spacing.sm,
+  },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
