@@ -18,7 +18,8 @@ export type DexNumbers = ReadonlyMap<number, ReadonlyMap<number, number>>;
 export type ResolvedOrigin = {
   versionGroup: OriginVersionGroup;
   pokedex: OriginPokedex | null;
-  number: number | null;
+  number: number;
+  national: boolean;
   badge: string;
 };
 
@@ -37,13 +38,15 @@ export function originDexOptions(
 }
 
 export function resolveOrigin(
-  origin: { versionGroup: OriginVersionGroup; pokedexId: number | null },
+  origin: { versionGroup: OriginVersionGroup; pokedexId: number | null; national?: boolean },
   speciesId: number,
   pokedexes: readonly OriginPokedex[],
   numbers: DexNumbers,
 ): ResolvedOrigin {
   const options = originDexOptions(pokedexes, numbers, origin.versionGroup.id, speciesId);
-  const pokedex = options.find((dex) => dex.id === origin.pokedexId) ?? options[0] ?? null;
+  const pokedex = origin.national
+    ? null
+    : (options.find((dex) => dex.id === origin.pokedexId) ?? options[0] ?? null);
   const primary = pokedexes
     .filter((dex) => dex.versionGroupId === origin.versionGroup.id)
     .sort(byDexOrder)[0];
@@ -51,7 +54,8 @@ export function resolveOrigin(
   return {
     versionGroup: origin.versionGroup,
     pokedex,
-    number: pokedex ? (numbers.get(pokedex.id)?.get(speciesId) ?? null) : null,
+    number: (pokedex ? numbers.get(pokedex.id)?.get(speciesId) : undefined) ?? speciesId,
+    national: pokedex === null,
     badge: `${origin.versionGroup.shortName}${suffix}`,
   };
 }

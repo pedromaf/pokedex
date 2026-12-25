@@ -34,7 +34,7 @@ export function buildSlotBadges(
     const origin =
       versionGroup && species
         ? resolveOrigin(
-            { versionGroup, pokedexId: entry.originPokedexId },
+            { versionGroup, pokedexId: entry.originPokedexId, national: entry.originDexNational },
             species.id,
             reference.pokedexes,
             reference.dexNumbers,
@@ -42,7 +42,8 @@ export function buildSlotBadges(
         : null;
     badges.set(entry.id, {
       origin: origin?.badge ?? null,
-      number: origin?.number ?? null,
+      number: origin?.number ?? species?.id ?? null,
+      national: origin?.national ?? true,
       ball: entry.ballId !== null ? (balls.get(entry.ballId) ?? null) : null,
       gender: genderOf(entry, reference, species?.genderRate),
     });

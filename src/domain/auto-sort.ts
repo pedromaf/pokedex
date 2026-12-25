@@ -16,6 +16,7 @@ export type SortablePokemon = {
   isShiny: boolean;
   originGameId: number | null;
   originPokedexId: number | null;
+  originDexNational?: boolean;
   countsForLivingDex: boolean;
 };
 

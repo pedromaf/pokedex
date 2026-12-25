@@ -17,6 +17,7 @@ const GENDER_MIN_SIZE = 72;
 export type SlotBadge = {
   origin: string | null;
   number: number | null;
+  national: boolean;
   ball: string | null;
   gender: GenderMark | null;
 };
@@ -75,7 +76,7 @@ function BoxSlotView({
   const showRow =
     badge !== null &&
     size >= BADGE_MIN_SIZE &&
-    (badge.origin !== null || (badge.gender !== null && size >= GENDER_MIN_SIZE));
+    (badge.origin !== null || badge.number !== null || (badge.gender !== null && size >= GENDER_MIN_SIZE));
 
   return (
     <GestureDetector gesture={pan}>
@@ -122,13 +123,15 @@ function BoxSlotView({
                 </Text>
               ) : pokemon && showRow && !dragging ? (
                 <View style={styles.badgeRow} pointerEvents="none">
-                  {badge.origin ? (
+                  {badge.origin !== null || badge.number !== null ? (
                     <Text
                       style={[styles.chip, { fontSize: badgeFont, lineHeight: badgeFont + 3 }]}
                       numberOfLines={1}>
                       {badge.origin}
                       {badge.number !== null ? (
-                        <Text style={styles.chipNumber}>{` ${String(badge.number).padStart(3, '0')}`}</Text>
+                        <Text style={styles.chipNumber}>
+                          {`${badge.origin ? ' ' : ''}${String(badge.number).padStart(badge.national ? 4 : 3, '0')}`}
+                        </Text>
                       ) : null}
                     </Text>
                   ) : (

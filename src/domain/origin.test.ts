@@ -76,11 +76,23 @@ describe('resolveOrigin', () => {
     ).toBe(31);
   });
 
-  it('keeps games without dexes to their short name', () => {
+  it('shows the national number for games without dexes', () => {
     expect(resolveOrigin({ versionGroup: go, pokedexId: null }, 25, pokedexes, numbers)).toMatchObject({
       pokedex: null,
-      number: null,
+      number: 25,
+      national: true,
       badge: 'GO',
+    });
+  });
+
+  it('uses the national number when it is chosen over the game dexes', () => {
+    expect(
+      resolveOrigin({ versionGroup: scarletViolet, pokedexId: 32, national: true }, 194, pokedexes, numbers),
+    ).toMatchObject({
+      pokedex: null,
+      number: 194,
+      national: true,
+      badge: 'SV',
     });
   });
 });
