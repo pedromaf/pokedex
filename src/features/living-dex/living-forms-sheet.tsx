@@ -32,7 +32,8 @@ type SheetProps = {
   forms: ReadonlyMap<number, Form>;
   obtained: ReadonlyMap<number, OwnedPokemon>;
   locate: (pokemon: OwnedPokemon) => PokemonLocation | null;
-  onOpenBox: (location: PokemonLocation) => void;
+  onSearchForm: (formId: number) => void;
+  onSearchSpecies: (speciesId: number) => void;
   onClose: () => void;
 };
 
@@ -43,9 +44,11 @@ export function LivingFormsSheet({
   forms,
   obtained,
   locate,
-  onOpenBox,
+  onSearchForm,
+  onSearchSpecies,
   onClose,
 }: SheetProps) {
+  const { t } = useTranslation();
   const { wide } = useModalLayout();
 
   if (!entry) return null;
@@ -77,6 +80,16 @@ export function LivingFormsSheet({
         }
         onClose={onClose}
         closeTestID="living-forms-close">
+        {entry.formIds.some((formId) => obtained.has(formId)) ? (
+          <View style={styles.bulk}>
+            <Button
+              label={t('livingDex.searchSpecies')}
+              variant="secondary"
+              onPress={() => onSearchSpecies(entry.speciesId)}
+              testID="living-search-species"
+            />
+          </View>
+        ) : null}
         <AddMissing
           forms={entry.formIds.flatMap((formId) => {
             const form = forms.get(formId);
@@ -97,7 +110,7 @@ export function LivingFormsSheet({
                 mode={mode}
                 pokemon={pokemon}
                 location={pokemon ? locate(pokemon) : null}
-                onOpenBox={onOpenBox}
+                onSearch={onSearchForm}
                 compact={grid}
               />
             </View>
@@ -160,13 +173,13 @@ type FormRowProps = {
   mode: LivingDexMode;
   pokemon: OwnedPokemon | undefined;
   location: PokemonLocation | null;
-  onOpenBox: (location: PokemonLocation) => void;
+  onSearch: (formId: number) => void;
   compact: boolean;
 };
 
 const NARROW_ROW = 480;
 
-function FormRow({ form, mode, pokemon, location, onOpenBox, compact }: FormRowProps) {
+function FormRow({ form, mode, pokemon, location, onSearch, compact }: FormRowProps) {
   const { t } = useTranslation();
   const { contentWidth } = useLayout();
   const { play } = useCry(form.id);
@@ -226,10 +239,10 @@ function FormRow({ form, mode, pokemon, location, onOpenBox, compact }: FormRowP
       <View>
         {location ? (
           <Button
-            label={t('livingDex.openBox')}
+            label={t('livingDex.searchForm')}
             variant="secondary"
-            onPress={() => onOpenBox(location)}
-            testID={`living-open-${form.id}`}
+            onPress={() => onSearch(form.id)}
+            testID={`living-search-${form.id}`}
           />
         ) : !pokemon ? (
           <Button

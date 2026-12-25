@@ -436,13 +436,14 @@
       "forms": "Formas"
     },
     "missing": "Faltando",
-    "openBox": "Abrir caixa",
     "add": "Adicionar ao HOME",
     "allGenerations": "Todas as gerações",
     "addMissing": "Adicionar as {{count}} faltantes ao HOME",
     "adding": "Adicionando…",
     "addShort": "Adicionar",
-    "homeOnly": "Conta os Pokémon que estão no HOME."
+    "homeOnly": "Conta os Pokémon que estão no HOME.",
+    "searchForm": "Buscar no HOME",
+    "searchSpecies": "Buscar todos da espécie no HOME"
   },
   "dashboard": {
     "livingDex": "Living Dex",
