@@ -41,7 +41,9 @@ const styles = StyleSheet.create({
   option: {
     flex: 1,
     paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
     alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: radius.sm - 2,
   },
   selected: {
@@ -50,6 +52,7 @@ const styles = StyleSheet.create({
   label: {
     color: colors.textMuted,
     fontWeight: '500',
+    textAlign: 'center',
   },
   selectedLabel: {
     color: colors.text,
