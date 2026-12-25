@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { type DraftDiff } from '@/domain/sandbox';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, useLayout } from '@/theme';
 
 type SandboxBarProps = {
   name: string;
@@ -25,7 +25,9 @@ export function describeChanges(diff: DraftDiff, t: TFunction): string {
 
 export function SandboxBar({ name, diff, busy, onApply, onSort, onExit, onDiscard }: SandboxBarProps) {
   const { t } = useTranslation();
+  const { desktop } = useLayout();
   const changed = diff !== null && (diff.moved > 0 || diff.boxesMoved > 0);
+  const action = !desktop && styles.actionPhone;
 
   return (
     <View style={styles.bar} testID="sandbox-bar">
@@ -42,28 +44,41 @@ export function SandboxBar({ name, diff, busy, onApply, onSort, onExit, onDiscar
           {t('boxes.sandbox.hint')}
         </Text>
       </View>
-      <View style={styles.actions}>
-        <Button label={t('boxes.sandbox.exit')} variant="secondary" onPress={onExit} testID="sandbox-exit" />
-        <Button
-          label={t('boxes.sandbox.sort.button')}
-          variant="secondary"
-          onPress={onSort}
-          disabled={busy}
-          testID="sandbox-sort"
-        />
-        <Button
-          label={t('boxes.sandbox.discard')}
-          variant="secondary"
-          onPress={onDiscard}
-          disabled={busy}
-          testID="sandbox-discard"
-        />
-        <Button
-          label={t('boxes.sandbox.apply')}
-          onPress={onApply}
-          disabled={busy || !changed}
-          testID="sandbox-apply"
-        />
+      <View style={[styles.actions, !desktop && styles.actionsPhone]}>
+        <View style={action}>
+          <Button
+            label={t('boxes.sandbox.exit')}
+            variant="secondary"
+            onPress={onExit}
+            testID="sandbox-exit"
+          />
+        </View>
+        <View style={action}>
+          <Button
+            label={t('boxes.sandbox.sort.button')}
+            variant="secondary"
+            onPress={onSort}
+            disabled={busy}
+            testID="sandbox-sort"
+          />
+        </View>
+        <View style={action}>
+          <Button
+            label={t('boxes.sandbox.discard')}
+            variant="secondary"
+            onPress={onDiscard}
+            disabled={busy}
+            testID="sandbox-discard"
+          />
+        </View>
+        <View style={action}>
+          <Button
+            label={t('boxes.sandbox.apply')}
+            onPress={onApply}
+            disabled={busy || !changed}
+            testID="sandbox-apply"
+          />
+        </View>
       </View>
     </View>
   );
@@ -116,5 +131,12 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     gap: spacing.sm,
+  },
+  actionsPhone: {
+    flexBasis: '100%',
+    flexWrap: 'wrap',
+  },
+  actionPhone: {
+    flexGrow: 1,
   },
 });
