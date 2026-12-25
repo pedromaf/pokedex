@@ -17,6 +17,7 @@ import { useDragApi, useDragState } from './drag-context';
 import { useAreaSelection } from './use-area-selection';
 
 const HOLD_TO_OPEN_MS = 1500;
+const EMPTY_SLOTS: ReadonlySet<number> = new Set();
 
 export function overviewZoneId(zoneId: string, page: number): string {
   return `${zoneId}:overview:${page}`;
@@ -35,6 +36,7 @@ type BoxOverviewProps = {
   slotSize: number;
   zoneId: string;
   testPrefix: string;
+  matches: ReadonlySet<string> | null;
   selecting: boolean;
   selected: ReadonlySet<string>;
   moveMode: BoxMoveMode;
@@ -54,6 +56,7 @@ export function BoxOverview({
   slotSize,
   zoneId,
   testPrefix,
+  matches,
   selecting,
   selected,
   moveMode,
@@ -99,6 +102,18 @@ export function BoxOverview({
     }
     return map;
   }, [pokemon]);
+
+  const matched = useMemo(() => {
+    if (matches === null) return null;
+    const map = new Map<string, Set<number>>();
+    for (const entry of pokemon) {
+      if (entry.boxId === null || entry.slot === null || !matches.has(entry.id)) continue;
+      const slots = map.get(entry.boxId) ?? new Set<number>();
+      slots.add(entry.slot);
+      map.set(entry.boxId, slots);
+    }
+    return map;
+  }, [matches, pokemon]);
 
   const turn = useCallback(
     (step: number) => setPage((current) => (current + step + pageCount) % pageCount),
@@ -288,6 +303,7 @@ export function BoxOverview({
               index={index}
               offset={offset}
               occupied={box ? occupied.get(box.id) : undefined}
+              matched={matched === null ? null : ((box ? matched.get(box.id) : undefined) ?? EMPTY_SLOTS)}
               slotsPerBox={storage.slotsPerBox}
               current={index === currentIndex}
               targeted={hover !== null && hover.zoneId === pageZone && hover.slot === offset}
@@ -319,6 +335,7 @@ type BoxTileProps = {
   index: number;
   offset: number;
   occupied: Map<number, boolean> | undefined;
+  matched: ReadonlySet<number> | null;
   slotsPerBox: number;
   current: boolean;
   targeted: boolean;
@@ -344,6 +361,7 @@ const BoxTile = memo(function BoxTile({
   index,
   offset,
   occupied,
+  matched,
   slotsPerBox,
   current,
   targeted,
@@ -404,6 +422,7 @@ const BoxTile = memo(function BoxTile({
             inArea && styles.tileInArea,
             targeted && styles.tileTargeted,
             dragging && styles.tileDragging,
+            matched !== null && matched.size === 0 && styles.tileUnmatched,
           ]}
           testID={testID}>
           <View style={styles.tileContent} pointerEvents="none">
@@ -419,10 +438,17 @@ const BoxTile = memo(function BoxTile({
                     { width: cell - 2, height: cell - 2, borderRadius: (cell - 2) / 3 },
                     occupied?.has(slot) && styles.dotFilled,
                     occupied?.get(slot) && styles.dotShiny,
+                    matched !== null && occupied?.has(slot) && !matched.has(slot) && styles.dotUnmatched,
+                    matched?.has(slot) && styles.dotMatched,
                   ]}
                 />
               ))}
             </View>
+            {matched !== null && matched.size > 0 ? (
+              <View style={styles.matchCount} testID={`${testID}-matches`}>
+                <Text style={styles.matchCountText}>{matched.size}</Text>
+              </View>
+            ) : null}
             {selected ? (
               <View style={styles.check}>
                 <Text style={styles.checkGlyph}>✓</Text>
@@ -601,5 +627,31 @@ const styles = StyleSheet.create({
   },
   dotShiny: {
     backgroundColor: colors.shiny,
+  },
+  dotUnmatched: {
+    opacity: 0.25,
+  },
+  dotMatched: {
+    backgroundColor: colors.text,
+  },
+  tileUnmatched: {
+    opacity: 0.4,
+  },
+  matchCount: {
+    position: 'absolute',
+    top: 1,
+    right: 1,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  matchCountText: {
+    color: colors.text,
+    fontSize: 10,
+    fontWeight: '700',
   },
 });

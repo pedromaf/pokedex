@@ -31,6 +31,7 @@ type BoxPaneProps = {
   sandbox: boolean;
   changedSlots: ReadonlySet<string> | null;
   focusedId: string | null;
+  matches: ReadonlySet<string> | null;
   pokemon: OwnedPokemon[];
   update: (change: (workspace: Workspace) => Workspace) => void;
   slotLabel: (pokemon: OwnedPokemon | null, slot: number) => string;
@@ -60,6 +61,7 @@ export function BoxPane({
   sandbox,
   changedSlots,
   focusedId,
+  matches,
   pokemon,
   update,
   slotLabel,
@@ -201,6 +203,7 @@ export function BoxPane({
                     onRename={onRename}
                     changedSlots={changedSlots}
                     focusedId={focusedId}
+                    matches={matches}
                     selecting={selectingPokemon}
                     selection={selection}
                     onToggleSelecting={toggleSelectingPokemon}
@@ -217,6 +220,7 @@ export function BoxPane({
                     slotSize={slotSize}
                     zoneId={zoneIdFor(groupIndex)}
                     testPrefix={testPrefix}
+                    matches={matches}
                     selecting={selecting}
                     selected={selectedBoxes}
                     moveMode={moveMode}

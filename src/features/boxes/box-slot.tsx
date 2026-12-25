@@ -33,6 +33,7 @@ type BoxSlotProps = {
   inArea: boolean;
   changed: boolean;
   focused: boolean;
+  dimmed: boolean;
   dragSource: boolean;
   onPress: () => void;
   onGestureStart: (x: number, y: number) => void;
@@ -54,6 +55,7 @@ function BoxSlotView({
   inArea,
   changed,
   focused,
+  dimmed,
   dragSource,
   onPress,
   onGestureStart,
@@ -100,7 +102,9 @@ function BoxSlotView({
           {({ hovered: pointerOver }) => (
             <>
               {pokemon ? (
-                <View style={[styles.content, dragging && styles.dragging]} pointerEvents="none">
+                <View
+                  style={[styles.content, dimmed && styles.dimmed, dragging && styles.dragging]}
+                  pointerEvents="none">
                   <PokemonSprite formId={pokemon.formId} shiny={pokemon.isShiny} size={size - 6} />
                   {pokemon.isShiny || pokemon.isAlpha || pokemon.hasGigantamax ? (
                     <View style={styles.marks}>
@@ -175,6 +179,9 @@ const styles = StyleSheet.create({
   },
   changed: {
     borderColor: colors.sandbox,
+  },
+  dimmed: {
+    opacity: 0.18,
   },
   focused: {
     borderColor: colors.text,
