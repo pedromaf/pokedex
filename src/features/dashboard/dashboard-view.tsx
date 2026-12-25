@@ -1,5 +1,5 @@
 import { type Href, router } from 'expo-router';
-import { type PropsWithChildren } from 'react';
+import { type PropsWithChildren, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -8,6 +8,7 @@ import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { ProgressBar } from '@/components/progress-bar';
 import { useHover } from '@/components/use-hover';
+import { ShinyIcon } from '@/components/shiny-icon';
 import { useCatalog } from '@/data/catalog';
 import { type Save, useSaves } from '@/data/saves';
 import { useOwnedPokemon, useStorages } from '@/data/storage';
@@ -98,13 +99,14 @@ function Group({ title, children }: PropsWithChildren<{ title: string }>) {
 
 type CardProps = PropsWithChildren<{
   title: string;
+  icon?: ReactNode;
   subtitle?: string;
   accent?: string;
   href: Href;
   testID: string;
 }>;
 
-function Card({ title, subtitle, accent, href, testID, children }: CardProps) {
+function Card({ title, icon, subtitle, accent, href, testID, children }: CardProps) {
   const { hovered, hoverProps } = useHover();
 
   return (
@@ -116,9 +118,12 @@ function Card({ title, subtitle, accent, href, testID, children }: CardProps) {
       style={({ pressed }) => [styles.card, hovered && styles.cardHovered, pressed && styles.pressed]}>
       <View style={styles.cardHeader}>
         <View style={styles.titles}>
-          <Text style={[styles.cardTitle, accent ? { color: accent } : null]} numberOfLines={1}>
-            {title}
-          </Text>
+          <View style={styles.titleRow}>
+            {icon}
+            <Text style={[styles.cardTitle, accent ? { color: accent } : null]} numberOfLines={1}>
+              {title}
+            </Text>
+          </View>
           {subtitle ? (
             <Text style={styles.meta} numberOfLines={1}>
               {subtitle}
@@ -138,7 +143,8 @@ function LivingCard({ mode, progress }: { mode: LivingDexMode; progress: LivingD
 
   return (
     <Card
-      title={`${shiny ? '★ ' : ''}${t(`dashboard.${mode}`)}`}
+      title={t(`dashboard.${mode}`)}
+      icon={shiny ? <ShinyIcon size={18} /> : undefined}
       accent={shiny ? colors.shiny : undefined}
       href={{ pathname: '/living-dex', params: { mode } }}
       testID={`dashboard-living-${mode}`}>
@@ -179,6 +185,11 @@ function SaveCard({ save, group }: { save: Save; group: CatalogGroup | undefined
 }
 
 const styles = StyleSheet.create({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   content: {
     gap: spacing.xl,
     paddingBottom: spacing.xxl,

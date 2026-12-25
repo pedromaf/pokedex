@@ -385,7 +385,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
     if (!entry) return t('boxes.emptySlot', { number: slot + 1 });
     const form = referenceData.forms.get(entry.formId);
     const name = entry.nickname ?? (form ? referenceData.species.get(form.speciesId)?.name : undefined) ?? '';
-    return entry.isShiny ? `${name} ★` : name;
+    return entry.isShiny ? t('boxes.shinyName', { name }) : name;
   }
 
   function onSlotPress(storage: Storage, box: Box, slot: number, entry: OwnedPokemon | null) {

@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { ModalBody, ModalCard, ModalHeader, useModalLayout } from '@/components/modal-card';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Toggle } from '@/components/toggle';
+import { ShinyLabel } from '@/components/shiny-icon';
 import { usePreferences } from '@/data/preferences';
 import { type Form } from '@/data/reference';
 import { type DexEntry, type DexStatus, type FormProgress, type ProgressMap, withShiny } from '@/domain/dex';
@@ -129,7 +130,7 @@ function FormRow({ form, progress, onChange }: FormRowProps) {
           }
         />
         <View style={styles.shinyRow}>
-          <Text style={[styles.shinyLabel, shiny && styles.shinyOn]}>★ {t('dex.shinyCaught')}</Text>
+          <ShinyLabel label={t('dex.shinyCaught')} active={shiny} />
           <Toggle
             value={shiny}
             accessibilityLabel={t('dex.shinyCaught')}
@@ -175,11 +176,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  shinyLabel: {
-    color: colors.textMuted,
-  },
-  shinyOn: {
-    color: colors.shiny,
   },
 });

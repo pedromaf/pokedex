@@ -9,6 +9,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { SelectField } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
 import { Toggle } from '@/components/toggle';
+import { ShinyLabel } from '@/components/shiny-icon';
 import { type FormGender, type ReferenceData } from '@/data/reference';
 import { type OwnedPokemon, type PokemonDetails } from '@/data/storage';
 import {
@@ -345,7 +346,7 @@ function PokemonDetailsForm({
         />
         <View style={pair}>
           <View style={[styles.switchRow, half]}>
-            <Text style={[styles.switchLabel, isShiny && styles.shinyOn]}>★ {t('boxes.pokemon.shiny')}</Text>
+            <ShinyLabel label={t('boxes.pokemon.shiny')} active={isShiny} />
             <Toggle
               value={isShiny}
               onValueChange={setIsShiny}
@@ -418,9 +419,6 @@ const styles = StyleSheet.create({
   },
   switchLabel: {
     color: colors.text,
-  },
-  shinyOn: {
-    color: colors.shiny,
   },
   notes: {
     minHeight: 80,

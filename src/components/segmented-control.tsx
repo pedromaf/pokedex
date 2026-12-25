@@ -1,8 +1,9 @@
+import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/theme';
 
-type Option<T extends string> = { value: T; label: string; testID?: string };
+type Option<T extends string> = { value: T; label: string; icon?: ReactNode; testID?: string };
 
 type SegmentedControlProps<T extends string> = {
   options: Option<T>[];
@@ -23,7 +24,10 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
             testID={option.testID}
             onPress={() => onChange(option.value)}
             style={[styles.option, selected && styles.selected]}>
-            <Text style={[styles.label, selected && styles.selectedLabel]}>{option.label}</Text>
+            <View style={styles.content}>
+              {option.icon}
+              <Text style={[styles.label, selected && styles.selectedLabel]}>{option.label}</Text>
+            </View>
           </Pressable>
         );
       })}
@@ -45,6 +49,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.sm - 2,
+  },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   selected: {
     backgroundColor: colors.border,

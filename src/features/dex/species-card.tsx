@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useWebContextMenu } from '@/components/use-web-context-menu';
 import { useWebTitle } from '@/components/use-web-title';
+import { ShinyIcon } from '@/components/shiny-icon';
 import { type DexEntry, type EntryStatus } from '@/domain/dex';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { colors, radius, spacing } from '@/theme';
@@ -53,7 +54,7 @@ function SpeciesCardView({
       ]}>
       <View style={styles.top}>
         <Text style={styles.number}>{String(entry.entryNumber).padStart(3, '0')}</Text>
-        {shiny ? <Text style={styles.shiny}>★</Text> : null}
+        {shiny ? <ShinyIcon size={13} /> : null}
       </View>
       <View style={[styles.sprite, status === 'none' && styles.unseen, status === 'seen' && styles.seen]}>
         <PokemonSprite formId={spriteFormId} shiny={spriteShiny} size={64} />
@@ -111,10 +112,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 11,
     fontVariant: ['tabular-nums'],
-  },
-  shiny: {
-    color: colors.shiny,
-    fontSize: 12,
   },
   sprite: {
     alignItems: 'center',

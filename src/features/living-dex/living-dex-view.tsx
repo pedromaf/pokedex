@@ -10,6 +10,7 @@ import { LoadError } from '@/components/load-error';
 import { ProgressBar } from '@/components/progress-bar';
 import { SearchField } from '@/components/search-field';
 import { SegmentedControl } from '@/components/segmented-control';
+import { ShinyIcon } from '@/components/shiny-icon';
 import { setBoxWorkspace } from '@/data/box-workspace';
 import { useLivingDexSettings } from '@/data/living-dex-settings';
 import { useReferenceData } from '@/data/reference';
@@ -136,7 +137,12 @@ export function LivingDexView() {
           <SegmentedControl<LivingDexMode>
             options={[
               { value: 'normal', label: t('livingDex.modes.normal'), testID: 'living-mode-normal' },
-              { value: 'shiny', label: `★ ${t('livingDex.modes.shiny')}`, testID: 'living-mode-shiny' },
+              {
+                value: 'shiny',
+                label: t('livingDex.modes.shiny'),
+                icon: <ShinyIcon />,
+                testID: 'living-mode-shiny',
+              },
             ]}
             value={mode}
             onChange={setMode}

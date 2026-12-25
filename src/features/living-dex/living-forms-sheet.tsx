@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ModalBody, ModalCard, ModalHeader, useModalLayout } from '@/components/modal-card';
+import { ShinyIcon } from '@/components/shiny-icon';
 import { type Form } from '@/data/reference';
 import { type Box, findFirstFreeSlot, type OwnedPokemon, useCreatePokemon } from '@/data/storage';
 import { type DexEntry } from '@/domain/dex';
@@ -56,7 +57,12 @@ export function LivingFormsSheet({
         title={
           <>
             {speciesName}
-            {mode === 'shiny' ? <Text style={styles.shinyMark}> ★</Text> : null}
+            {mode === 'shiny' ? (
+              <>
+                {' '}
+                <ShinyIcon size={18} />
+              </>
+            ) : null}
           </>
         }
         onClose={onClose}
@@ -232,9 +238,6 @@ const styles = StyleSheet.create({
   bulk: {
     alignItems: 'flex-start',
     gap: spacing.xs,
-  },
-  shinyMark: {
-    color: colors.shiny,
   },
   list: {
     gap: spacing.sm,

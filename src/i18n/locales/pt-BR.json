@@ -330,7 +330,8 @@
       "pointer": "Suas caixas estão vazias. Clique num espaço vazio para adicionar um Pokémon; depois arraste para organizar.",
       "touch": "Suas caixas estão vazias. Toque num espaço vazio para adicionar um Pokémon; depois arraste para organizar."
     },
-    "sentTo": "Enviado para {{location}}."
+    "sentTo": "Enviado para {{location}}.",
+    "shinyName": "{{name}} (shiny)"
   },
   "livingDex": {
     "modes": {

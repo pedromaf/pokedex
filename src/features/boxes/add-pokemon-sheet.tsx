@@ -10,6 +10,7 @@ import { SelectField } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
 import { Toggle } from '@/components/toggle';
 import { useHover } from '@/components/use-hover';
+import { ShinyLabel } from '@/components/shiny-icon';
 import { useCatalog } from '@/data/catalog';
 import { useDexEntries } from '@/data/dex-entries';
 import { type Form, type ReferenceData, type Species } from '@/data/reference';
@@ -263,7 +264,7 @@ export function AddPokemonSheet({
           </ScrollView>
           <ModalFooter>
             <View style={styles.shinyRow}>
-              <Text style={[styles.shinyLabel, shiny && styles.shinyOn]}>★ {t('boxes.pokemon.shiny')}</Text>
+              <ShinyLabel label={t('boxes.pokemon.shiny')} active={shiny} />
               <Toggle
                 value={shiny}
                 onValueChange={setShiny}
@@ -411,11 +412,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-  },
-  shinyLabel: {
-    color: colors.textMuted,
-  },
-  shinyOn: {
-    color: colors.shiny,
   },
 });
