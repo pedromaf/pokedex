@@ -72,9 +72,14 @@ async function addPokemon(slot: string, query: string, speciesId: number) {
   await page.getByTestId(slot).click();
   await page.getByTestId('add-pokemon-search').fill(query);
   await page.getByTestId(`add-species-${speciesId}`).click();
-  if (await page.getByTestId('add-confirm').isDisabled()) await page.getByTestId(`add-form-${speciesId}`).click();
-  await page.getByTestId('add-confirm').click();
-  await page.getByTestId('pokemon-sheet').waitFor({ timeout: 15000 });
+  const sheet = page.getByTestId('pokemon-sheet');
+  const confirm = page.getByTestId('add-confirm');
+  await sheet.or(confirm).first().waitFor({ timeout: 15000 });
+  if (await confirm.isVisible()) {
+    if (await confirm.isDisabled()) await page.getByTestId(`add-form-${speciesId}`).click();
+    await confirm.click();
+  }
+  await sheet.waitFor({ timeout: 15000 });
   await page.getByTestId('pokemon-sheet-close').click();
 }
 
