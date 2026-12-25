@@ -148,7 +148,8 @@
     "status": {
       "none": "—",
       "seen": "Seen",
-      "caught": "Caught"
+      "caught": "Caught",
+      "unmarked": "Not marked"
     },
     "forms": {
       "default": "Default",
