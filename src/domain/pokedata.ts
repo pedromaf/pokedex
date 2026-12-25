@@ -95,6 +95,8 @@ export const MOVE_METHOD = {
   egg: 2,
   tutor: 3,
   machine: 4,
+  train: 12,
+  reminder: 13,
 } as const;
 
 export function damageFactor(
