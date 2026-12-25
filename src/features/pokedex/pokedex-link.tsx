@@ -6,10 +6,13 @@ import { useHover } from '@/components/use-hover';
 import { colors } from '@/theme';
 
 export function openPokedexDetail(speciesId: number, formSlug?: string) {
-  router.push({
-    pathname: '/pokedex/detail',
-    params: formSlug ? { id: String(speciesId), form: formSlug } : { id: String(speciesId) },
-  });
+  router.push(
+    {
+      pathname: '/pokedex/detail',
+      params: formSlug ? { id: String(speciesId), form: formSlug } : { id: String(speciesId) },
+    },
+    { withAnchor: true },
+  );
 }
 
 export function PokedexLink({ onPress, testID }: { onPress: () => void; testID?: string }) {
