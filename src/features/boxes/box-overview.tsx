@@ -89,11 +89,11 @@ export function BoxOverview({
   const draggedBoxes = item?.type === 'boxes' ? new Set(item.boxIds) : null;
 
   const occupied = useMemo(() => {
-    const map = new Map<string, Set<number>>();
+    const map = new Map<string, Map<number, boolean>>();
     for (const entry of pokemon) {
       if (entry.boxId === null || entry.slot === null) continue;
-      const slots = map.get(entry.boxId) ?? new Set<number>();
-      slots.add(entry.slot);
+      const slots = map.get(entry.boxId) ?? new Map<number, boolean>();
+      slots.set(entry.slot, entry.isShiny);
       map.set(entry.boxId, slots);
     }
     return map;
@@ -315,7 +315,7 @@ type BoxTileProps = {
   box: Box | null;
   index: number;
   offset: number;
-  occupied: Set<number> | undefined;
+  occupied: Map<number, boolean> | undefined;
   slotsPerBox: number;
   current: boolean;
   targeted: boolean;
@@ -415,6 +415,7 @@ const BoxTile = memo(function BoxTile({
                     styles.dot,
                     { width: cell - 2, height: cell - 2, borderRadius: (cell - 2) / 3 },
                     occupied?.has(slot) && styles.dotFilled,
+                    occupied?.get(slot) && styles.dotShiny,
                   ]}
                 />
               ))}
@@ -594,5 +595,8 @@ const styles = StyleSheet.create({
   },
   dotFilled: {
     backgroundColor: colors.caught,
+  },
+  dotShiny: {
+    backgroundColor: colors.shiny,
   },
 });
