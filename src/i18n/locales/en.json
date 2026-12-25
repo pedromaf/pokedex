@@ -558,6 +558,8 @@
       },
       "reminder": "Move Reminder",
       "train": "Available moves"
-    }
+    },
+    "form": "Form",
+    "game": "Game"
   }
 }
