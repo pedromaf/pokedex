@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { ModalBody, ModalCard, ModalHeader, useModalLayout } from '@/components/modal-card';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Toggle } from '@/components/toggle';
 import { usePreferences } from '@/data/preferences';
@@ -10,7 +11,7 @@ import { type Form } from '@/data/reference';
 import { type DexEntry, type DexStatus, type FormProgress, type ProgressMap, withShiny } from '@/domain/dex';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
-import { colors, radius, spacing, useLayout } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 import { formLabel } from './form-label';
 
@@ -36,65 +37,53 @@ export function SpeciesFormsSheet({
   onClose,
 }: SheetProps) {
   const { t } = useTranslation();
-  const { desktop } = useLayout();
+  const { wide } = useModalLayout();
   const uncaught = entry?.formIds.filter((formId) => progress.get(formId)?.status !== 'caught') ?? [];
 
   return (
-    <Modal visible={entry !== null} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        style={[styles.backdrop, desktop && styles.backdropCentered]}
-        onPress={onClose}
-        accessibilityLabel={t('common.close')}>
-        <Pressable
-          style={[styles.sheet, desktop && styles.sheetCentered]}
-          onPress={() => undefined}
-          testID="species-forms-sheet">
-          {entry ? (
-            <>
-              <View style={styles.header}>
-                <View style={styles.titles}>
-                  <Text style={styles.number}>#{String(entry.entryNumber).padStart(3, '0')}</Text>
-                  <Text style={styles.title}>{speciesName}</Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={onClose}
-                  hitSlop={12}
-                  testID="species-forms-close">
-                  <Text style={styles.close}>{t('common.close')}</Text>
-                </Pressable>
+    <ModalCard
+      visible={entry !== null}
+      onRequestClose={onClose}
+      size={entry && entry.formIds.length > 1 ? 'lg' : 'md'}
+      testID="species-forms-sheet">
+      {entry ? (
+        <>
+          <ModalHeader
+            eyebrow={`#${String(entry.entryNumber).padStart(3, '0')}`}
+            title={speciesName}
+            onClose={onClose}
+            closeTestID="species-forms-close">
+            {entry.formIds.length > 2 ? (
+              <View style={styles.bulk}>
+                <Button
+                  label={t('dex.catchAll')}
+                  variant="secondary"
+                  disabled={uncaught.length === 0}
+                  onPress={() => onCatchAll(uncaught)}
+                  testID="species-forms-catch-all"
+                />
               </View>
-              <AutoCry formId={entry.formIds[0]} />
-              {entry.formIds.length > 2 ? (
-                <View style={styles.bulk}>
-                  <Button
-                    label={t('dex.catchAll')}
-                    variant="secondary"
-                    disabled={uncaught.length === 0}
-                    onPress={() => onCatchAll(uncaught)}
-                    testID="species-forms-catch-all"
+            ) : null}
+          </ModalHeader>
+          <AutoCry formId={entry.formIds[0]} />
+          <ModalBody contentContainerStyle={wide && entry.formIds.length > 1 && styles.grid}>
+            {entry.formIds.map((formId) => {
+              const form = forms.get(formId);
+              if (!form) return null;
+              return (
+                <View key={formId} style={wide && entry.formIds.length > 1 && styles.gridItem}>
+                  <FormRow
+                    form={form}
+                    progress={progress.get(formId)}
+                    onChange={(next) => onChange(formId, next)}
                   />
                 </View>
-              ) : null}
-              <ScrollView contentContainerStyle={styles.list}>
-                {entry.formIds.map((formId) => {
-                  const form = forms.get(formId);
-                  if (!form) return null;
-                  return (
-                    <FormRow
-                      key={formId}
-                      form={form}
-                      progress={progress.get(formId)}
-                      onChange={(next) => onChange(formId, next)}
-                    />
-                  );
-                })}
-              </ScrollView>
-            </>
-          ) : null}
-        </Pressable>
-      </Pressable>
-    </Modal>
+              );
+            })}
+          </ModalBody>
+        </>
+      ) : null}
+    </ModalCard>
   );
 }
 
@@ -156,66 +145,23 @@ function FormRow({ form, progress, onChange }: FormRowProps) {
 const styles = StyleSheet.create({
   bulk: {
     flexDirection: 'row',
-    marginBottom: spacing.sm,
   },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  backdropCentered: {
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  sheetCentered: {
-    maxWidth: 600,
-    borderRadius: radius.lg,
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 520,
-    maxHeight: '85%',
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  header: {
+  grid: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
   },
-  titles: {
-    gap: 2,
-  },
-  number: {
-    color: colors.textMuted,
-    fontVariant: ['tabular-nums'],
-  },
-  title: {
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: '700',
-  },
-  close: {
-    color: colors.textMuted,
-    fontWeight: '600',
-  },
-  list: {
-    gap: spacing.md,
-    paddingBottom: spacing.lg,
+  gridItem: {
+    flexBasis: '48%',
+    flexGrow: 1,
   },
   row: {
+    flexGrow: 1,
     flexDirection: 'row',
     gap: spacing.md,
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderRadius: radius.md,
-    padding: spacing.sm,
+    padding: spacing.md,
   },
   rowBody: {
     flex: 1,

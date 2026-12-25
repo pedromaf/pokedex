@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/button';
+import { ModalBody, ModalCard, ModalHeader, useModalLayout } from '@/components/modal-card';
 import { useHover } from '@/components/use-hover';
 import { SORT_STRATEGIES, type SortStrategy } from '@/domain/auto-sort';
 import { colors, radius, spacing } from '@/theme';
@@ -14,23 +14,26 @@ type AutoSortPickerProps = {
 
 export function AutoSortPicker({ visible, onPick, onClose }: AutoSortPickerProps) {
   const { t } = useTranslation();
+  const { wide } = useModalLayout();
   if (!visible) return null;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.dialog} onPress={() => undefined} testID="auto-sort-picker">
-          <Text style={styles.title}>{t('boxes.sandbox.sort.title')}</Text>
-          <Text style={styles.hint}>{t('boxes.sandbox.sort.hint')}</Text>
-          <View style={styles.list}>
-            {SORT_STRATEGIES.map((strategy) => (
-              <Option key={strategy} strategy={strategy} onPick={onPick} />
-            ))}
-          </View>
-          <Button label={t('common.cancel')} variant="secondary" onPress={onClose} block />
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <ModalCard visible onRequestClose={onClose} testID="auto-sort-picker">
+      <ModalHeader
+        title={t('boxes.sandbox.sort.title')}
+        subtitle={t('boxes.sandbox.sort.hint')}
+        onClose={onClose}
+      />
+      <ModalBody>
+        <View style={[styles.list, wide && styles.grid]}>
+          {SORT_STRATEGIES.map((strategy) => (
+            <View key={strategy} style={wide && styles.gridItem}>
+              <Option strategy={strategy} onPick={onPick} />
+            </View>
+          ))}
+        </View>
+      </ModalBody>
+    </ModalCard>
   );
 }
 
@@ -52,36 +55,19 @@ function Option({ strategy, onPick }: { strategy: SortStrategy; onPick: (strateg
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  dialog: {
-    width: '100%',
-    maxWidth: 480,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  hint: {
-    color: colors.textMuted,
-    fontSize: 13,
-  },
   list: {
-    gap: spacing.xs,
+    gap: spacing.sm,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  gridItem: {
+    flexBasis: '48%',
+    flexGrow: 1,
   },
   option: {
+    flexGrow: 1,
     padding: spacing.md,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceRaised,
@@ -101,6 +87,7 @@ const styles = StyleSheet.create({
   },
   optionHint: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 13,
+    lineHeight: 18,
   },
 });

@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 import { Button } from './button';
+import { ModalCard } from './modal-card';
 
 type ConfirmDialogProps = {
   visible: boolean;
@@ -14,44 +15,42 @@ type ConfirmDialogProps = {
   onCancel: () => void;
 };
 
-export function ConfirmDialog({ visible, title, message, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({
+  visible,
+  title,
+  message,
+  confirmLabel,
+  onConfirm,
+  onCancel,
+}: ConfirmDialogProps) {
   const { t } = useTranslation();
   if (!visible) return null;
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={styles.backdrop} onPress={onCancel}>
-        <Pressable style={styles.dialog} onPress={() => undefined} testID="confirm-dialog">
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
-          <View style={styles.actions}>
-            <View style={styles.action}>
-              <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} block testID="confirm-cancel" />
-            </View>
-            <View style={styles.action}>
-              <Button label={confirmLabel} onPress={onConfirm} block testID="confirm-accept" />
-            </View>
+    <ModalCard visible onRequestClose={onCancel} size="sm" testID="confirm-dialog">
+      <View style={styles.dialog}>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.message}>{message}</Text>
+        <View style={styles.actions}>
+          <View style={styles.action}>
+            <Button
+              label={t('common.cancel')}
+              variant="secondary"
+              onPress={onCancel}
+              block
+              testID="confirm-cancel"
+            />
           </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+          <View style={styles.action}>
+            <Button label={confirmLabel} onPress={onConfirm} block testID="confirm-accept" />
+          </View>
+        </View>
+      </View>
+    </ModalCard>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
   dialog: {
-    width: '100%',
-    maxWidth: 400,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
     padding: spacing.xl,
     gap: spacing.md,
   },
@@ -62,10 +61,12 @@ const styles = StyleSheet.create({
   },
   message: {
     color: colors.textMuted,
+    lineHeight: 20,
   },
   actions: {
     flexDirection: 'row',
     gap: spacing.sm,
+    marginTop: spacing.sm,
   },
   action: {
     flex: 1,

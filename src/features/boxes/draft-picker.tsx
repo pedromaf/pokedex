@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { ModalBody, ModalCard, ModalFooter, ModalHeader } from '@/components/modal-card';
 import { useHover } from '@/components/use-hover';
 import { type LayoutDraft } from '@/data/layout-drafts';
 import { colors, radius, spacing } from '@/theme';
@@ -29,32 +30,25 @@ export function DraftPicker({
   if (!visible) return null;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.dialog} onPress={() => undefined} testID="draft-picker">
-          <Text style={styles.title}>{t('boxes.sandbox.pickerTitle')}</Text>
-          <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
-            {drafts.map((draft) => (
-              <DraftRow key={draft.id} draft={draft} onOpen={onOpen} onDelete={onDelete} />
-            ))}
-          </ScrollView>
-          <View style={styles.actions}>
-            <View style={styles.action}>
-              <Button label={t('common.cancel')} variant="secondary" onPress={onClose} block />
-            </View>
-            <View style={styles.action}>
-              <Button
-                label={t('boxes.sandbox.newDraft')}
-                onPress={onCreate}
-                disabled={creating}
-                block
-                testID="draft-new"
-              />
-            </View>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <ModalCard visible onRequestClose={onClose} size="sm" testID="draft-picker">
+      <ModalHeader title={t('boxes.sandbox.pickerTitle')} onClose={onClose} />
+      <ModalBody contentContainerStyle={styles.listContent}>
+        {drafts.map((draft) => (
+          <DraftRow key={draft.id} draft={draft} onOpen={onOpen} onDelete={onDelete} />
+        ))}
+      </ModalBody>
+      <ModalFooter>
+        <View style={styles.action}>
+          <Button
+            label={t('boxes.sandbox.newDraft')}
+            onPress={onCreate}
+            disabled={creating}
+            block
+            testID="draft-new"
+          />
+        </View>
+      </ModalFooter>
+    </ModalCard>
   );
 }
 
@@ -100,32 +94,6 @@ function DraftRow({ draft, onOpen, onDelete }: DraftRowProps) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  dialog: {
-    width: '100%',
-    maxWidth: 440,
-    maxHeight: '80%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  list: {
-    flexGrow: 0,
-  },
   listContent: {
     gap: spacing.xs,
   },
@@ -162,10 +130,6 @@ const styles = StyleSheet.create({
   removeGlyph: {
     color: colors.textMuted,
     fontSize: 20,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
   },
   action: {
     flex: 1,
