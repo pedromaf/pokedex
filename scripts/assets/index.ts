@@ -80,7 +80,6 @@ async function loadForms(client: SupabaseClient): Promise<PlannedForm[]> {
     const { data, error } = await client
       .from('forms')
       .select('id, slug, species_id, form_slug, is_default, pokemon_id, sprite_female')
-      .eq('is_storable', true)
       .order('id')
       .range(from, from + pageSize - 1);
     if (error) throw error;
@@ -205,7 +204,7 @@ async function convert(job: AssetJob, rawPath: string, outputPath: string): Prom
     return;
   }
   if (!ffmpegPath) throw new Error('ffmpeg-static did not provide a binary for this platform');
-  await run(ffmpegPath, ['-y', '-loglevel', 'error', '-i', rawPath, '-ac', '1', '-c:a', 'aac', '-b:a', '64k', outputPath]);
+  await run(ffmpegPath, ['-y', '-loglevel', 'error', '-i', rawPath, '-vn', '-ac', '1', '-c:a', 'aac', '-b:a', '64k', outputPath]);
 }
 
 function hashOf(content: Buffer): string {
@@ -229,7 +228,7 @@ async function main() {
   const plan = planAssets(forms, spriteFiles, cryFiles);
   const ballPlan = await loadBallJobs(client, itemFiles);
   const jobs = [...plan.jobs, ...ballPlan.jobs];
-  console.log(`${forms.length} storable forms, ${jobs.length} files to produce`);
+  console.log(`${forms.length} forms, ${jobs.length} files to produce`);
 
   let done = 0;
   const files: Record<string, string> = {};
