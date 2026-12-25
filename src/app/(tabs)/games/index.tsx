@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { type Save, useSaves } from '@/data/saves';
 import { type CatalogGame, type CatalogGroup } from '@/domain/catalog';
+import { MAX_SAVES_PER_GAME } from '@/domain/game-limits';
 import { GENERATION_NUMERALS } from '@/domain/generations';
 import { useHover } from '@/components/use-hover';
 import { GameCover } from '@/features/assets/game-cover';
@@ -77,10 +78,12 @@ function GameCard({ group, game, saves }: { group: CatalogGroup; game: CatalogGa
   const { t } = useTranslation();
   const { desktop } = useLayout();
   const covers = <GameCover slug={game.slug} name={game.name} size={desktop ? 72 : 60} />;
+  const full = saves.length >= MAX_SAVES_PER_GAME;
   const newSave = (
     <Button
-      label={t('games.newSave')}
+      label={full ? t('games.saveLimit', { max: MAX_SAVES_PER_GAME }) : t('games.newSave')}
       variant="secondary"
+      disabled={full}
       onPress={() =>
         router.push({ pathname: '/games/new', params: { group: String(group.id), game: String(game.id) } })
       }
