@@ -15,6 +15,7 @@ import { useWebTitle } from '@/components/use-web-title';
 import { ShinyIcon } from '@/components/shiny-icon';
 import { AlphaIcon, GigantamaxIcon } from '@/components/special-marks';
 import { type FormGender, type ReferenceData } from '@/data/reference';
+import { usePokedataCommon } from '@/data/pokedata';
 import { type OwnedPokemon, type PokemonDetails } from '@/data/storage';
 import {
   digitsOnly,
@@ -25,6 +26,7 @@ import {
   TRAINER_NAME_MAX_LENGTH,
 } from '@/domain/game-limits';
 import { originDexOptions, type OriginPokedex } from '@/domain/origin';
+import { ALPHA_ORIGIN_GROUPS, canOriginateIn } from '@/domain/origin-availability';
 import { BallIcon } from '@/features/assets/ball-icon';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
@@ -143,6 +145,7 @@ function PokemonDetailsForm({
   const form = reference.forms.get(pokemon.formId);
   const species = form ? reference.species.get(form.speciesId) : undefined;
   const { play } = useCry(pokemon.formId);
+  const common = usePokedataCommon();
   const [nickname, setNickname] = useState(pokemon.nickname ?? '');
   const [isShiny, setIsShiny] = useState(pokemon.isShiny);
   const [level, setLevel] = useState(pokemon.level === null ? '' : String(pokemon.level));
@@ -182,9 +185,29 @@ function PokemonDetailsForm({
 
   const genderRate = species?.genderRate ?? -1;
   const chooseGender = form?.gender === null && genderRate > 0 && genderRate < 8;
-  const canAlpha = pokemon.isAlpha || (form !== undefined && reference.alphaSpecies.has(form.speciesId));
   const canGigantamax = form !== undefined && reference.gigantamaxSpecies.has(form.speciesId);
   const originGame = reference.games.find((game) => game.id === originGameId);
+  const alphaAllowed =
+    form !== undefined &&
+    reference.alphaSpecies.has(form.speciesId) &&
+    (originGame === undefined || ALPHA_ORIGIN_GROUPS.has(originGame.versionGroupId));
+  const canAlpha = alphaAllowed || isAlpha;
+  const availability = {
+    formGroups: reference.formGroups,
+    dexedGroups: reference.dexedGroups,
+    catchable: common.data?.catchable ?? null,
+  };
+  const originGames = form
+    ? reference.games.filter(
+        (game) =>
+          game.id === pokemon.originGameId ||
+          canOriginateIn(
+            { id: form.id, speciesId: form.speciesId, regional: form.kind === 'regional' },
+            game.versionGroupId,
+            availability,
+          ),
+      )
+    : reference.games;
   const dexOptions =
     originGame && form
       ? originDexOptions(reference.pokedexes, reference.dexNumbers, originGame.versionGroupId, form.speciesId)
@@ -312,13 +335,15 @@ function PokemonDetailsForm({
           label={t('boxes.pokemon.origin')}
           value={originGameId}
           placeholder={t('boxes.pokemon.notSet')}
-          options={reference.games.map((game) => ({
+          options={originGames.map((game) => ({
             value: game.id,
             label: game.name,
             detail: t('boxes.pokemon.generation', { number: game.generationId }),
           }))}
           onChange={(value) => {
             setOriginGameId(value);
+            const group = reference.games.find((game) => game.id === value)?.versionGroupId;
+            if (group !== undefined && !ALPHA_ORIGIN_GROUPS.has(group)) setIsAlpha(false);
             setOriginPokedexId(null);
             setOriginDexNational(false);
           }}

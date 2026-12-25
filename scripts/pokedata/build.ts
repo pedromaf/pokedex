@@ -146,7 +146,16 @@ function buildCommon(data: Data): PokedataCommon {
     (machines[Number(row.version_group_id)] ??= {})[Number(row.move_id)] = label;
   }
 
-  return { source: POKEAPI_COMMIT, types, efficacy, moves, abilities, versions, machines };
+  return {
+    source: POKEAPI_COMMIT,
+    types,
+    efficacy,
+    moves,
+    abilities,
+    versions,
+    machines,
+    catchable: buildCatchable(data, versions),
+  };
 }
 
 function evolutionConditions(rows: CsvRow[], data: Data, names: NameMaps): PokedataEvolutionCondition[] {
@@ -228,6 +237,28 @@ function buildEvolutionTrees(data: Data, names: NameMaps): Map<number, PokedataE
     trees.set(speciesId, trees.get(root)!);
   }
   return trees;
+}
+
+function buildCatchable(data: Data, versions: PokedataCommon['versions']): PokedataCommon['catchable'] {
+  const speciesOfPokemon = new Map(data.pokemon.map((row) => [Number(row.id), Number(row.species_id)]));
+  const chainOf = new Map(
+    data.pokemon_species.map((row) => [Number(row.id), Number(row.evolution_chain_id)]),
+  );
+  const family = new Map<number, number[]>();
+  for (const [speciesId, chainId] of chainOf)
+    family.set(chainId, [...(family.get(chainId) ?? []), speciesId]);
+  const byGroup = new Map<number, Set<number>>();
+  for (const row of data.encounters) {
+    const group = versions[Number(row.version_id)]?.versionGroupId;
+    const speciesId = speciesOfPokemon.get(Number(row.pokemon_id));
+    if (group === undefined || speciesId === undefined) continue;
+    const set = byGroup.get(group) ?? new Set<number>();
+    byGroup.set(group, set);
+    for (const member of family.get(chainOf.get(speciesId) ?? -1) ?? [speciesId]) set.add(member);
+  }
+  return Object.fromEntries(
+    [...byGroup].sort(([a], [b]) => a - b).map(([group, set]) => [group, [...set].sort((a, b) => a - b)]),
+  );
 }
 
 function buildEncounters(data: Data): Map<number, Record<number, PokedataEncounter[]>> {

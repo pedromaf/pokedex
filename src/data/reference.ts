@@ -61,11 +61,13 @@ export type ReferenceData = {
   dexNumbers: DexNumbers;
   alphaSpecies: ReadonlySet<number>;
   gigantamaxSpecies: ReadonlySet<number>;
+  formGroups: ReadonlyMap<number, ReadonlySet<number>>;
+  dexedGroups: ReadonlySet<number>;
   formOrder: (formId: number) => number;
 };
 
 async function fetchReferenceData(): Promise<ReferenceData> {
-  const [speciesRows, formRows, versionGroupRows, gameRows, ballRows, pokedexRows, entryRows] =
+  const [speciesRows, formRows, versionGroupRows, gameRows, ballRows, pokedexRows, entryRows, formGroupRows] =
     await Promise.all([
       fetchAll((from, to) =>
         supabase
@@ -117,6 +119,13 @@ async function fetchReferenceData(): Promise<ReferenceData> {
           .select('pokedex_id, species_id, entry_number')
           .order('pokedex_id')
           .order('species_id')
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        supabase
+          .from('form_version_groups')
+          .select('form_id, version_group_ids')
+          .order('form_id')
           .range(from, to),
       ),
     ]);
@@ -214,6 +223,12 @@ async function fetchReferenceData(): Promise<ReferenceData> {
     })),
     dexNumbers,
     alphaSpecies,
+    formGroups: new Map(
+      formGroupRows
+        .filter((row) => row.form_id !== null)
+        .map((row) => [row.form_id as number, new Set(row.version_group_ids ?? [])]),
+    ),
+    dexedGroups: new Set(pokedexRows.map((row) => row.version_group_id)),
     gigantamaxSpecies: new Set(
       formRows.filter((row) => row.kind === 'gigantamax').map((row) => row.species_id),
     ),
