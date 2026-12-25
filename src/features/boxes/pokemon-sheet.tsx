@@ -10,14 +10,16 @@ import { TextField } from '@/components/text-field';
 import { Toggle } from '@/components/toggle';
 import { type FormGender, type ReferenceData } from '@/data/reference';
 import { type OwnedPokemon, type PokemonDetails } from '@/data/storage';
+import {
+  digitsOnly,
+  NICKNAME_MAX_LENGTH,
+  TRAINER_ID_MAX_LENGTH,
+  TRAINER_NAME_MAX_LENGTH,
+} from '@/domain/game-limits';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
 import { formLabel } from '@/features/dex/form-label';
 import { colors, radius, spacing } from '@/theme';
-
-const NICKNAME_MAX_LENGTH = 12;
-const OT_NAME_MAX_LENGTH = 12;
-const OT_ID_MAX_LENGTH = 6;
 
 type PokemonSheetProps = {
   pokemon: OwnedPokemon | null;
@@ -207,14 +209,14 @@ function PokemonDetailsForm({
           label={t('boxes.pokemon.otName')}
           value={otName}
           onChangeText={setOtName}
-          maxLength={OT_NAME_MAX_LENGTH}
+          maxLength={TRAINER_NAME_MAX_LENGTH}
         />
         <TextField
           label={t('boxes.pokemon.otId')}
           value={otId}
-          onChangeText={(value) => setOtId(value.replace(/\D/g, ''))}
+          onChangeText={(value) => setOtId(digitsOnly(value))}
           inputMode="numeric"
-          maxLength={OT_ID_MAX_LENGTH}
+          maxLength={TRAINER_ID_MAX_LENGTH}
         />
         <TextField
           label={t('boxes.pokemon.notes')}
