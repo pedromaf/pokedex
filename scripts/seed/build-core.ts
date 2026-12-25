@@ -9,6 +9,27 @@ export type VersionGroupOverrides = {
   homeCompatible: string[];
   bankIncompatible: string[];
   gameNames: Record<string, string>;
+  noSaves: string[];
+  extraVersionGroups: ExtraVersionGroup[];
+  extraGames: ExtraGame[];
+};
+
+export type ExtraVersionGroup = {
+  id: number;
+  slug: string;
+  name: string;
+  generationId: number;
+  sortOrder: number;
+  homeCompatible: boolean;
+  bankCompatible: boolean;
+};
+
+export type ExtraGame = {
+  id: number;
+  slug: string;
+  name: string;
+  versionGroup: string;
+  sortOrder: number;
 };
 
 export type CoreSeed = {
@@ -124,8 +145,22 @@ export function buildCore(
         parentSlug === null &&
         rootGeneration <= MAX_BANK_GENERATION &&
         !versionGroupOverrides.bankIncompatible.includes(slug),
+      supports_saves: parentSlug === null && !versionGroupOverrides.noSaves.includes(slug),
     };
   });
+  for (const extra of versionGroupOverrides.extraVersionGroups) {
+    versionGroups.push({
+      id: extra.id,
+      slug: extra.slug,
+      name: extra.name,
+      generation_id: extra.generationId,
+      parent_id: null,
+      sort_order: extra.sortOrder,
+      home_compatible: extra.homeCompatible,
+      bank_compatible: extra.bankCompatible,
+      supports_saves: !versionGroupOverrides.noSaves.includes(extra.slug),
+    });
+  }
   const versionGroupById = new Map(versionGroups.map((group) => [group.id, group]));
 
   const games = data.versions
@@ -139,6 +174,19 @@ export function buildCore(
       version_group_id: int(row.version_group_id),
       sort_order: int(row.id),
     }));
+  for (const extra of versionGroupOverrides.extraGames) {
+    const versionGroup = required(
+      versionGroups.find((group) => group.slug === extra.versionGroup),
+      `Unknown version group ${extra.versionGroup}`,
+    );
+    games.push({
+      id: extra.id,
+      slug: extra.slug,
+      name: extra.name,
+      version_group_id: versionGroup.id,
+      sort_order: extra.sortOrder,
+    });
+  }
 
   const speciesNames = englishNames(data.pokemon_species_names, 'pokemon_species_id', 'name');
   const species = data.pokemon_species.map((row) => ({

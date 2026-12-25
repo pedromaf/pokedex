@@ -24,10 +24,37 @@
     "scarlet-violet",
     "legends-za"
   ],
-  "bankIncompatible": ["lets-go-pikachu-lets-go-eevee", "champions"],
+  "bankIncompatible": [
+    "lets-go-pikachu-lets-go-eevee",
+    "champions"
+  ],
   "gameNames": {
     "red-japan": "Red (Japan)",
     "green-japan": "Green (Japan)",
     "blue-japan": "Blue (Japan)"
-  }
+  },
+  "noSaves": [
+    "champions",
+    "pokemon-go"
+  ],
+  "extraVersionGroups": [
+    {
+      "id": 100,
+      "slug": "pokemon-go",
+      "name": "Pokémon GO",
+      "generationId": 7,
+      "sortOrder": 100,
+      "homeCompatible": true,
+      "bankCompatible": false
+    }
+  ],
+  "extraGames": [
+    {
+      "id": 100,
+      "slug": "pokemon-go",
+      "name": "Pokémon GO",
+      "versionGroup": "pokemon-go",
+      "sortOrder": 100
+    }
+  ]
 }

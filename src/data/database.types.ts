@@ -375,14 +375,14 @@ isOneToOne: false
                   ]
                 },"version_groups": {
                   Row: {
-                    "bank_compatible": boolean,"generation_id": number,"home_compatible": boolean,"id": number,"name": string,"parent_id": number | null,"slug": string,"sort_order": number
+                    "bank_compatible": boolean,"generation_id": number,"home_compatible": boolean,"id": number,"name": string,"parent_id": number | null,"slug": string,"sort_order": number,"supports_saves": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "bank_compatible"?: boolean,"generation_id": number,"home_compatible"?: boolean,"id": number,"name": string,"parent_id"?: number | null,"slug": string,"sort_order": number
+                    "bank_compatible"?: boolean,"generation_id": number,"home_compatible"?: boolean,"id": number,"name": string,"parent_id"?: number | null,"slug": string,"sort_order": number,"supports_saves"?: boolean
                   }
                   Update: {
-                    "bank_compatible"?: boolean,"generation_id"?: number,"home_compatible"?: boolean,"id"?: number,"name"?: string,"parent_id"?: number | null,"slug"?: string,"sort_order"?: number
+                    "bank_compatible"?: boolean,"generation_id"?: number,"home_compatible"?: boolean,"id"?: number,"name"?: string,"parent_id"?: number | null,"slug"?: string,"sort_order"?: number,"supports_saves"?: boolean
                   }
                   Relationships: [
                     {
