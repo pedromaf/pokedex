@@ -1,6 +1,6 @@
 begin;
 
-select plan(10);
+select plan(11);
 
 insert into auth.users (id, email)
 values
@@ -44,6 +44,12 @@ insert into public.save_form_progress (save_id, user_id, form_id, status, shiny_
 values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a',
   25, 'caught', true);
 
+insert into public.owned_pokemon (user_id, form_id, box_id, slot_index)
+select '00000000-0000-0000-0000-00000000000a', 906, b.id, 3
+from public.storages s
+join public.boxes b on b.storage_id = s.id and b.position = 1
+where s.save_id = '00000000-0000-0000-0000-0000000000d1';
+
 update public.boxes set name = 'Favoritos' where id = (select home_1 from fixture);
 
 set local role authenticated;
@@ -62,8 +68,15 @@ create temporary table snapshot as select public.export_backup() as backup;
 
 select is(
   (select jsonb_array_length(backup -> 'pokemon') from snapshot),
-  3,
+  4,
   'the backup lists every Pokémon of the user, boxed or not'
+);
+
+select is(
+  (select entry - 'createdAt' from snapshot, jsonb_array_elements(backup -> 'pokemon') as p (entry) where (entry ->> 'form')::int = 906)
+    @> '{"storage": "save", "save": 1, "box": 2, "slot": 3}'::jsonb,
+  true,
+  'a Pokémon in a save box points to that save'
 );
 
 select is(
@@ -86,7 +99,7 @@ update public.living_dex_settings set normal_kinds = '{default}';
 
 select is(
   (select public.import_backup(backup) from snapshot),
-  '{"saves": 1, "pokemon": 3}'::jsonb,
+  '{"saves": 1, "pokemon": 4}'::jsonb,
   'importing reports what came back'
 );
 
@@ -98,13 +111,13 @@ select is(
 
 select is(
   (select public.import_backup(backup) - 'x' from snapshot),
-  '{"saves": 1, "pokemon": 3}'::jsonb,
+  '{"saves": 1, "pokemon": 4}'::jsonb,
   'importing again replaces the data instead of duplicating it'
 );
 
 select is(
   (select count(*)::integer from public.owned_pokemon),
-  3,
+  4,
   'the second import leaves no duplicates'
 );
 

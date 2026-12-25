@@ -367,17 +367,23 @@ isOneToOne: false
                   ]
                 },"storages": {
                   Row: {
-                    "box_count": number,"id": string,"kind": Database["public"]['Enums']["storage_kind"],"layout_version": number,"slots_per_box": number,"user_id": string
+                    "box_count": number,"id": string,"kind": Database["public"]['Enums']["storage_kind"],"layout_version": number,"save_id": string | null,"slots_per_box": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "box_count": number,"id"?: string,"kind": Database["public"]['Enums']["storage_kind"],"layout_version"?: number,"slots_per_box": number,"user_id": string
+                    "box_count": number,"id"?: string,"kind": Database["public"]['Enums']["storage_kind"],"layout_version"?: number,"save_id"?: string | null,"slots_per_box": number,"user_id": string
                   }
                   Update: {
-                    "box_count"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["storage_kind"],"layout_version"?: number,"slots_per_box"?: number,"user_id"?: string
+                    "box_count"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["storage_kind"],"layout_version"?: number,"save_id"?: string | null,"slots_per_box"?: number,"user_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "storages_save_fkey"
+      columns: ["save_id","user_id"]
+isOneToOne: false
+      referencedRelation: "saves"
+      referencedColumns: ["id","user_id"]
+    }
                   ]
                 },"version_groups": {
                   Row: {
@@ -454,8 +460,14 @@ isOneToOne: false
               "box_id": string,"slot_index": number
             }[]
                            },
+"form_in_game":
+{ Args: { "target_form_id": number,"target_game_id": number }; Returns: boolean
+                           },
 "import_backup":
 { Args: { "backup": Json }; Returns: Json
+                           },
+"import_box_layout":
+{ Args: { "listed_boxes": Json,"target_storage_id": string }; Returns: undefined
                            },
 "move_pokemon":
 { Args: { "pokemon_id": string,"target_box_id": string,"target_slot": number }; Returns: undefined
@@ -471,7 +483,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "dex_status": "seen"|"caught","form_gender": "male"|"female","form_kind": "default"|"regional"|"gender"|"alternate"|"cosmetic"|"held_item"|"battle_only"|"mega"|"gigantamax"|"unobtainable","game_platform": "gb"|"gbc"|"gba"|"gamecube"|"ds"|"3ds"|"switch"|"mobile","storage_kind": "home"|"bank"
+            "dex_status": "seen"|"caught","form_gender": "male"|"female","form_kind": "default"|"regional"|"gender"|"alternate"|"cosmetic"|"held_item"|"battle_only"|"mega"|"gigantamax"|"unobtainable","game_platform": "gb"|"gbc"|"gba"|"gamecube"|"ds"|"3ds"|"switch"|"mobile","storage_kind": "home"|"bank"|"save"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -591,7 +603,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "dex_status": ["seen", "caught"],"form_gender": ["male", "female"],"form_kind": ["default", "regional", "gender", "alternate", "cosmetic", "held_item", "battle_only", "mega", "gigantamax", "unobtainable"],"game_platform": ["gb", "gbc", "gba", "gamecube", "ds", "3ds", "switch", "mobile"],"storage_kind": ["home", "bank"]
+            "dex_status": ["seen", "caught"],"form_gender": ["male", "female"],"form_kind": ["default", "regional", "gender", "alternate", "cosmetic", "held_item", "battle_only", "mega", "gigantamax", "unobtainable"],"game_platform": ["gb", "gbc", "gba", "gamecube", "ds", "3ds", "switch", "mobile"],"storage_kind": ["home", "bank", "save"]
           }
         }
 } as const
