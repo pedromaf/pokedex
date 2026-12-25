@@ -251,7 +251,13 @@
       "start": "Try an arrangement",
       "label": "Sandbox",
       "hint": "Nothing here changes your boxes until you apply.",
-      "summary": "{{moved}} Pokémon and {{boxes}} boxes moved",
+      "changes": {
+        "pokemon_one": "{{count}} Pokémon moved",
+        "pokemon_other": "{{count}} Pokémon moved",
+        "boxes_one": "{{count}} box moved",
+        "boxes_other": "{{count}} boxes moved",
+        "and": " and "
+      },
       "noChanges": "No changes yet",
       "apply": "Apply",
       "exit": "Exit",
@@ -263,7 +269,7 @@
       "remove": "Delete {{name}}",
       "updated": "Changed on {{date}}",
       "applyTitle": "Apply this arrangement?",
-      "applyMessage": "{{moved}} Pokémon change slots and {{boxes}} boxes change position.",
+      "applyMessage": "In this draft, {{changes}}. Your boxes will match it.",
       "conflictTitle": "Your boxes changed",
       "conflictMessage": "Your boxes changed after this draft was created. Pokémon that left are skipped, and new ones go to the first free slot if the draft took theirs. Apply anyway?",
       "conflictConfirm": "Apply anyway",
