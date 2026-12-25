@@ -12,6 +12,7 @@ import { type Form } from '@/data/reference';
 import { type DexEntry, type DexStatus, type FormProgress, type ProgressMap, withShiny } from '@/domain/dex';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
+import { openPokedexDetail, PokedexLink } from '@/features/pokedex/pokedex-link';
 import { colors, radius, spacing } from '@/theme';
 
 import { formLabel } from './form-label';
@@ -52,6 +53,15 @@ export function SpeciesFormsSheet({
           <ModalHeader
             eyebrow={`#${String(entry.entryNumber).padStart(3, '0')}`}
             title={speciesName}
+            subtitle={
+              <PokedexLink
+                onPress={() => {
+                  onClose();
+                  openPokedexDetail(entry.speciesId);
+                }}
+                testID="species-forms-pokedex"
+              />
+            }
             onClose={onClose}
             closeTestID="species-forms-close">
             {entry.formIds.length > 2 ? (

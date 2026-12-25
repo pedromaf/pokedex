@@ -34,7 +34,7 @@ import { MovesPanel } from './moves-panel';
 import { nationalLabel } from './pokedex-screen';
 import { TypeBadge } from './type-badge';
 
-type Props = { speciesId: number; pokemonId: number | null };
+type Props = { speciesId: number; pokemonId: number | null; formSlug?: string | null };
 
 function titleCase(slug: string): string {
   return slug
@@ -57,7 +57,7 @@ function useVarietyForms(reference: ReferenceData | undefined, speciesId: number
   }, [reference, speciesId]);
 }
 
-export function PokemonDetailScreen({ speciesId, pokemonId }: Props) {
+export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: Props) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
   const reference = useReferenceData();
@@ -97,7 +97,10 @@ export function PokemonDetailScreen({ speciesId, pokemonId }: Props) {
     );
 
   const data = details.data;
-  const pokemon = data.pokemon.find((entry) => entry.id === pokemonId) ?? data.pokemon[0];
+  const pokemon =
+    data.pokemon.find((entry) => entry.id === pokemonId) ??
+    data.pokemon.find((entry) => formSlug !== null && entry.slug === formSlug) ??
+    data.pokemon[0];
   const label = (entry: PokedataPokemon) => {
     if (entry.isDefault) return t('pokedex.defaultForm');
     const formId = forms.bySlug.get(entry.slug);
@@ -147,7 +150,12 @@ export function PokemonDetailScreen({ speciesId, pokemonId }: Props) {
                 key={entry.id}
                 label={label(entry)}
                 selected={entry.id === pokemon?.id}
-                onPress={() => router.setParams({ pokemon: entry.isDefault ? undefined : String(entry.id) })}
+                onPress={() =>
+                  router.setParams({
+                    pokemon: entry.isDefault ? undefined : String(entry.id),
+                    form: undefined,
+                  })
+                }
                 testID={`pokedex-form-${entry.slug}`}
               />
             ))}
