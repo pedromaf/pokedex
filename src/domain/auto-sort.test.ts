@@ -7,10 +7,23 @@ const context: SortContext = {
   formOrder: (formId) => formId,
   gameOrder: (gameId) => gameId,
   livingTargets: [1, 2, 3, 4, 10004],
+  originDex: (pokemon) => {
+    if (pokemon.originGameId === null) return null;
+    if (pokemon.originPokedexId === null) return { group: pokemon.originGameId, dex: 99, number: null };
+    return { group: pokemon.originGameId, dex: pokemon.originPokedexId, number: 100 - pokemon.formId };
+  },
 };
 
 function mon(id: string, formId: number, extra: Partial<SortablePokemon> = {}): SortablePokemon {
-  return { id, formId, isShiny: false, originGameId: null, countsForLivingDex: true, ...extra };
+  return {
+    id,
+    formId,
+    isShiny: false,
+    originGameId: null,
+    originPokedexId: null,
+    countsForLivingDex: true,
+    ...extra,
+  };
 }
 
 const at = (placements: ReturnType<typeof autoSort>) =>
@@ -45,6 +58,25 @@ describe('autoSort', () => {
       c: 'x:0',
       a: 'y:0',
       b: 'z:0',
+    });
+  });
+
+  it('groups by origin game and dex, ordered by regional number, with no dex after and no origin last', () => {
+    const pokemon = [
+      mon('none', 1),
+      mon('dlc', 2, { originGameId: 1, originPokedexId: 2 }),
+      mon('low', 4, { originGameId: 1, originPokedexId: 1 }),
+      mon('high', 3, { originGameId: 1, originPokedexId: 1 }),
+      mon('go', 1, { originGameId: 1 }),
+      mon('other', 1, { originGameId: 2, originPokedexId: 5 }),
+    ];
+    expect(at(autoSort(pokemon, ['v', 'w', 'x', 'y', 'z'], 30, 'originDex', context))).toEqual({
+      low: 'v:0',
+      high: 'v:1',
+      dlc: 'w:0',
+      go: 'x:0',
+      other: 'y:0',
+      none: 'z:0',
     });
   });
 
