@@ -70,6 +70,13 @@ export function LivingFormsSheet({
               <Text style={styles.close}>{t('common.close')}</Text>
             </Pressable>
           </View>
+          <AddMissing
+            forms={entry.formIds.flatMap((formId) => {
+              const form = forms.get(formId);
+              return form && !obtained.has(formId) ? [form] : [];
+            })}
+            mode={mode}
+          />
           <ScrollView contentContainerStyle={styles.list}>
             {entry.formIds.map((formId) => {
               const form = forms.get(formId);
@@ -90,6 +97,53 @@ export function LivingFormsSheet({
         </Pressable>
       </Pressable>
     </Modal>
+  );
+}
+
+function AddMissing({ forms, mode }: { forms: Form[]; mode: LivingDexMode }) {
+  const { t } = useTranslation();
+  const createPokemon = useCreatePokemon();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  if (forms.length < 2) return null;
+
+  async function addAll() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      for (const form of forms) {
+        const target = await findFirstFreeSlot('home');
+        if (!target) {
+          setMessage(t('boxes.homeFull'));
+          return;
+        }
+        await createPokemon.mutateAsync({
+          formId: form.id,
+          target,
+          isShiny: mode === 'shiny',
+          gender: form.gender,
+          countsForLivingDex: true,
+        });
+      }
+    } catch {
+      setMessage(t('common.saveError'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={styles.bulk}>
+      <Button
+        label={busy ? t('livingDex.adding') : t('livingDex.addMissing', { count: forms.length })}
+        variant="secondary"
+        disabled={busy}
+        onPress={addAll}
+        testID="living-add-missing"
+      />
+      {message ? <Text style={styles.message}>{message}</Text> : null}
+    </View>
   );
 }
 
@@ -172,6 +226,11 @@ function FormRow({ form, mode, pokemon, location, onOpenBox }: FormRowProps) {
 }
 
 const styles = StyleSheet.create({
+  bulk: {
+    alignItems: 'flex-start',
+    gap: spacing.xs,
+    marginBottom: spacing.sm,
+  },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
