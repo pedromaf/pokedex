@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 
 import { DEFAULT_LIVING_DEX_KINDS, useLivingDexSettings } from '@/data/living-dex-settings';
-import { useReferenceData } from '@/data/reference';
+import { formInGame, useReferenceData } from '@/data/reference';
 import { type OwnedPokemon, type Storage } from '@/data/storage';
 import { autoSort, type OriginSortKey, type SortablePokemon, type SortStrategy } from '@/domain/auto-sort';
 import { livingDexEntries } from '@/domain/living-dex';
@@ -19,9 +19,15 @@ export function useAutoSort() {
       const inStorage = new Set(boxIds);
       const members = pokemon.filter((entry) => entry.boxId !== null && inStorage.has(entry.boxId));
       const kinds = new Set(settings.data?.normal ?? DEFAULT_LIVING_DEX_KINDS);
+      const saveGame = storage.save ? games.find((game) => game.id === storage.save?.gameId) : undefined;
+      const allowed = (formId: number) =>
+        storage.kind === 'home' ||
+        (saveGame
+          ? formInGame(reference.data, formId, saveGame.versionGroupId)
+          : (forms.get(formId)?.bankCompatible ?? false));
       const livingTargets = livingDexEntries(forms.values(), kinds, formOrder)
         .flatMap((entry) => entry.formIds)
-        .filter((formId) => storage.kind === 'home' || forms.get(formId)?.bankCompatible);
+        .filter(allowed);
       const gameOrder = new Map(games.map((game) => [game.id, game.sortOrder]));
       const gameGroup = new Map(games.map((game) => [game.id, game.versionGroupId]));
       const groupOrder = new Map<number, number>();

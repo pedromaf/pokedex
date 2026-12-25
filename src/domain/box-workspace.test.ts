@@ -6,6 +6,7 @@ import {
   canOpenTab,
   clampWorkspace,
   connectStorage,
+  historyScopeFor,
   closeTab,
   initialWorkspace,
   MAX_TABS,
@@ -13,6 +14,9 @@ import {
   openTab,
   parseWorkspace,
   revealBox,
+  saveScope,
+  scopeOfStorage,
+  scopeStorageId,
   splitRight,
   tabCount,
   updateTab,
@@ -212,5 +216,41 @@ describe('revealBox', () => {
     const revealed = revealBox(workspace, 9);
     expect(tabCount(revealed)).toBe(MAX_TABS);
     expect(activeTab(revealed.groups[0])).toMatchObject({ mode: 'box', boxIndex: 9 });
+  });
+});
+
+describe('box scopes', () => {
+  const home = { id: 'home-1', kind: 'home', connection: null, receives: true } as const;
+  const bank = { id: 'bank-1', kind: 'bank', connection: null, receives: true } as const;
+  const scarlet = { id: 'save-1', kind: 'save', connection: 'home', receives: true } as const;
+  const frlg = { id: 'save-2', kind: 'save', connection: 'home', receives: false } as const;
+  const emerald = { id: 'save-3', kind: 'save', connection: 'bank', receives: false } as const;
+
+  it('maps storages to scopes and back', () => {
+    expect(scopeOfStorage(home)).toBe('home');
+    expect(scopeOfStorage(scarlet)).toBe('save:save-1');
+    expect(scopeStorageId(saveScope('save-1'))).toBe('save-1');
+    expect(scopeStorageId('bank')).toBeNull();
+  });
+
+  it('records moves inside HOME or Bank on their own stack', () => {
+    expect(historyScopeFor([home], null)).toBe('home');
+    expect(historyScopeFor([bank], 'save:save-3')).toBe('bank');
+  });
+
+  it('records moves between a save and its service on the service stack', () => {
+    expect(historyScopeFor([home, scarlet], 'home')).toBe('home');
+  });
+
+  it('records moves inside a save on the screen that shows it', () => {
+    expect(historyScopeFor([scarlet], 'home')).toBe('home');
+    expect(historyScopeFor([scarlet], 'save:save-1')).toBe('save:save-1');
+    expect(historyScopeFor([scarlet], null)).toBe('save:save-1');
+    expect(historyScopeFor([emerald], 'home')).toBe('save:save-3');
+  });
+
+  it('skips one-way transfers and nothing touched', () => {
+    expect(historyScopeFor([home, frlg], 'home')).toBeNull();
+    expect(historyScopeFor([], 'home')).toBeNull();
   });
 });

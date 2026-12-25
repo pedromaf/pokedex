@@ -3,8 +3,8 @@ import { useCallback, useMemo } from 'react';
 import { setActiveDraftId, useActiveDraftId } from '@/data/active-draft';
 import { type LayoutDraft, useLayoutDrafts, useUpdateDraft } from '@/data/layout-drafts';
 import { type OwnedPokemon, type Storage } from '@/data/storage';
+import { type BoxScope } from '@/domain/box-workspace';
 import { type DraftDiff, diffDraft, draftLayout, orderBoxes, placementsOf } from '@/domain/sandbox';
-import { type Connection as StorageKind } from '@/domain/transfer';
 
 export type SandboxView = {
   storage: Storage;
@@ -20,13 +20,9 @@ export type Sandbox = {
   activate: (id: string | null) => void;
 };
 
-export function useSandbox(
-  kind: StorageKind,
-  storage: Storage | undefined,
-  pokemon: OwnedPokemon[],
-): Sandbox {
+export function useSandbox(scope: BoxScope, storage: Storage | undefined, pokemon: OwnedPokemon[]): Sandbox {
   const drafts = useLayoutDrafts();
-  const activeId = useActiveDraftId(kind);
+  const activeId = useActiveDraftId(scope);
   const updateDraft = useUpdateDraft();
 
   const storageDrafts = useMemo(
@@ -61,7 +57,7 @@ export function useSandbox(
     [draft, layout, updateDraft],
   );
 
-  const activate = useCallback((id: string | null) => setActiveDraftId(kind, id), [kind]);
+  const activate = useCallback((id: string | null) => setActiveDraftId(scope, id), [scope]);
 
   return {
     draft,

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
-import { type Connection as StorageKind } from '@/domain/transfer';
+import { type BoxScope } from '@/domain/box-workspace';
 import { positionsAt, replayOrder, revertOrder, slotsFree } from '@/domain/undo';
 
 import {
@@ -91,15 +91,15 @@ async function apply(entry: HistoryEntry, reverse: boolean, pokemon: OwnedPokemo
   }
 }
 
-export function useBoxHistory(kind: StorageKind) {
+export function useBoxHistory(scope: BoxScope) {
   const queryClient = useQueryClient();
-  const stacks = useHistoryStacks(kind);
+  const stacks = useHistoryStacks(scope);
   const [busy, setBusy] = useState(false);
 
   const run = useCallback(
     async (direction: 'undo' | 'redo') => {
       if (busy) return true;
-      const entry = takeHistory(kind, direction);
+      const entry = takeHistory(scope, direction);
       if (!entry) return true;
       setBusy(true);
       try {
@@ -110,7 +110,7 @@ export function useBoxHistory(kind: StorageKind) {
           queryClient.getQueryData<OwnedPokemon[]>(pokemonKey) ?? [],
           queryClient.getQueryData<Storage[]>(storagesKey) ?? [],
         );
-        returnHistory(kind, direction === 'undo' ? 'redo' : 'undo', entry);
+        returnHistory(scope, direction === 'undo' ? 'redo' : 'undo', entry);
         return true;
       } catch {
         return false;
@@ -122,7 +122,7 @@ export function useBoxHistory(kind: StorageKind) {
         setBusy(false);
       }
     },
-    [busy, kind, queryClient],
+    [busy, scope, queryClient],
   );
 
   return {

@@ -2,25 +2,25 @@ import './local-storage';
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { type Connection as StorageKind } from '@/domain/transfer';
+import { type BoxScope } from '@/domain/box-workspace';
 
 const STORAGE_KEY = 'pokedex.activeDraft';
 
 const listeners = new Set<() => void>();
 
-function keyFor(kind: StorageKind): string {
-  return `${STORAGE_KEY}.${kind}`;
+function keyFor(scope: BoxScope): string {
+  return `${STORAGE_KEY}.${scope}`;
 }
 
-export function getActiveDraftId(kind: StorageKind): string | null {
+export function getActiveDraftId(scope: BoxScope): string | null {
   if (typeof localStorage === 'undefined') return null;
-  return localStorage.getItem(keyFor(kind));
+  return localStorage.getItem(keyFor(scope));
 }
 
-export function setActiveDraftId(kind: StorageKind, id: string | null): void {
+export function setActiveDraftId(scope: BoxScope, id: string | null): void {
   if (typeof localStorage === 'undefined') return;
-  if (id === null) localStorage.removeItem(keyFor(kind));
-  else localStorage.setItem(keyFor(kind), id);
+  if (id === null) localStorage.removeItem(keyFor(scope));
+  else localStorage.setItem(keyFor(scope), id);
   for (const listener of listeners) listener();
 }
 
@@ -29,7 +29,7 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function useActiveDraftId(kind: StorageKind): string | null {
-  const read = useCallback(() => getActiveDraftId(kind), [kind]);
+export function useActiveDraftId(scope: BoxScope): string | null {
+  const read = useCallback(() => getActiveDraftId(scope), [scope]);
   return useSyncExternalStore(subscribe, read, () => null);
 }

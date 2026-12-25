@@ -1,14 +1,9 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { type BoxScope, historyScopeFor } from '@/domain/box-workspace';
 import { applyGroupPlacements, type GroupPlacement } from '@/domain/group-move';
 import { applyMove, type SlotRef } from '@/domain/layout';
-import {
-  type Connection,
-  connectionOf,
-  connectionOfPlatform,
-  type StorageKind,
-  type StorageRef,
-} from '@/domain/transfer';
+import { type Connection, connectionOfPlatform, type StorageKind, type StorageRef } from '@/domain/transfer';
 import { orderChanges, positionChanges } from '@/domain/undo';
 
 import { type TablesUpdate } from './database.types';
@@ -16,7 +11,7 @@ import { fetchAll } from './fetch-all';
 import { type FormGender } from './reference';
 import { supabase } from './supabase';
 import { saveProgressPrefix } from './saves';
-import { recordHistory } from './undo-history';
+import { getFocusedScope, recordHistory } from './undo-history';
 
 export const BOX_NAME_MAX_LENGTH = 16;
 
@@ -225,17 +220,14 @@ export function useOwnedPokemon() {
   return useQuery({ queryKey: pokemonKey, queryFn: fetchPokemon });
 }
 
-export function storageKindOf(
+export function historyScopeOf(
   queryClient: QueryClient,
   boxIds: readonly (string | null)[],
-): Connection | null {
+): BoxScope | null {
   const touched = (queryClient.getQueryData<Storage[]>(storagesKey) ?? []).filter((storage) =>
     storage.boxes.some((box) => boxIds.includes(box.id)),
   );
-  if (touched.length > 1 && touched.some((storage) => storage.kind === 'save' && !storage.receives))
-    return null;
-  const kinds = new Set(touched.map(connectionOf));
-  return kinds.size === 1 ? [...kinds][0] : null;
+  return historyScopeFor(touched, getFocusedScope());
 }
 
 function recordPositions(
@@ -247,7 +239,7 @@ function recordPositions(
   if (changes.length === 0) return;
   const boxes = changes.flatMap((change) => [change.from?.boxId ?? null, change.to?.boxId ?? null]);
   recordHistory(
-    storageKindOf(
+    historyScopeOf(
       queryClient,
       boxes.filter((box) => box !== null),
     ),
@@ -360,7 +352,7 @@ export function useCreatePokemon() {
         ...(current ?? []),
         created,
       ]);
-      recordHistory(storageKindOf(optimistic.queryClient, [created.boxId]), {
+      recordHistory(historyScopeOf(optimistic.queryClient, [created.boxId]), {
         type: 'create',
         pokemon: created,
       });
@@ -388,7 +380,7 @@ export function useUpdatePokemon() {
         (key) => details[key] !== undefined && details[key] !== previous[key],
       );
       if (keys.length === 0) return;
-      recordHistory(storageKindOf(optimistic.queryClient, [previous.boxId]), {
+      recordHistory(historyScopeOf(optimistic.queryClient, [previous.boxId]), {
         type: 'details',
         id,
         before: Object.fromEntries(keys.map((key) => [key, previous[key]])),
@@ -419,7 +411,7 @@ export function useDeletePokemon() {
       const pokemon = (context?.previous ?? []).filter((entry) => removed.has(entry.id));
       if (pokemon.length === 0) return;
       recordHistory(
-        storageKindOf(
+        historyScopeOf(
           optimistic.queryClient,
           pokemon.map((entry) => entry.boxId),
         ),
@@ -447,7 +439,7 @@ export function useRenameBox() {
     },
     onSuccess: (_data, { boxId, name }, context) => {
       if ((context?.before ?? null) === name) return;
-      recordHistory(storageKindOf(queryClient, [boxId]), {
+      recordHistory(historyScopeOf(queryClient, [boxId]), {
         type: 'rename',
         boxId,
         before: context?.before ?? null,
@@ -492,7 +484,8 @@ export function useSetBoxOrder() {
         storage.boxes.map((box) => box.id),
         boxIds,
       );
-      if (changes.length > 0) recordHistory(connectionOf(storage), { type: 'order', storageId, changes });
+      if (changes.length > 0)
+        recordHistory(historyScopeFor([storage], getFocusedScope()), { type: 'order', storageId, changes });
     },
     onError: (_error, _variables, context) => queryClient.setQueryData(storagesKey, context?.previous),
     onSettled: () => queryClient.invalidateQueries({ queryKey: storagesKey }),

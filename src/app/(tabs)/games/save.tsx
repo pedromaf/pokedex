@@ -12,8 +12,6 @@ import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { useSaves } from '@/data/saves';
 import { findGroupByGame } from '@/domain/catalog';
-import { connectionOfPlatform } from '@/domain/transfer';
-import { storageHref } from '@/features/boxes/storage-nav';
 import { DexView } from '@/features/dex/dex-view';
 import { colors, spacing } from '@/theme';
 
@@ -67,12 +65,7 @@ export default function SaveScreen() {
             <Button
               label={t('saveForm.openBoxes')}
               variant="secondary"
-              onPress={() =>
-                router.navigate({
-                  pathname: storageHref(connectionOfPlatform(game.platform)),
-                  params: { save: save.id },
-                })
-              }
+              onPress={() => router.navigate({ pathname: '/games/boxes', params: { id: save.id } })}
               testID="save-open-boxes"
             />
           ) : null}
