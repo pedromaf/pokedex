@@ -152,3 +152,33 @@ export function useSetFormProgress(saveId: string) {
     },
   });
 }
+
+export function useSetFormsProgress(saveId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    scope: { id: `save-progress-${saveId}` },
+    mutationFn: async (changes: { formId: number; progress: FormProgress }[]) => {
+      const { error } = await supabase.from('save_form_progress').upsert(
+        changes.map(({ formId, progress }) => ({
+          save_id: saveId,
+          form_id: formId,
+          status: progress.status,
+          shiny_caught: progress.shinyCaught,
+        })),
+      );
+      if (error) throw error;
+    },
+    onMutate: async (changes) => {
+      await queryClient.cancelQueries({ queryKey: progressKey(saveId) });
+      const previous = queryClient.getQueryData<ProgressMap>(progressKey(saveId));
+      const next = new Map(previous);
+      for (const { formId, progress } of changes) next.set(formId, progress);
+      queryClient.setQueryData(progressKey(saveId), next);
+      return { previous };
+    },
+    onError: (_error, _changes, context) => {
+      if (context?.previous) queryClient.setQueryData(progressKey(saveId), context.previous);
+      void queryClient.invalidateQueries({ queryKey: progressKey(saveId) });
+    },
+  });
+}
