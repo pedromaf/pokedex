@@ -238,7 +238,9 @@ export function BoxOverview({
           <Text style={styles.meta} numberOfLines={1}>
             {selecting
               ? t('boxes.selectedCount', { count: selected.size })
-              : t('boxes.overviewPage', { current: page + 1, total: pageCount })}
+              : [storage.save?.gameName, t('boxes.overviewPage', { current: page + 1, total: pageCount })]
+                  .filter(Boolean)
+                  .join(' · ')}
           </Text>
         </Pressable>
         <Pressable
