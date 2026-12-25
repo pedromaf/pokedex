@@ -9,6 +9,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import ffmpegPath from 'ffmpeg-static';
 import sharp from 'sharp';
 
+import { buildPokedata } from '../pokedata/build.ts';
 import { cachedFile, cachedText, cacheRoot } from '../seed/download.ts';
 import { type AssetJob, planAssets, type PlannedForm } from './plan.ts';
 
@@ -20,6 +21,8 @@ const ITEMS_ROOT = 'sprites/items';
 const SPRITE_SIZE = 256;
 const ICON_SIZE = 64;
 const COVER_SIZE = 320;
+const POKEDATA_COMMON = 'pokedata/common.json';
+const POKEDATA_SPECIES = 'pokedata/species/{id}.json';
 const LOCAL_COVERS = join(import.meta.dirname, '..', '..', 'data', 'covers');
 const CONCURRENCY = 8;
 
@@ -32,6 +35,7 @@ type Manifest = {
   forms: Record<number, Record<string, string>>;
   balls: Record<string, string>;
   covers: Record<string, string>;
+  pokedata: { common: string; species: string; source: string };
   files: Record<string, string>;
 };
 
@@ -252,12 +256,24 @@ async function main() {
   });
   console.log(`${Object.keys(covers).length} game covers`);
 
+  const pokedata = await buildPokedata();
+  const dataFiles = new Map<string, string>([[POKEDATA_COMMON, JSON.stringify(pokedata.common)]]);
+  for (const entry of pokedata.species) dataFiles.set(POKEDATA_SPECIES.replace('{id}', String(entry.id)), JSON.stringify(entry));
+  for (const [target, content] of dataFiles) {
+    const outputPath = join(distRoot, 'sprites', target);
+    await mkdir(dirname(outputPath), { recursive: true });
+    await writeFile(outputPath, content);
+    files[`sprites/${target}`] = hashOf(Buffer.from(content));
+  }
+  console.log(`${dataFiles.size} Pokédex data files`);
+
   const manifest: Manifest = {
     generatedAt: new Date().toISOString(),
     sources: { sprites: SPRITES_COMMIT, cries: CRIES_COMMIT },
     forms: plan.forms as Manifest['forms'],
     balls: ballPlan.balls,
     covers: Object.fromEntries(Object.entries(covers).sort(([a], [b]) => a.localeCompare(b))),
+    pokedata: { common: POKEDATA_COMMON, species: POKEDATA_SPECIES, source: pokedata.common.source },
     files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))),
   };
 
@@ -269,6 +285,7 @@ async function main() {
       contentType: job.type === 'cry' ? 'audio/mp4' : 'image/webp',
     })),
     ...Object.values(covers).map((target) => ({ bucket: 'sprites' as const, target, contentType: 'image/webp' })),
+    ...[...dataFiles.keys()].map((target) => ({ bucket: 'sprites' as const, target, contentType: 'application/json' })),
   ];
   const changed = uploads.filter((job) => {
     const key = `${job.bucket}/${job.target}`;

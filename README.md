@@ -54,7 +54,7 @@ The app opens on a sign-in screen. Locally, email confirmation is off, so creati
 
 After `npm run db:reset`, run `npm run assets:build` to fill the `sprites` and `cries` buckets. Downloads are cached in `.cache/` (about 370 MB the first time), and later runs only upload files whose hash changed. To publish to a cloud project, set `ASSETS_SUPABASE_URL` and `ASSETS_SUPABASE_SECRET_KEY`.
 
-The same run also prepares the Poké Ball icons and the game covers. Cover sources are pinned in `data/overrides/covers.json` (libretro-thumbnails box art for older consoles, eShop art for Switch). To use your own picture for a game, drop it in `data/covers/<game-slug>.png` (or `.jpg`/`.webp`); that folder is ignored by git and wins over the configured source.
+The same run also prepares the Poké Ball icons, the game covers and the Pokédex data (one JSON file per species with stats, abilities, evolutions, learnsets, encounters and dex entries, generated from the pinned PokeAPI CSVs into `pokedata/`, so the app never calls PokeAPI). Cover sources are pinned in `data/overrides/covers.json` (libretro-thumbnails box art for older consoles, eShop art for Switch). To use your own picture for a game, drop it in `data/covers/<game-slug>.png` (or `.jpg`/`.webp`); that folder is ignored by git and wins over the configured source.
 
 ## Scripts
 

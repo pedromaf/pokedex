@@ -15,6 +15,7 @@ export type AssetManifest = {
   forms: Record<string, FormAssets>;
   balls?: Record<string, string>;
   covers?: Record<string, string>;
+  pokedata?: { common: string; species: string; source: string };
   files: Record<string, string>;
 };
 
