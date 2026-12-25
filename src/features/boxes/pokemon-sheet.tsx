@@ -216,7 +216,7 @@ function PokemonDetailsForm({
 
   function dexLabel(dex: OriginPokedex) {
     const number = form ? reference.dexNumbers.get(dex.id)?.get(form.speciesId) : undefined;
-    return number === undefined ? dex.name : `${dex.name} · #${String(number).padStart(3, '0')}`;
+    return number === undefined ? dex.name : `${dex.name} · #${number}`;
   }
 
   function save() {
@@ -367,7 +367,7 @@ function PokemonDetailsForm({
             {
               value: NATIONAL_DEX,
               label: form
-                ? t('boxes.pokemon.nationalDexNumber', { number: String(form.speciesId).padStart(4, '0') })
+                ? t('boxes.pokemon.nationalDexNumber', { number: form.speciesId })
                 : t('boxes.pokemon.nationalDex'),
             },
           ]}
