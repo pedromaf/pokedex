@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
+import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
@@ -32,7 +33,7 @@ export default function SaveScreen() {
         {saves.isError || catalog.isError ? (
           <LoadError />
         ) : loading ? (
-          <EmptyState message={t('common.loading')} />
+          <LoadingState />
         ) : (
           <EmptyState
             message={t('saveForm.missing')}

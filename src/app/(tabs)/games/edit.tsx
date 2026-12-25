@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
+import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
@@ -56,7 +57,7 @@ export default function EditSaveScreen() {
       ) : saves.isError || catalog.isError ? (
         <LoadError />
       ) : saves.isLoading || catalog.isLoading ? (
-        <EmptyState message={t('common.loading')} />
+        <LoadingState />
       ) : (
         <EmptyState
           message={t('saveForm.missing')}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { EmptyState } from '@/components/empty-state';
+import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Notice, useNotice } from '@/components/notice';
 import { Screen } from '@/components/screen';
@@ -361,7 +361,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   if (!reference.data || !storages.data || !owned.data || !current || !shown) {
     return (
       <Screen title={t('tabs.storage')}>
-        <EmptyState message={t('common.loading')} />
+        <LoadingState />
       </Screen>
     );
   }

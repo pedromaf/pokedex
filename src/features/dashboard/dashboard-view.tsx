@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { EmptyState } from '@/components/empty-state';
+import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { ProgressBar } from '@/components/progress-bar';
 import { useHover } from '@/components/use-hover';
@@ -31,7 +31,7 @@ export function DashboardView() {
     return <LoadError />;
   }
   if (!living.progress || !storages.data || !pokemon.data || !saves.data || !catalog.data) {
-    return <EmptyState message={t('common.loading')} />;
+    return <LoadingState />;
   }
 
   const catalogGroups = catalog.data;

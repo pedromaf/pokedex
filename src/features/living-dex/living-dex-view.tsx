@@ -5,6 +5,7 @@ import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
+import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { ProgressBar } from '@/components/progress-bar';
 import { SearchField } from '@/components/search-field';
@@ -105,8 +106,7 @@ export function LivingDexView() {
   if (reference.error || settings.error || pokemonQuery.error || storagesQuery.error) {
     return <LoadError />;
   }
-  if (!entries || !obtained || !summary || !reference.data)
-    return <EmptyState message={t('common.loading')} />;
+  if (!entries || !obtained || !summary || !reference.data) return <LoadingState />;
 
   const { species, forms } = reference.data;
   const openEntry = entries.find((entry) => entry.speciesId === openSpeciesId) ?? null;
