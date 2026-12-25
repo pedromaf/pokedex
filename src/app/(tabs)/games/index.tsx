@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { EmptyState } from '@/components/empty-state';
+import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
@@ -33,7 +33,7 @@ export default function GamesScreen() {
   if (!catalog.data || !saves.data)
     return (
       <Screen title={t('tabs.games')}>
-        <EmptyState message={t('common.loading')} />
+        <LoadingState />
       </Screen>
     );
 

@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { EmptyState } from '@/components/empty-state';
+import { LoadError } from '@/components/load-error';
+import { LoadingState } from '@/components/loading-state';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { useCreateSave } from '@/data/saves';
@@ -36,8 +37,10 @@ export default function NewSaveScreen() {
           groups={catalog.data}
           onPick={(picked) => router.setParams({ group: String(picked.id) })}
         />
+      ) : catalog.isError ? (
+        <LoadError />
       ) : (
-        <EmptyState message={catalog.isError ? t('common.loadError') : t('common.loading')} />
+        <LoadingState />
       )}
     </Screen>
   );
