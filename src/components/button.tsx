@@ -31,7 +31,7 @@ export function Button({ label, onPress, disabled = false, variant = 'primary', 
         hovered && !disabled && (variant === 'primary' ? styles.primaryHovered : styles.secondaryHovered),
         (pressed || disabled) && styles.dimmed,
       ]}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, variant === 'primary' && styles.labelPrimary]}>{label}</Text>
     </Pressable>
   );
 }
@@ -48,10 +48,10 @@ const styles = StyleSheet.create({
     minWidth: 140,
   },
   primary: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
   },
   primaryHovered: {
-    backgroundColor: colors.accentHovered,
+    backgroundColor: colors.accentFillHovered,
   },
   secondary: {
     backgroundColor: colors.surfaceRaised,
@@ -67,5 +67,8 @@ const styles = StyleSheet.create({
   label: {
     color: colors.text,
     fontWeight: '600',
+  },
+  labelPrimary: {
+    color: colors.onAccent,
   },
 });
