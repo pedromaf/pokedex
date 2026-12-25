@@ -67,24 +67,41 @@ export default function GamesScreen() {
 function GroupCard({ group, saves }: { group: CatalogGroup; saves: Save[] }) {
   const { t } = useTranslation();
   const gameName = (gameId: number) => group.games.find((game) => game.id === gameId)?.name ?? '';
+  const newSave = (
+    <Button
+      label={t('games.newSave')}
+      variant="secondary"
+      onPress={() => router.push({ pathname: '/games/new', params: { group: String(group.id) } })}
+      testID={`new-save-${group.slug}`}
+    />
+  );
+  const header = (
+    <View style={styles.cardHeader}>
+      <Text style={styles.groupName}>{group.name}</Text>
+      <Text style={styles.dexes}>{group.pokedexes.map((dex) => dex.name).join(' · ')}</Text>
+    </View>
+  );
+
+  if (saves.length === 0) {
+    return (
+      <View style={[styles.card, styles.cardCompact]} testID={`group-${group.slug}`}>
+        <View style={styles.compactText}>
+          {header}
+          <Text style={styles.noSaves}>{t('games.noSaves')}</Text>
+        </View>
+        <View>{newSave}</View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.card} testID={`group-${group.slug}`}>
-      <View style={styles.cardHeader}>
-        <Text style={styles.groupName}>{group.name}</Text>
-        <Text style={styles.dexes}>{group.pokedexes.map((dex) => dex.name).join(' · ')}</Text>
-      </View>
-      {saves.length === 0 ? <Text style={styles.noSaves}>{t('games.noSaves')}</Text> : null}
+      {header}
       {saves.map((save) => (
         <SaveRow key={save.id} save={save} group={group} gameName={gameName(save.gameId)} />
       ))}
       <View style={styles.spacer} />
-      <Button
-        label={t('games.newSave')}
-        variant="secondary"
-        onPress={() => router.push({ pathname: '/games/new', params: { group: String(group.id) } })}
-        testID={`new-save-${group.slug}`}
-      />
+      {newSave}
     </View>
   );
 }
@@ -153,6 +170,15 @@ const styles = StyleSheet.create({
   },
   cardHeader: {
     gap: 2,
+  },
+  cardCompact: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+  },
+  compactText: {
+    flex: 1,
+    gap: spacing.xs,
   },
   groupName: {
     color: colors.text,
