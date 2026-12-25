@@ -20,7 +20,8 @@
     "livingDex": "Living Dex",
     "storage": "Boxes",
     "settings": "Settings",
-    "settingsShort": "Settings"
+    "settingsShort": "Settings",
+    "pokedex": "Pokédex"
   },
   "settings": {
     "assets": {
@@ -386,5 +387,77 @@
     "errorMessage": "This screen hit an unexpected error. Try again; if it keeps happening, go back home.",
     "retry": "Try again",
     "goHome": "Go home"
+  },
+  "types": {
+    "normal": "Normal",
+    "fighting": "Fighting",
+    "flying": "Flying",
+    "poison": "Poison",
+    "ground": "Ground",
+    "rock": "Rock",
+    "bug": "Bug",
+    "ghost": "Ghost",
+    "steel": "Steel",
+    "fire": "Fire",
+    "water": "Water",
+    "grass": "Grass",
+    "electric": "Electric",
+    "psychic": "Psychic",
+    "ice": "Ice",
+    "dragon": "Dragon",
+    "dark": "Dark",
+    "fairy": "Fairy",
+    "stellar": "Stellar"
+  },
+  "pokedex": {
+    "search": "Search by name or number",
+    "count_one": "{{count}} Pokémon",
+    "count_other": "{{count}} Pokémon",
+    "noResults": "No Pokémon found.",
+    "noData": "No data available",
+    "notFound": "Pokémon not found.",
+    "defaultForm": "Default",
+    "openDetails": "Open in the Pokédex",
+    "sections": {
+      "dexData": "Pokédex data",
+      "training": "Training",
+      "breeding": "Breeding",
+      "stats": "Base stats",
+      "defenses": "Type defenses",
+      "entries": "Pokédex entries",
+      "evolution": "Evolution",
+      "moves": "Moves",
+      "locations": "Where to find"
+    },
+    "fields": {
+      "national": "National №",
+      "type": "Type",
+      "species": "Species",
+      "height": "Height",
+      "weight": "Weight",
+      "abilities": "Abilities",
+      "hidden": "{{name}} (hidden)",
+      "localNumbers": "Local №",
+      "evYield": "EV yield",
+      "catchRate": "Catch rate",
+      "friendship": "Base friendship",
+      "baseExp": "Base experience",
+      "growthRate": "Growth rate",
+      "eggGroups": "Egg groups",
+      "gender": "Gender",
+      "eggCycles": "Egg cycles"
+    },
+    "genderless": "Genderless",
+    "genderRatio": "{{male}}% ♂ · {{female}}% ♀",
+    "stats": {
+      "hp": "HP",
+      "attack": "Attack",
+      "defense": "Defense",
+      "specialAttack": "Sp. Atk",
+      "specialDefense": "Sp. Def",
+      "speed": "Speed",
+      "total": "Total"
+    },
+    "defensesHint": "Damage multiplier taken from each move type."
   }
 }

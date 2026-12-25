@@ -8,6 +8,10 @@ export function localAssetUri(_bucket: AssetBucket, _path: string): string | nul
   return null;
 }
 
+export async function readLocalAssetText(_bucket: AssetBucket, _path: string): Promise<string | null> {
+  return null;
+}
+
 export function readLocalManifest(): AssetManifest | null {
   return null;
 }

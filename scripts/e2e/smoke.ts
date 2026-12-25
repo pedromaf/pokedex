@@ -10,7 +10,7 @@ const root = join(import.meta.dirname, '..', '..');
 const outputDir = join(root, 'dist', 'e2e-web');
 const port = 8095;
 const baseUrl = `http://localhost:${port}`;
-const routes = ['/', '/games', '/living-dex', '/storage', '/settings'];
+const routes = ['/', '/games', '/living-dex', '/pokedex', '/storage', '/settings'];
 const forbiddenHosts = ['pokeapi.co', 'raw.githubusercontent.com', 'github.com', 'api.github.com'];
 const darkBackground = 'rgb(14, 16, 20)';
 const email = `e2e-${Date.now()}@example.com`;
@@ -454,6 +454,14 @@ try {
   await dragBetween('home-split-overview-box-7', 'home-split-overview-box-14');
   await expectText(page.getByTestId('home-split-overview-title'), '4 selecionadas');
   console.log('checked box area selection');
+
+  step = 'pokedex detail';
+  await page.goto(`${baseUrl}/pokedex`, { waitUntil: 'networkidle' });
+  await page.getByTestId('pokedex-species-25').click();
+  await expectText(page.getByTestId('pokedex-panel-stats'), '320');
+  await page.getByTestId('pokedex-next').click();
+  await expectText(page.getByTestId('pokedex-panel-data'), '#0026');
+  console.log('checked pokedex detail');
 } catch (error) {
   failures.push(`${step}: ${error instanceof Error ? error.message : String(error)}`);
 } finally {

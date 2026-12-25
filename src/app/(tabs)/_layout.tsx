@@ -58,6 +58,10 @@ export default function TabsLayout() {
         options={{ title: t('tabs.livingDex'), tabBarIcon: tabIcon('pokeball') }}
       />
       <Tabs.Screen
+        name="pokedex"
+        options={{ title: t('tabs.pokedex'), tabBarIcon: tabIcon('book-open-variant') }}
+      />
+      <Tabs.Screen
         name="storage"
         options={{ title: t('tabs.storage'), tabBarIcon: tabIcon('package-variant-closed') }}
       />

@@ -1,0 +1,43 @@
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { radius } from '@/theme';
+import { typeColor } from '@/theme/type-colors';
+
+export function TypeBadge({ slug, compact = false }: { slug: string; compact?: boolean }) {
+  const { t } = useTranslation();
+
+  return (
+    <View style={[styles.badge, compact && styles.compact, { backgroundColor: typeColor(slug) }]}>
+      <Text style={[styles.label, compact && styles.compactLabel]} numberOfLines={1}>
+        {t(`types.${slug}`, { defaultValue: slug })}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  badge: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    minWidth: 72,
+  },
+  compact: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    minWidth: 0,
+  },
+  label: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+    textShadowColor: 'rgba(0, 0, 0, 0.45)',
+    textShadowRadius: 2,
+    textShadowOffset: { width: 0, height: 1 },
+  },
+  compactLabel: {
+    fontSize: 11,
+  },
+});

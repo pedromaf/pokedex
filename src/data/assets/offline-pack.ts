@@ -22,6 +22,11 @@ export function localAssetUri(bucket: AssetBucket, path: string): string | null 
   return file.exists ? file.uri : null;
 }
 
+export async function readLocalAssetText(bucket: AssetBucket, path: string): Promise<string | null> {
+  const file = new File(root, bucket, path);
+  return file.exists ? file.text() : null;
+}
+
 export function readLocalManifest(): AssetManifest | null {
   if (!manifestFile.exists) return null;
   try {
