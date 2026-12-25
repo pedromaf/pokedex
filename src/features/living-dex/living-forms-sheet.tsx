@@ -155,8 +155,11 @@ type FormRowProps = {
   onOpenBox: (location: PokemonLocation) => void;
 };
 
+const NARROW_ROW = 480;
+
 function FormRow({ form, mode, pokemon, location, onOpenBox }: FormRowProps) {
   const { t } = useTranslation();
+  const { contentWidth } = useLayout();
   const { play } = useCry(form.id);
   const createPokemon = useCreatePokemon();
   const [busy, setBusy] = useState(false);
@@ -219,7 +222,12 @@ function FormRow({ form, mode, pokemon, location, onOpenBox }: FormRowProps) {
           testID={`living-open-${form.id}`}
         />
       ) : !pokemon ? (
-        <Button label={t('livingDex.add')} onPress={add} disabled={busy} testID={`living-add-${form.id}`} />
+        <Button
+          label={t(contentWidth < NARROW_ROW ? 'livingDex.addShort' : 'livingDex.add')}
+          onPress={add}
+          disabled={busy}
+          testID={`living-add-${form.id}`}
+        />
       ) : null}
     </View>
   );
