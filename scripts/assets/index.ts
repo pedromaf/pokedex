@@ -35,6 +35,7 @@ type Manifest = {
   forms: Record<number, Record<string, string>>;
   balls: Record<string, string>;
   covers: Record<string, string>;
+  marks: Record<string, string>;
   pokedata: { common: string; species: string; source: string };
   files: Record<string, string>;
 };
@@ -160,6 +161,26 @@ async function prepareCover(job: CoverJob): Promise<string> {
   return outputPath;
 }
 
+async function prepareMarks(): Promise<Record<string, string>> {
+  const sources = JSON.parse(
+    await readFile(join(import.meta.dirname, '..', '..', 'data', 'overrides', 'marks.json'), 'utf8'),
+  ) as Record<string, string>;
+  const marks: Record<string, string> = {};
+  for (const [name, url] of Object.entries(sources)) {
+    const target = `marks/${name}.webp`;
+    const outputPath = join(distRoot, 'sprites', target);
+    const rawPath = await cachedFile(`assets/raw/marks/${hashOf(Buffer.from(url))}.png`, url);
+    await mkdir(dirname(outputPath), { recursive: true });
+    await sharp(rawPath)
+      .trim()
+      .resize(ICON_SIZE, ICON_SIZE, { fit: 'inside', withoutEnlargement: true })
+      .webp({ lossless: true })
+      .toFile(outputPath);
+    marks[name] = target;
+  }
+  return marks;
+}
+
 async function mapLimit<T>(items: T[], limit: number, task: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
@@ -255,6 +276,9 @@ async function main() {
   });
   console.log(`${Object.keys(covers).length} game covers`);
 
+  const marks = await prepareMarks();
+  for (const target of Object.values(marks)) files[`sprites/${target}`] = hashOf(await readFile(join(distRoot, 'sprites', target)));
+
   const pokedata = await buildPokedata();
   const dataFiles = new Map<string, string>([[POKEDATA_COMMON, JSON.stringify(pokedata.common)]]);
   for (const entry of pokedata.species) dataFiles.set(POKEDATA_SPECIES.replace('{id}', String(entry.id)), JSON.stringify(entry));
@@ -272,6 +296,7 @@ async function main() {
     forms: plan.forms as Manifest['forms'],
     balls: ballPlan.balls,
     covers: Object.fromEntries(Object.entries(covers).sort(([a], [b]) => a.localeCompare(b))),
+    marks,
     pokedata: { common: POKEDATA_COMMON, species: POKEDATA_SPECIES, source: pokedata.common.source },
     files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))),
   };
@@ -284,6 +309,7 @@ async function main() {
       contentType: job.type === 'cry' ? 'audio/mp4' : 'image/webp',
     })),
     ...Object.values(covers).map((target) => ({ bucket: 'sprites' as const, target, contentType: 'image/webp' })),
+    ...Object.values(marks).map((target) => ({ bucket: 'sprites' as const, target, contentType: 'image/webp' })),
     ...[...dataFiles.keys()].map((target) => ({ bucket: 'sprites' as const, target, contentType: 'application/json' })),
   ];
   const changed = uploads.filter((job) => {
