@@ -1,6 +1,6 @@
 begin;
 
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email)
 values
@@ -20,9 +20,10 @@ select
 
 grant select on fixture to authenticated;
 
-insert into public.owned_pokemon (user_id, form_id, is_shiny, ball_id, origin_game_id, nickname, box_id, slot_index)
+insert into public.owned_pokemon (user_id, form_id, is_shiny, ball_id, origin_game_id, origin_pokedex_id, nickname, box_id, slot_index)
 select '00000000-0000-0000-0000-00000000000a', 25, true, (select id from public.balls where slug = 'great-ball'),
-  (select id from public.games where slug = 'scarlet'), 'Sparky', home_1, 4
+  (select id from public.games where slug = 'scarlet'), (select id from public.pokedexes where slug = 'kitakami'),
+  'Sparky', home_1, 4
 from fixture;
 
 insert into public.owned_pokemon (user_id, form_id, origin_game_id, box_id, slot_index)
@@ -63,6 +64,13 @@ select is(
   (select jsonb_array_length(backup -> 'pokemon') from snapshot),
   3,
   'the backup lists every Pokémon of the user, boxed or not'
+);
+
+select is(
+  (select count(*)::integer from snapshot, jsonb_array_elements(backup -> 'pokemon') as p (entry)
+   where entry ->> 'originDex' = 'kitakami'),
+  1,
+  'the backup keeps the origin dex'
 );
 
 select is(

@@ -221,7 +221,9 @@
         "message": "The changes to this Pokémon have not been saved.",
         "confirm": "Discard"
       },
-      "gender": "Gender"
+      "gender": "Gender",
+      "originDex": "Origin dex",
+      "originDexAuto": "Automatic ({{dex}})"
     },
     "openOverview": "Shows all boxes",
     "backToBox": "Back to the box",

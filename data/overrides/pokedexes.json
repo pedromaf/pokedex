@@ -1,14 +1,14 @@
 [
-  { "id": 26, "slug": "letsgo-kanto", "name": "Kanto", "versionGroup": "lets-go-pikachu-lets-go-eevee", "showdownGame": "letsGo" },
-  { "id": 27, "slug": "galar", "name": "Galar", "versionGroup": "sword-shield", "showdownGame": "swordShield" },
-  { "id": 28, "slug": "isle-of-armor", "name": "Isle of Armor", "versionGroup": "sword-shield", "dlcVersionGroup": "the-isle-of-armor", "showdownGame": "swordShield" },
-  { "id": 29, "slug": "crown-tundra", "name": "Crown Tundra", "versionGroup": "sword-shield", "dlcVersionGroup": "the-crown-tundra", "showdownGame": "swordShield" },
-  { "id": 5, "slug": "original-sinnoh", "name": "Sinnoh", "versionGroup": "brilliant-diamond-shining-pearl", "showdownGame": "brilliantDiamondShiningPearl" },
-  { "id": 101, "slug": "bdsp-national", "name": "National", "versionGroup": "brilliant-diamond-shining-pearl", "showdownGame": "brilliantDiamondShiningPearl", "source": { "pokedexId": 1, "maxEntryNumber": 493 } },
-  { "id": 30, "slug": "hisui", "name": "Hisui", "versionGroup": "legends-arceus", "showdownGame": "legendsArceus" },
-  { "id": 31, "slug": "paldea", "name": "Paldea", "versionGroup": "scarlet-violet", "showdownGame": "scarletViolet" },
-  { "id": 32, "slug": "kitakami", "name": "Kitakami", "versionGroup": "scarlet-violet", "dlcVersionGroup": "the-teal-mask", "showdownGame": "scarletViolet" },
-  { "id": 33, "slug": "blueberry", "name": "Blueberry", "versionGroup": "scarlet-violet", "dlcVersionGroup": "the-indigo-disk", "showdownGame": "scarletViolet" },
-  { "id": 34, "slug": "lumiose-city", "name": "Lumiose", "versionGroup": "legends-za", "showdownGame": "legendsZA" },
-  { "id": 35, "slug": "hyperspace", "name": "Hyperspace", "versionGroup": "legends-za", "dlcVersionGroup": "mega-dimension", "showdownGame": "legendsZA" }
+  { "id": 26, "slug": "letsgo-kanto", "shortName": "KA", "name": "Kanto", "versionGroup": "lets-go-pikachu-lets-go-eevee", "showdownGame": "letsGo" },
+  { "id": 27, "slug": "galar", "shortName": "GA", "name": "Galar", "versionGroup": "sword-shield", "showdownGame": "swordShield" },
+  { "id": 28, "slug": "isle-of-armor", "shortName": "IoA", "name": "Isle of Armor", "versionGroup": "sword-shield", "dlcVersionGroup": "the-isle-of-armor", "showdownGame": "swordShield" },
+  { "id": 29, "slug": "crown-tundra", "shortName": "CT", "name": "Crown Tundra", "versionGroup": "sword-shield", "dlcVersionGroup": "the-crown-tundra", "showdownGame": "swordShield" },
+  { "id": 5, "slug": "original-sinnoh", "shortName": "SI", "name": "Sinnoh", "versionGroup": "brilliant-diamond-shining-pearl", "showdownGame": "brilliantDiamondShiningPearl" },
+  { "id": 101, "slug": "bdsp-national", "shortName": "NAT", "name": "National", "versionGroup": "brilliant-diamond-shining-pearl", "showdownGame": "brilliantDiamondShiningPearl", "source": { "pokedexId": 1, "maxEntryNumber": 493 } },
+  { "id": 30, "slug": "hisui", "shortName": "HI", "name": "Hisui", "versionGroup": "legends-arceus", "showdownGame": "legendsArceus" },
+  { "id": 31, "slug": "paldea", "shortName": "PA", "name": "Paldea", "versionGroup": "scarlet-violet", "showdownGame": "scarletViolet" },
+  { "id": 32, "slug": "kitakami", "shortName": "KI", "name": "Kitakami", "versionGroup": "scarlet-violet", "dlcVersionGroup": "the-teal-mask", "showdownGame": "scarletViolet" },
+  { "id": 33, "slug": "blueberry", "shortName": "BB", "name": "Blueberry", "versionGroup": "scarlet-violet", "dlcVersionGroup": "the-indigo-disk", "showdownGame": "scarletViolet" },
+  { "id": 34, "slug": "lumiose-city", "shortName": "LU", "name": "Lumiose", "versionGroup": "legends-za", "showdownGame": "legendsZA" },
+  { "id": 35, "slug": "hyperspace", "shortName": "HS", "name": "Hyperspace", "versionGroup": "legends-za", "dlcVersionGroup": "mega-dimension", "showdownGame": "legendsZA" }
 ]

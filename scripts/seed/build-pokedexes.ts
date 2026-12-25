@@ -8,6 +8,7 @@ export type PokedexConfig = {
   id: number;
   slug: string;
   name: string;
+  shortName: string;
   versionGroup: string;
   dlcVersionGroup?: string;
   showdownGame: ShowdownGame;
@@ -73,6 +74,7 @@ export function buildPokedexes(
       version_group_id: versionGroupId(config.versionGroup),
       dlc_version_group_id: config.dlcVersionGroup ? versionGroupId(config.dlcVersionGroup) : null,
       sort_order: index,
+      short_name: config.shortName,
     });
 
     const sourceId = String(config.source?.pokedexId ?? config.id);
