@@ -9,7 +9,9 @@ async function fetchCatalog(): Promise<CatalogGroup[]> {
     supabase.from('version_groups').select('id, slug, name, generation_id, sort_order, supports_saves'),
     supabase
       .from('games')
-      .select('id, slug, name, version_group_id, sort_order, platform, box_count, slots_per_box, receives_transfers'),
+      .select(
+        'id, slug, name, version_group_id, sort_order, platform, box_count, slots_per_box, receives_transfers',
+      ),
     supabase.from('pokedexes').select('id, slug, name, version_group_id, dlc_version_group_id, sort_order'),
   ]);
   for (const result of [versionGroups, games, pokedexes]) {

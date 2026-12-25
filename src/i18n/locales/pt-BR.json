@@ -127,7 +127,9 @@
       "3ds": "Nintendo 3DS",
       "switch": "Nintendo Switch",
       "mobile": "Celular"
-    }
+    },
+    "saveLimit": "Limite de {{max}} saves",
+    "saveLimitReached": "Este jogo já tem {{max}} saves, o máximo permitido."
   },
   "saveForm": {
     "titleNew": "Novo save",

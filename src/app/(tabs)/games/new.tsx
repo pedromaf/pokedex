@@ -6,7 +6,9 @@ import { LoadError } from '@/components/load-error';
 import { LoadingState } from '@/components/loading-state';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
-import { useCreateSave } from '@/data/saves';
+import { errorHint } from '@/data/storage';
+import { useCreateSave, useSaves } from '@/data/saves';
+import { MAX_SAVES_PER_GAME } from '@/domain/game-limits';
 import { type CatalogGroup } from '@/domain/catalog';
 import { SaveForm } from '@/features/saves/save-form';
 import { colors, radius, spacing } from '@/theme';
@@ -16,6 +18,9 @@ export default function NewSaveScreen() {
   const { group: groupParam, game: gameParam } = useLocalSearchParams<{ group?: string; game?: string }>();
   const catalog = useCatalog();
   const createSave = useCreateSave();
+  const saves = useSaves();
+  const isFull = (gameId: number) =>
+    (saves.data ?? []).filter((save) => save.gameId === gameId).length >= MAX_SAVES_PER_GAME;
   const group = catalog.data?.find((candidate) => String(candidate.id) === groupParam);
   const game = group?.games.find((candidate) => String(candidate.id) === gameParam);
 
@@ -28,7 +33,13 @@ export default function NewSaveScreen() {
           initial={game ? { gameId: game.id } : undefined}
           submitLabel={t('saveForm.create')}
           submitting={createSave.isPending}
-          error={createSave.error ? t('common.saveError') : null}
+          error={
+            createSave.error
+              ? errorHint(createSave.error) === 'save_limit'
+                ? t('games.saveLimitReached', { max: MAX_SAVES_PER_GAME })
+                : t('common.saveError')
+              : null
+          }
           onSubmit={(input) =>
             createSave.mutate(input, {
               onSuccess: (id) => router.replace({ pathname: '/games/save', params: { id } }),
@@ -38,6 +49,7 @@ export default function NewSaveScreen() {
       ) : catalog.data ? (
         <GamePicker
           groups={catalog.data}
+          isFull={isFull}
           onPick={(picked, gameId) => router.setParams({ group: String(picked.id), game: String(gameId) })}
         />
       ) : catalog.isError ? (
@@ -51,9 +63,11 @@ export default function NewSaveScreen() {
 
 function GamePicker({
   groups,
+  isFull,
   onPick,
 }: {
   groups: CatalogGroup[];
+  isFull: (gameId: number) => boolean;
   onPick: (group: CatalogGroup, gameId: number) => void;
 }) {
   const { t } = useTranslation();
@@ -62,21 +76,23 @@ function GamePicker({
     <ScrollView contentContainerStyle={styles.list}>
       <Text style={styles.hint}>{t('saveForm.pickGame')}</Text>
       {groups.flatMap((group) =>
-        group.games.map((game) => (
-          <Pressable
-            key={game.id}
-            accessibilityRole="button"
-            onPress={() => onPick(group, game.id)}
-            testID={`pick-game-${game.slug}`}
-            style={({ pressed, hovered }) => [
-              styles.row,
-              hovered && styles.rowHover,
-              pressed && styles.rowPressed,
-            ]}>
-            <Text style={styles.name}>{game.name}</Text>
-            <Text style={styles.chevron}>›</Text>
-          </Pressable>
-        )),
+        group.games
+          .filter((game) => !isFull(game.id))
+          .map((game) => (
+            <Pressable
+              key={game.id}
+              accessibilityRole="button"
+              onPress={() => onPick(group, game.id)}
+              testID={`pick-game-${game.slug}`}
+              style={({ pressed, hovered }) => [
+                styles.row,
+                hovered && styles.rowHover,
+                pressed && styles.rowPressed,
+              ]}>
+              <Text style={styles.name}>{game.name}</Text>
+              <Text style={styles.chevron}>›</Text>
+            </Pressable>
+          )),
       )}
     </ScrollView>
   );

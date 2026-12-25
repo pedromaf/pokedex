@@ -85,7 +85,10 @@ export function buildCatalog(
         })),
       pokedexes: pokedexes
         .filter((dex) => dex.versionGroupId === group.id)
-        .sort((a, b) => Number(a.dlcVersionGroupId !== null) - Number(b.dlcVersionGroupId !== null) || bySortOrder(a, b))
+        .sort(
+          (a, b) =>
+            Number(a.dlcVersionGroupId !== null) - Number(b.dlcVersionGroupId !== null) || bySortOrder(a, b),
+        )
         .map((dex) => ({
           id: dex.id,
           slug: dex.slug,
