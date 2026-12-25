@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { availableForms, type FormRef, matchShowdownIds } from './form-availability.ts';
+import { availableForms, type FormRef, introducedForms, matchShowdownIds } from './form-availability.ts';
 import { type ShowdownSpecies } from './showdown.ts';
 
 function form(id: number, speciesId: number, formSlug: string | null, extra: Partial<FormRef> = {}): FormRef {
@@ -102,13 +102,41 @@ describe('availableForms', () => {
   });
 
   it('drops forms that cannot be stored', () => {
-    expect(slugs(availableForms(darmanitan, ids, new Set(['darmanitan', 'darmanitangalar', 'darmanitangalarzen'])))).toEqual(
-      ['standard', 'galar-standard'],
-    );
+    expect(
+      slugs(
+        availableForms(darmanitan, ids, new Set(['darmanitan', 'darmanitangalar', 'darmanitangalarzen'])),
+      ),
+    ).toEqual(['standard', 'galar-standard']);
   });
 
   it('lets the female variant of a regional form follow that regional form', () => {
     expect(slugs(availableForms(sneasel, ids, new Set(['sneaselhisui'])))).toEqual(['hisui', 'hisui-female']);
     expect(slugs(availableForms(sneasel, ids, new Set(['sneasel'])))).toEqual([null, 'female']);
+  });
+});
+
+describe('introducedForms', () => {
+  const order = new Map([
+    [215, 3],
+    [100215, 12],
+    [10404, 26],
+    [210404, 26],
+    [666, 17],
+    [10001, 17],
+    [555, 15],
+    [10177, 22],
+    [10178, 22],
+  ]);
+  const introduced = (form: FormRef) => order.get(form.id) ?? 0;
+  const slugs = (forms: FormRef[]) => forms.map((entry) => entry.formSlug);
+
+  it('keeps the forms introduced up to the game and always the default form', () => {
+    expect(slugs(introducedForms(sneasel, introduced, 5))).toEqual([null]);
+    expect(slugs(introducedForms(sneasel, introduced, 14))).toEqual([null, 'female']);
+    expect(slugs(introducedForms(vivillon, introduced, 17))).toEqual(['meadow', 'polar']);
+  });
+
+  it('drops forms that cannot be stored', () => {
+    expect(slugs(introducedForms(darmanitan, introduced, 30))).toEqual(['standard', 'galar-standard']);
   });
 });
