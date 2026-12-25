@@ -320,7 +320,8 @@
     "emptyHint": {
       "pointer": "Your boxes are empty. Click an empty slot to add a Pokémon, then drag to organize.",
       "touch": "Your boxes are empty. Tap an empty slot to add a Pokémon, then drag to organize."
-    }
+    },
+    "sentTo": "Sent to {{location}}."
   },
   "livingDex": {
     "modes": {

@@ -183,12 +183,30 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         commitDraft(applyMove(pokemon, pokemonId, target), undefined, showSaveError);
         return;
       }
+      const targetStorage = storageList.find((candidate) =>
+        candidate.boxes.some((box) => box.id === target.boxId),
+      );
+      const targetBox = targetStorage?.boxes.find((box) => box.id === target.boxId);
       movePokemon.mutate(
         { pokemonId, target },
-        { onError: (error) => notice.show(blockMessage(moveBlockFromHint(errorHint(error)))) },
+        {
+          onSuccess: () => {
+            if (!targetStorage || !targetBox || targetStorage.kind === kind) return;
+            notice.show(
+              t('boxes.sentTo', {
+                location: t('boxes.pokemon.location', {
+                  storage: t(targetStorage.kind === 'home' ? 'boxes.home' : 'boxes.bank'),
+                  box: boxName(targetBox, t),
+                  slot: target.slot + 1,
+                }),
+              }),
+            );
+          },
+          onError: (error) => notice.show(blockMessage(moveBlockFromHint(errorHint(error)))),
+        },
       );
     },
-    [blockMessage, commitDraft, drafting, movePokemon, notice, pokemon, showSaveError],
+    [blockMessage, commitDraft, drafting, kind, movePokemon, notice, pokemon, showSaveError, storageList, t],
   );
 
   const requestMove = useCallback(
