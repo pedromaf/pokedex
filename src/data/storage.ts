@@ -68,6 +68,7 @@ async function fetchStorages(): Promise<Storage[]> {
   ]);
   if (storages.error) throw storages.error;
   return storages.data
+    .flatMap((row) => (row.kind === 'save' ? [] : [{ ...row, kind: row.kind }]))
     .map((row) => ({
       id: row.id,
       kind: row.kind,
