@@ -15,6 +15,7 @@ export const PANE_PADDING = spacing.md;
 const MIN_SLOT = 40;
 const MAX_SLOT = 160;
 const NO_SELECTION: readonly string[] = [];
+const PANE_BORDER = 1;
 
 type BoxPaneProps = {
   groupIndex: number;
@@ -64,24 +65,34 @@ export function BoxPane({
   onRename,
 }: BoxPaneProps) {
   const rows = storage.slotsPerBox / BOX_COLUMNS;
-  const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
+  const [space, setSpace] = useState<{ width: number; height: number } | null>(null);
+  const [stripHeight, setStripHeight] = useState<number | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [selectedBoxes, setSelectedBoxes] = useState<ReadonlySet<string>>(new Set());
   const [moveMode, setMoveMode] = useState<BoxMoveMode>('swap');
   const [selectingPokemon, setSelectingPokemon] = useState(false);
   const [pokemonSelection, setPokemonSelection] = useState<{ boxId: string; ids: string[] } | null>(null);
-  const byWidth = frame ? Math.floor(frame.width / BOX_COLUMNS) : 0;
+  const chrome = 2 * (PANE_PADDING + PANE_BORDER);
+  const measured = space !== null && stripHeight !== null;
+  const byWidth = space ? Math.floor((space.width - chrome) / BOX_COLUMNS) : 0;
   const byHeight =
-    frame && fillHeight ? Math.floor((frame.height - BOX_HEADER_HEIGHT - spacing.sm) / rows) : MAX_SLOT;
+    space && fillHeight
+      ? Math.floor((space.height - (stripHeight ?? 0) - chrome - BOX_HEADER_HEIGHT - spacing.sm) / rows)
+      : MAX_SLOT;
   const slotSize = Math.max(MIN_SLOT, Math.min(MAX_SLOT, byWidth, byHeight));
 
-  function measureFrame(event: LayoutChangeEvent) {
+  function measureSpace(event: LayoutChangeEvent) {
     const { width, height } = event.nativeEvent.layout;
-    setFrame((current) =>
+    setSpace((current) =>
       current && current.width === width && (!fillHeight || current.height === height)
         ? current
         : { width, height },
     );
+  }
+
+  function measureStrip(event: LayoutChangeEvent) {
+    const { height } = event.nativeEvent.layout;
+    setStripHeight((current) => (current === height ? current : height));
   }
   const testPrefix = testPrefixFor(storage.kind, groupIndex);
   const overview = tab.mode === 'overview';
@@ -147,75 +158,74 @@ export function BoxPane({
     pokemonSelection && pokemonSelection.boxId === currentBoxId ? pokemonSelection.ids : NO_SELECTION;
 
   return (
-    <View
-      style={[
-        styles.pane,
-        fillHeight && styles.fill,
-        focused && styles.paneFocused,
-        sandbox && styles.paneSandbox,
-      ]}
-      testID={`box-pane-${groupIndex}`}>
-      <BoxTabStrip
-        tabs={stripTabs}
-        actions={actions}
-        canClose={canCloseTabs}
-        onActivate={activate}
-        onClose={(group, tabId) => update((workspace) => closeTab(workspace, group, tabId))}
-      />
-      <View style={[styles.body, fillHeight && styles.fill]}>
-        <View style={[styles.boardFrame, fillHeight && styles.fill]} onLayout={measureFrame}>
-          {frame ? (
-            <>
-              <View
-                style={overview && styles.hidden}
-                pointerEvents={overview ? 'none' : 'auto'}
-                accessibilityElementsHidden={overview}
-                importantForAccessibility={overview ? 'no-hide-descendants' : 'auto'}>
-                <BoxBoard
-                  storage={storage}
-                  pokemon={pokemon}
-                  boxIndex={tab.boxIndex}
-                  onBoxIndexChange={changeBoxIndex}
-                  slotSize={slotSize}
-                  zoneId={zoneIdFor(groupIndex)}
-                  active={!overview}
-                  keyboard={keyboard && !overview}
-                  testPrefix={testPrefix}
-                  slotLabel={slotLabel}
-                  onSlotPress={(box, slot, entry) => onSlotPress(storage, box, slot, entry)}
-                  onOpenOverview={openOverview}
-                  onRename={onRename}
-                  changedSlots={changedSlots}
-                  focusedId={focusedId}
-                  selecting={selectingPokemon}
-                  selection={selection}
-                  onToggleSelecting={toggleSelectingPokemon}
-                  onSelectionChange={changePokemonSelection}
-                />
-              </View>
-              {overview ? (
-                <BoxOverview
-                  key={tab.id}
-                  storage={storage}
-                  pokemon={pokemon}
-                  currentIndex={tab.boxIndex}
-                  keyboard={keyboard}
-                  slotSize={slotSize}
-                  zoneId={zoneIdFor(groupIndex)}
-                  testPrefix={testPrefix}
-                  selecting={selecting}
-                  selected={selectedBoxes}
-                  moveMode={moveMode}
-                  onToggleSelecting={toggleSelecting}
-                  onToggleBox={toggleBox}
-                  onSelectBoxes={selectBoxes}
-                  onMoveModeChange={setMoveMode}
-                  onOpenBox={openBox}
-                  onBack={backToBox}
-                />
-              ) : null}
-            </>
-          ) : null}
+    <View style={fillHeight && styles.fill} onLayout={measureSpace}>
+      <View
+        style={[styles.pane, focused && styles.paneFocused, sandbox && styles.paneSandbox]}
+        testID={`box-pane-${groupIndex}`}>
+        <View onLayout={measureStrip}>
+          <BoxTabStrip
+            tabs={stripTabs}
+            actions={actions}
+            canClose={canCloseTabs}
+            onActivate={activate}
+            onClose={(group, tabId) => update((workspace) => closeTab(workspace, group, tabId))}
+          />
+        </View>
+        <View style={styles.body}>
+          <View style={styles.boardFrame}>
+            {measured ? (
+              <>
+                <View
+                  style={overview && styles.hidden}
+                  pointerEvents={overview ? 'none' : 'auto'}
+                  accessibilityElementsHidden={overview}
+                  importantForAccessibility={overview ? 'no-hide-descendants' : 'auto'}>
+                  <BoxBoard
+                    storage={storage}
+                    pokemon={pokemon}
+                    boxIndex={tab.boxIndex}
+                    onBoxIndexChange={changeBoxIndex}
+                    slotSize={slotSize}
+                    zoneId={zoneIdFor(groupIndex)}
+                    active={!overview}
+                    keyboard={keyboard && !overview}
+                    testPrefix={testPrefix}
+                    slotLabel={slotLabel}
+                    onSlotPress={(box, slot, entry) => onSlotPress(storage, box, slot, entry)}
+                    onOpenOverview={openOverview}
+                    onRename={onRename}
+                    changedSlots={changedSlots}
+                    focusedId={focusedId}
+                    selecting={selectingPokemon}
+                    selection={selection}
+                    onToggleSelecting={toggleSelectingPokemon}
+                    onSelectionChange={changePokemonSelection}
+                  />
+                </View>
+                {overview ? (
+                  <BoxOverview
+                    key={tab.id}
+                    storage={storage}
+                    pokemon={pokemon}
+                    currentIndex={tab.boxIndex}
+                    keyboard={keyboard}
+                    slotSize={slotSize}
+                    zoneId={zoneIdFor(groupIndex)}
+                    testPrefix={testPrefix}
+                    selecting={selecting}
+                    selected={selectedBoxes}
+                    moveMode={moveMode}
+                    onToggleSelecting={toggleSelecting}
+                    onToggleBox={toggleBox}
+                    onSelectBoxes={selectBoxes}
+                    onMoveModeChange={setMoveMode}
+                    onOpenBox={openBox}
+                    onBack={backToBox}
+                  />
+                ) : null}
+              </>
+            ) : null}
+          </View>
         </View>
       </View>
     </View>
@@ -226,9 +236,10 @@ const styles = StyleSheet.create({
   pane: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: PANE_BORDER,
     borderColor: colors.border,
     overflow: 'hidden',
+    flexShrink: 1,
   },
   hidden: {
     position: 'absolute',
