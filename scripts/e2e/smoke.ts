@@ -110,8 +110,9 @@ async function dragThrough(fromTestId: string, stops: { testId: string; holdMs: 
   for (const stop of stops) {
     const next = await centerOf(stop.testId);
     await glide(at, next);
-    for (let elapsed = 0; elapsed < stop.holdMs; elapsed += 40) {
-      await page.mouse.move(next.x + ((elapsed / 40) % 2), next.y);
+    const started = Date.now();
+    for (let tick = 0; Date.now() - started < stop.holdMs; tick += 1) {
+      await page.mouse.move(next.x + (tick % 2), next.y);
       await page.waitForTimeout(40);
     }
     at = next;
@@ -122,7 +123,7 @@ async function dragThrough(fromTestId: string, stops: { testId: string; holdMs: 
 }
 
 async function dragVia(fromTestId: string, viaTestId: string, toTestId: string) {
-  await dragThrough(fromTestId, [{ testId: viaTestId, holdMs: 800 }], toTestId);
+  await dragThrough(fromTestId, [{ testId: viaTestId, holdMs: 700 }], toTestId);
 }
 
 async function expectSignedIn() {
