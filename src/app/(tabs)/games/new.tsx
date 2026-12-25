@@ -13,16 +13,19 @@ import { colors, radius, spacing } from '@/theme';
 
 export default function NewSaveScreen() {
   const { t } = useTranslation();
-  const { group: groupParam } = useLocalSearchParams<{ group?: string }>();
+  const { group: groupParam, game: gameParam } = useLocalSearchParams<{ group?: string; game?: string }>();
   const catalog = useCatalog();
   const createSave = useCreateSave();
   const group = catalog.data?.find((candidate) => String(candidate.id) === groupParam);
+  const game = group?.games.find((candidate) => String(candidate.id) === gameParam);
 
   return (
-    <Screen title={t('saveForm.titleNew')} subtitle={group?.name} backTo="/games" size="narrow">
+    <Screen title={t('saveForm.titleNew')} subtitle={game?.name ?? group?.name} backTo="/games" size="narrow">
       {group ? (
         <SaveForm
+          key={game?.id ?? 'group'}
           games={group.games}
+          initial={game ? { gameId: game.id } : undefined}
           submitLabel={t('saveForm.create')}
           submitting={createSave.isPending}
           error={createSave.error ? t('common.saveError') : null}
@@ -33,9 +36,9 @@ export default function NewSaveScreen() {
           }
         />
       ) : catalog.data ? (
-        <GroupPicker
+        <GamePicker
           groups={catalog.data}
-          onPick={(picked) => router.setParams({ group: String(picked.id) })}
+          onPick={(picked, gameId) => router.setParams({ group: String(picked.id), game: String(gameId) })}
         />
       ) : catalog.isError ? (
         <LoadError />
@@ -46,27 +49,35 @@ export default function NewSaveScreen() {
   );
 }
 
-function GroupPicker({ groups, onPick }: { groups: CatalogGroup[]; onPick: (group: CatalogGroup) => void }) {
+function GamePicker({
+  groups,
+  onPick,
+}: {
+  groups: CatalogGroup[];
+  onPick: (group: CatalogGroup, gameId: number) => void;
+}) {
   const { t } = useTranslation();
 
   return (
     <ScrollView contentContainerStyle={styles.list}>
       <Text style={styles.hint}>{t('saveForm.pickGame')}</Text>
-      {groups.map((group) => (
-        <Pressable
-          key={group.id}
-          accessibilityRole="button"
-          onPress={() => onPick(group)}
-          testID={`pick-group-${group.slug}`}
-          style={({ pressed, hovered }) => [
-            styles.row,
-            hovered && styles.rowHover,
-            pressed && styles.rowPressed,
-          ]}>
-          <Text style={styles.name}>{group.name}</Text>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
-      ))}
+      {groups.flatMap((group) =>
+        group.games.map((game) => (
+          <Pressable
+            key={game.id}
+            accessibilityRole="button"
+            onPress={() => onPick(group, game.id)}
+            testID={`pick-game-${game.slug}`}
+            style={({ pressed, hovered }) => [
+              styles.row,
+              hovered && styles.rowHover,
+              pressed && styles.rowPressed,
+            ]}>
+            <Text style={styles.name}>{game.name}</Text>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+        )),
+      )}
     </ScrollView>
   );
 }
