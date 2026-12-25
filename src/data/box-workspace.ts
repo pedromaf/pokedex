@@ -3,7 +3,7 @@ import './local-storage';
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { initialWorkspace, parseWorkspace, type Workspace } from '@/domain/box-workspace';
-import { type StorageKind } from '@/domain/transfer';
+import { type Connection as StorageKind } from '@/domain/transfer';
 
 const STORAGE_KEY = 'pokedex.boxWorkspace';
 

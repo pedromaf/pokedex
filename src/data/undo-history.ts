@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { type StorageKind } from '@/domain/transfer';
+import { type Connection as StorageKind } from '@/domain/transfer';
 import { type OrderChange, type PositionChange, pushBounded } from '@/domain/undo';
 
 import { type OwnedPokemon, type PokemonDetails } from './storage';

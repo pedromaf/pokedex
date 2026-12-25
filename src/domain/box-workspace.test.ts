@@ -5,6 +5,7 @@ import {
   activeTab,
   canOpenTab,
   clampWorkspace,
+  connectStorage,
   closeTab,
   initialWorkspace,
   MAX_TABS,
@@ -110,8 +111,41 @@ describe('moveTabToGroup', () => {
 describe('clampWorkspace', () => {
   it('pulls box indexes back into range', () => {
     const workspace = updateTab(initialWorkspace(), 0, 't1', { boxIndex: 250 });
-    const clamped = clampWorkspace(workspace, 200);
+    const clamped = clampWorkspace(workspace, () => 200);
     expect(activeTab(clamped.groups[0]).boxIndex).toBe(199);
+  });
+
+  it('closes tabs of storages that no longer exist', () => {
+    const workspace = connectStorage(initialWorkspace(), 'gone', true);
+    const clamped = clampWorkspace(workspace, (storageId) => (storageId === 'gone' ? null : 300));
+    expect(clamped.groups).toHaveLength(1);
+    expect(clamped.groups[0].tabs.map((tab) => tab.storageId)).toEqual([undefined]);
+  });
+});
+
+describe('connectStorage', () => {
+  it('opens the save on the left of a split, keeping the storage on the right', () => {
+    const connected = connectStorage(initialWorkspace(), 'save-1', true);
+    expect(connected.groups.map((group) => activeTab(group).storageId)).toEqual(['save-1', undefined]);
+    expect(connected.activeGroup).toBe(0);
+  });
+
+  it('reuses an open tab of the same save', () => {
+    const connected = connectStorage(initialWorkspace(), 'save-1', true);
+    const again = connectStorage(activateTab(connected, 1, connected.groups[1].activeTabId), 'save-1', true);
+    expect(again.groups).toHaveLength(2);
+    expect(again.activeGroup).toBe(0);
+  });
+
+  it('opens a new tab when there is no side by side', () => {
+    const connected = connectStorage(initialWorkspace(), 'save-1', false);
+    expect(connected.groups).toHaveLength(1);
+    expect(activeTab(connected.groups[0]).storageId).toBe('save-1');
+  });
+
+  it('survives a save and load', () => {
+    const connected = connectStorage(initialWorkspace(), 'save-1', true);
+    expect(parseWorkspace(JSON.parse(JSON.stringify(connected)))).toEqual(connected);
   });
 });
 
@@ -138,7 +172,15 @@ describe('parseWorkspace', () => {
 
   it('drops invalid tabs and repairs ids', () => {
     const parsed = parseWorkspace({
-      groups: [{ tabs: [{ id: 't9', mode: 'box', boxIndex: 3 }, { id: 'x', mode: 'pc' }], activeTabId: 'x' }],
+      groups: [
+        {
+          tabs: [
+            { id: 't9', mode: 'box', boxIndex: 3 },
+            { id: 'x', mode: 'pc' },
+          ],
+          activeTabId: 'x',
+        },
+      ],
       activeGroup: 5,
       nextId: 2,
     });

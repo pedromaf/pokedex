@@ -6,6 +6,7 @@ export type BoxViewMode = 'box' | 'overview';
 export type BoxView = {
   mode: BoxViewMode;
   boxIndex: number;
+  storageId?: string;
 };
 
 export type BoxTab = BoxView & { id: string };
@@ -44,11 +45,16 @@ export function activeTab(group: TabGroup): BoxTab {
 }
 
 function viewOf(tab: BoxTab): BoxView {
-  return { mode: tab.mode, boxIndex: tab.boxIndex };
+  return tab.storageId === undefined
+    ? { mode: tab.mode, boxIndex: tab.boxIndex }
+    : { mode: tab.mode, boxIndex: tab.boxIndex, storageId: tab.storageId };
 }
 
 function replaceGroup(workspace: Workspace, groupIndex: number, group: TabGroup): Workspace {
-  return { ...workspace, groups: workspace.groups.map((current, index) => (index === groupIndex ? group : current)) };
+  return {
+    ...workspace,
+    groups: workspace.groups.map((current, index) => (index === groupIndex ? group : current)),
+  };
 }
 
 export function openTab(workspace: Workspace, groupIndex: number, view: BoxView): Workspace {
@@ -67,7 +73,10 @@ export function openTab(workspace: Workspace, groupIndex: number, view: BoxView)
 export function activateTab(workspace: Workspace, groupIndex: number, tabId: string): Workspace {
   const group = workspace.groups[groupIndex];
   if (!group?.tabs.some((tab) => tab.id === tabId)) return workspace;
-  return { ...replaceGroup(workspace, groupIndex, { ...group, activeTabId: tabId }), activeGroup: groupIndex };
+  return {
+    ...replaceGroup(workspace, groupIndex, { ...group, activeTabId: tabId }),
+    activeGroup: groupIndex,
+  };
 }
 
 export function updateTab(
@@ -99,7 +108,11 @@ function removeTab(workspace: Workspace, groupIndex: number, tabId: string): Wor
   }
 
   const id = `t${workspace.nextId}`;
-  return { groups: [{ tabs: [{ id, ...defaultView }], activeTabId: id }], activeGroup: 0, nextId: workspace.nextId + 1 };
+  return {
+    groups: [{ tabs: [{ id, ...defaultView }], activeTabId: id }],
+    activeGroup: 0,
+    nextId: workspace.nextId + 1,
+  };
 }
 
 export function closeTab(workspace: Workspace, groupIndex: number, tabId: string): Workspace {
@@ -116,7 +129,12 @@ export function splitRight(workspace: Workspace, groupIndex: number): Workspace 
   return { groups, activeGroup: groups.length - 1, nextId: workspace.nextId + 1 };
 }
 
-export function moveTabToGroup(workspace: Workspace, fromGroup: number, tabId: string, toGroup: number): Workspace {
+export function moveTabToGroup(
+  workspace: Workspace,
+  fromGroup: number,
+  tabId: string,
+  toGroup: number,
+): Workspace {
   const source = workspace.groups[fromGroup];
   const tab = source?.tabs.find((candidate) => candidate.id === tabId);
   if (!tab || fromGroup === toGroup) return workspace;
@@ -131,26 +149,73 @@ export function moveTabToGroup(workspace: Workspace, fromGroup: number, tabId: s
   const target = workspace.groups[toGroup];
   const withTab = replaceGroup(workspace, toGroup, { tabs: [...target.tabs, tab], activeTabId: tab.id });
   const moved = removeTab(withTab, fromGroup, tabId);
-  const destination = moved.groups.length < workspace.groups.length && toGroup > fromGroup ? toGroup - 1 : toGroup;
+  const destination =
+    moved.groups.length < workspace.groups.length && toGroup > fromGroup ? toGroup - 1 : toGroup;
   return { ...moved, activeGroup: destination };
 }
 
 export function revealBox(workspace: Workspace, boxIndex: number): Workspace {
   for (const [groupIndex, group] of workspace.groups.entries()) {
-    const tab = group.tabs.find((candidate) => candidate.mode === 'box' && candidate.boxIndex === boxIndex);
+    const tab = group.tabs.find(
+      (candidate) =>
+        candidate.mode === 'box' && candidate.boxIndex === boxIndex && candidate.storageId === undefined,
+    );
     if (tab) return activateTab(workspace, groupIndex, tab.id);
   }
-  const groupIndex = Math.min(workspace.activeGroup, workspace.groups.length - 1);
+  const ownGroup = workspace.groups.findIndex((group) =>
+    group.tabs.some((tab) => tab.storageId === undefined),
+  );
+  const groupIndex = ownGroup >= 0 ? ownGroup : Math.min(workspace.activeGroup, workspace.groups.length - 1);
   if (canOpenTab(workspace)) return openTab(workspace, groupIndex, { mode: 'box', boxIndex });
-  return updateTab(workspace, groupIndex, workspace.groups[groupIndex].activeTabId, { mode: 'box', boxIndex });
+  return updateTab(workspace, groupIndex, workspace.groups[groupIndex].activeTabId, {
+    mode: 'box',
+    boxIndex,
+    storageId: undefined,
+  });
 }
 
-export function clampWorkspace(workspace: Workspace, count: number): Workspace {
+export function clampWorkspace(
+  workspace: Workspace,
+  boxCount: (storageId: string | undefined) => number | null,
+): Workspace {
+  let pruned = workspace;
+  for (const [groupIndex, group] of [...workspace.groups.entries()].reverse()) {
+    for (const tab of group.tabs) {
+      if (boxCount(tab.storageId) === null) pruned = closeTab(pruned, groupIndex, tab.id);
+    }
+  }
   const clamp = (tab: BoxTab): BoxTab => {
+    const count = boxCount(tab.storageId) ?? 0;
     if (count <= 0 || (tab.boxIndex >= 0 && tab.boxIndex < count)) return tab;
     return { ...tab, boxIndex: Math.min(Math.max(0, tab.boxIndex), count - 1) };
   };
-  return { ...workspace, groups: workspace.groups.map((group) => ({ ...group, tabs: group.tabs.map(clamp) })) };
+  return { ...pruned, groups: pruned.groups.map((group) => ({ ...group, tabs: group.tabs.map(clamp) })) };
+}
+
+export function closeStorageTabs(
+  workspace: Workspace,
+  keep: (storageId: string | undefined) => boolean,
+): Workspace {
+  return clampWorkspace(workspace, (storageId) => (keep(storageId) ? Number.MAX_SAFE_INTEGER : null));
+}
+
+export function connectStorage(workspace: Workspace, storageId: string, side: boolean): Workspace {
+  for (const [groupIndex, group] of workspace.groups.entries()) {
+    const tab = group.tabs.find((candidate) => candidate.storageId === storageId);
+    if (tab) return activateTab(workspace, groupIndex, tab.id);
+  }
+  const view: BoxView = { mode: 'box', boxIndex: 0, storageId };
+  if (side && workspace.groups.length < MAX_GROUPS && canOpenTab(workspace)) {
+    const tab: BoxTab = { id: `t${workspace.nextId}`, ...view };
+    return {
+      groups: [{ tabs: [tab], activeTabId: tab.id }, ...workspace.groups],
+      activeGroup: 0,
+      nextId: workspace.nextId + 1,
+    };
+  }
+  const groupIndex = side ? 0 : Math.min(workspace.activeGroup, workspace.groups.length - 1);
+  if (canOpenTab(workspace)) return openTab(workspace, groupIndex, view);
+  return updateTab(workspace, groupIndex, workspace.groups[groupIndex].activeTabId, view);
 }
 
 function isTab(value: unknown): value is BoxTab {
@@ -160,27 +225,27 @@ function isTab(value: unknown): value is BoxTab {
     typeof tab.id === 'string' &&
     (tab.mode === 'box' || tab.mode === 'overview') &&
     typeof tab.boxIndex === 'number' &&
-    Number.isInteger(tab.boxIndex)
+    Number.isInteger(tab.boxIndex) &&
+    (tab.storageId === undefined || typeof tab.storageId === 'string')
   );
 }
 
 export function parseWorkspace(value: unknown): Workspace | null {
   if (typeof value !== 'object' || value === null) return null;
   const raw = value as Record<string, unknown>;
-  if (!Array.isArray(raw.groups) || typeof raw.nextId !== 'number' || typeof raw.activeGroup !== 'number') return null;
+  if (!Array.isArray(raw.groups) || typeof raw.nextId !== 'number' || typeof raw.activeGroup !== 'number')
+    return null;
 
   const groups: TabGroup[] = [];
   for (const entry of raw.groups.slice(0, MAX_GROUPS)) {
     if (typeof entry !== 'object' || entry === null) return null;
     const group = entry as Record<string, unknown>;
     if (!Array.isArray(group.tabs)) return null;
-    const tabs = group.tabs.filter(isTab).map((tab) => ({
-      id: tab.id,
-      mode: tab.mode,
-      boxIndex: tab.boxIndex,
-    }));
+    const tabs = group.tabs.filter(isTab).map((tab): BoxTab => ({ id: tab.id, ...viewOf(tab) }));
     if (tabs.length === 0) continue;
-    const activeTabId = tabs.some((tab) => tab.id === group.activeTabId) ? (group.activeTabId as string) : tabs[0].id;
+    const activeTabId = tabs.some((tab) => tab.id === group.activeTabId)
+      ? (group.activeTabId as string)
+      : tabs[0].id;
     groups.push({ tabs, activeTabId });
   }
 
