@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { ModalBody, ModalCard, ModalHeader, useModalLayout } from '@/components/modal-card';
 import { type Form } from '@/data/reference';
 import { type Box, findFirstFreeSlot, type OwnedPokemon, useCreatePokemon } from '@/data/storage';
 import { type DexEntry } from '@/domain/dex';
@@ -43,60 +44,51 @@ export function LivingFormsSheet({
   onOpenBox,
   onClose,
 }: SheetProps) {
-  const { t } = useTranslation();
-  const { desktop } = useLayout();
+  const { wide } = useModalLayout();
 
   if (!entry) return null;
+  const grid = wide && entry.formIds.length > 1;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        style={[styles.backdrop, desktop && styles.backdropCentered]}
-        onPress={onClose}
-        accessibilityLabel={t('common.close')}>
-        <Pressable
-          style={[styles.sheet, desktop && styles.sheetCentered]}
-          onPress={() => undefined}
-          testID="living-forms-sheet">
-          <View style={styles.header}>
-            <View style={styles.titles}>
-              <Text style={styles.number}>#{String(entry.entryNumber).padStart(3, '0')}</Text>
-              <Text style={styles.title}>
-                {speciesName}
-                {mode === 'shiny' ? <Text style={styles.shinyMark}> ★</Text> : null}
-              </Text>
+    <ModalCard visible onRequestClose={onClose} size={grid ? 'lg' : 'md'} testID="living-forms-sheet">
+      <ModalHeader
+        eyebrow={`#${String(entry.entryNumber).padStart(3, '0')}`}
+        title={
+          <>
+            {speciesName}
+            {mode === 'shiny' ? <Text style={styles.shinyMark}> ★</Text> : null}
+          </>
+        }
+        onClose={onClose}
+        closeTestID="living-forms-close">
+        <AddMissing
+          forms={entry.formIds.flatMap((formId) => {
+            const form = forms.get(formId);
+            return form && !obtained.has(formId) ? [form] : [];
+          })}
+          mode={mode}
+        />
+      </ModalHeader>
+      <ModalBody contentContainerStyle={[styles.list, grid && styles.grid]}>
+        {entry.formIds.map((formId) => {
+          const form = forms.get(formId);
+          if (!form) return null;
+          const pokemon = obtained.get(formId);
+          return (
+            <View key={formId} style={grid && styles.gridItem}>
+              <FormRow
+                form={form}
+                mode={mode}
+                pokemon={pokemon}
+                location={pokemon ? locate(pokemon) : null}
+                onOpenBox={onOpenBox}
+                compact={grid}
+              />
             </View>
-            <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} testID="living-forms-close">
-              <Text style={styles.close}>{t('common.close')}</Text>
-            </Pressable>
-          </View>
-          <AddMissing
-            forms={entry.formIds.flatMap((formId) => {
-              const form = forms.get(formId);
-              return form && !obtained.has(formId) ? [form] : [];
-            })}
-            mode={mode}
-          />
-          <ScrollView contentContainerStyle={styles.list}>
-            {entry.formIds.map((formId) => {
-              const form = forms.get(formId);
-              if (!form) return null;
-              const pokemon = obtained.get(formId);
-              return (
-                <FormRow
-                  key={formId}
-                  form={form}
-                  mode={mode}
-                  pokemon={pokemon}
-                  location={pokemon ? locate(pokemon) : null}
-                  onOpenBox={onOpenBox}
-                />
-              );
-            })}
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+          );
+        })}
+      </ModalBody>
+    </ModalCard>
   );
 }
 
@@ -153,11 +145,12 @@ type FormRowProps = {
   pokemon: OwnedPokemon | undefined;
   location: PokemonLocation | null;
   onOpenBox: (location: PokemonLocation) => void;
+  compact: boolean;
 };
 
 const NARROW_ROW = 480;
 
-function FormRow({ form, mode, pokemon, location, onOpenBox }: FormRowProps) {
+function FormRow({ form, mode, pokemon, location, onOpenBox, compact }: FormRowProps) {
   const { t } = useTranslation();
   const { contentWidth } = useLayout();
   const { play } = useCry(form.id);
@@ -214,21 +207,23 @@ function FormRow({ form, mode, pokemon, location, onOpenBox }: FormRowProps) {
         </Text>
         {message ? <Text style={styles.message}>{message}</Text> : null}
       </View>
-      {location ? (
-        <Button
-          label={t('livingDex.openBox')}
-          variant="secondary"
-          onPress={() => onOpenBox(location)}
-          testID={`living-open-${form.id}`}
-        />
-      ) : !pokemon ? (
-        <Button
-          label={t(contentWidth < NARROW_ROW ? 'livingDex.addShort' : 'livingDex.add')}
-          onPress={add}
-          disabled={busy}
-          testID={`living-add-${form.id}`}
-        />
-      ) : null}
+      <View>
+        {location ? (
+          <Button
+            label={t('livingDex.openBox')}
+            variant="secondary"
+            onPress={() => onOpenBox(location)}
+            testID={`living-open-${form.id}`}
+          />
+        ) : !pokemon ? (
+          <Button
+            label={t(compact || contentWidth < NARROW_ROW ? 'livingDex.addShort' : 'livingDex.add')}
+            onPress={add}
+            disabled={busy}
+            testID={`living-add-${form.id}`}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -237,63 +232,24 @@ const styles = StyleSheet.create({
   bulk: {
     alignItems: 'flex-start',
     gap: spacing.xs,
-    marginBottom: spacing.sm,
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  backdropCentered: {
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 560,
-    maxHeight: '85%',
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  sheetCentered: {
-    maxWidth: 640,
-    borderRadius: radius.lg,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-  },
-  titles: {
-    gap: 2,
-  },
-  number: {
-    color: colors.textMuted,
-    fontVariant: ['tabular-nums'],
-  },
-  title: {
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: '700',
   },
   shinyMark: {
     color: colors.shiny,
   },
-  close: {
-    color: colors.textMuted,
-    fontWeight: '600',
-  },
   list: {
     gap: spacing.sm,
-    paddingBottom: spacing.lg,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  gridItem: {
+    flexBasis: '48%',
+    flexGrow: 1,
   },
   row: {
+    flexGrow: 1,
+    minHeight: 84,
     flexDirection: 'row',
     gap: spacing.md,
     alignItems: 'center',

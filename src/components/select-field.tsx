@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/theme';
 
+import { ModalCard, ModalHeader, useModalLayout } from './modal-card';
 import { TextField } from './text-field';
+import { useHover } from './use-hover';
 
 export type SelectOption<T extends string | number> = {
   value: T;
@@ -30,6 +32,7 @@ export function SelectField<T extends string | number>({
   testID,
 }: SelectFieldProps<T>) {
   const { t } = useTranslation();
+  const { padding, wide } = useModalLayout();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const selected = options.find((option) => option.value === value);
@@ -58,42 +61,61 @@ export function SelectField<T extends string | number>({
         </Text>
         <Text style={styles.chevron}>▾</Text>
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.sheet} onPress={() => undefined}>
-            <View style={styles.header}>
-              <Text style={styles.title}>{label}</Text>
-              <Pressable accessibilityRole="button" onPress={() => setOpen(false)} hitSlop={12}>
-                <Text style={styles.close}>{t('common.close')}</Text>
-              </Pressable>
-            </View>
-            {options.length > 12 ? (
-              <TextField label={t('common.search')} value={query} onChangeText={setQuery} autoCorrect={false} />
-            ) : null}
-            <FlatList
-              data={visible}
-              keyExtractor={(option) => String(option.value)}
-              keyboardShouldPersistTaps="handled"
-              ListHeaderComponent={
-                <Pressable accessibilityRole="button" onPress={() => choose(null)} style={styles.option}>
-                  <Text style={styles.placeholder}>{placeholder}</Text>
-                </Pressable>
-              }
-              renderItem={({ item }) => (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: item.value === value }}
-                  onPress={() => choose(item.value)}
-                  style={[styles.option, item.value === value && styles.optionSelected]}>
-                  <Text style={styles.value}>{item.label}</Text>
-                  {item.detail ? <Text style={styles.detail}>{item.detail}</Text> : null}
-                </Pressable>
-              )}
+      <ModalCard visible={open} onRequestClose={() => setOpen(false)} size="sm">
+        <ModalHeader title={label} onClose={() => setOpen(false)}>
+          {options.length > 12 ? (
+            <TextField
+              label={t('common.search')}
+              value={query}
+              onChangeText={setQuery}
+              autoCorrect={false}
+              autoFocus={wide}
             />
-          </Pressable>
-        </Pressable>
-      </Modal>
+          ) : null}
+        </ModalHeader>
+        <FlatList
+          data={visible}
+          keyExtractor={(option) => String(option.value)}
+          keyboardShouldPersistTaps="handled"
+          style={styles.list}
+          contentContainerStyle={{ padding: padding - spacing.sm }}
+          ListHeaderComponent={
+            <Option selected={value === null} onPress={() => choose(null)}>
+              <Text style={styles.placeholder}>{placeholder}</Text>
+            </Option>
+          }
+          renderItem={({ item }) => (
+            <Option selected={item.value === value} onPress={() => choose(item.value)}>
+              <Text style={styles.value}>{item.label}</Text>
+              {item.detail ? <Text style={styles.detail}>{item.detail}</Text> : null}
+            </Option>
+          )}
+        />
+      </ModalCard>
     </View>
+  );
+}
+
+function Option({
+  selected,
+  onPress,
+  children,
+}: {
+  selected: boolean;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  const { hovered, hoverProps } = useHover();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      {...hoverProps}
+      style={[styles.option, hovered && styles.optionHovered, selected && styles.optionSelected]}>
+      {children}
+    </Pressable>
   );
 }
 
@@ -128,45 +150,21 @@ const styles = StyleSheet.create({
   chevron: {
     color: colors.textMuted,
   },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 440,
-    maxHeight: '80%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  title: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  close: {
-    color: colors.textMuted,
-    fontWeight: '600',
+  list: {
+    flexShrink: 1,
   },
   option: {
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.sm,
   },
+  optionHovered: {
+    backgroundColor: colors.surfaceRaised,
+  },
   optionSelected: {
     backgroundColor: colors.surfaceRaised,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.accent,
   },
   detail: {
     color: colors.textMuted,

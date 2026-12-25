@@ -1,0 +1,252 @@
+import { type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  type ScrollViewProps,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+
+import { colors, radius, spacing } from '@/theme';
+
+import { useHover } from './use-hover';
+import { useWebTitle } from './use-web-title';
+
+export type ModalSize = 'sm' | 'md' | 'lg';
+
+const MODAL_WIDTHS: Record<ModalSize, number> = { sm: 440, md: 760, lg: 920 };
+const WIDE_MODAL_MIN_WINDOW = 720;
+
+export function useModalLayout() {
+  const { width } = useWindowDimensions();
+  const wide = width >= WIDE_MODAL_MIN_WINDOW;
+  return { wide, padding: wide ? spacing.xl : spacing.lg };
+}
+
+type ModalCardProps = {
+  visible: boolean;
+  onRequestClose: () => void;
+  size?: ModalSize;
+  fillHeight?: boolean;
+  testID?: string;
+  children: ReactNode;
+  overlay?: ReactNode;
+};
+
+export function ModalCard({
+  visible,
+  onRequestClose,
+  size = 'md',
+  fillHeight = false,
+  testID,
+  children,
+  overlay,
+}: ModalCardProps) {
+  const { wide } = useModalLayout();
+  const sheet = !wide && size !== 'sm';
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onRequestClose}>
+      <Pressable
+        style={[styles.backdrop, sheet ? styles.backdropSheet : styles.backdropCentered]}
+        onPress={onRequestClose}>
+        <Pressable
+          style={[
+            styles.card,
+            { maxWidth: MODAL_WIDTHS[size] },
+            sheet ? styles.cardSheet : styles.cardCentered,
+            fillHeight && (sheet ? styles.fillSheet : styles.fillCentered),
+          ]}
+          onPress={() => undefined}
+          testID={testID}>
+          {children}
+        </Pressable>
+      </Pressable>
+      {overlay}
+    </Modal>
+  );
+}
+
+type ModalHeaderProps = {
+  title: ReactNode;
+  eyebrow?: string;
+  subtitle?: ReactNode;
+  leading?: ReactNode;
+  onClose: () => void;
+  closeTestID?: string;
+  children?: ReactNode;
+};
+
+export function ModalHeader({
+  title,
+  eyebrow,
+  subtitle,
+  leading,
+  onClose,
+  closeTestID,
+  children,
+}: ModalHeaderProps) {
+  const { padding } = useModalLayout();
+
+  return (
+    <View style={[styles.header, { paddingHorizontal: padding, paddingTop: padding }]}>
+      <View style={styles.headerRow}>
+        {leading}
+        <View style={styles.headerText}>
+          {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
+          <Text style={styles.title} numberOfLines={2}>
+            {title}
+          </Text>
+          {typeof subtitle === 'string' ? <Text style={styles.subtitle}>{subtitle}</Text> : subtitle}
+        </View>
+        <CloseButton onPress={onClose} testID={closeTestID} />
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function CloseButton({ onPress, testID }: { onPress: () => void; testID?: string }) {
+  const { t } = useTranslation();
+  const { hovered, hoverProps } = useHover();
+  const titleRef = useWebTitle(t('common.close'));
+
+  return (
+    <Pressable
+      ref={titleRef}
+      accessibilityRole="button"
+      accessibilityLabel={t('common.close')}
+      onPress={onPress}
+      hitSlop={8}
+      testID={testID}
+      {...hoverProps}
+      style={({ pressed }) => [styles.close, (hovered || pressed) && styles.closeActive]}>
+      <Text style={[styles.closeGlyph, hovered && styles.closeGlyphActive]}>✕</Text>
+    </Pressable>
+  );
+}
+
+type ModalBodyProps = ScrollViewProps & { children: ReactNode };
+
+export function ModalBody({ children, contentContainerStyle, ...rest }: ModalBodyProps) {
+  const { padding } = useModalLayout();
+
+  return (
+    <ScrollView
+      style={styles.body}
+      keyboardShouldPersistTaps="handled"
+      {...rest}
+      contentContainerStyle={[styles.bodyContent, { padding }, contentContainerStyle]}>
+      {children}
+    </ScrollView>
+  );
+}
+
+export function ModalFooter({ children }: { children: ReactNode }) {
+  const { wide, padding } = useModalLayout();
+
+  return (
+    <View style={[styles.footer, { paddingHorizontal: padding }, wide && styles.footerWide]}>{children}</View>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    alignItems: 'center',
+  },
+  backdropCentered: {
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  backdropSheet: {
+    justifyContent: 'flex-end',
+  },
+  card: {
+    width: '100%',
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  cardCentered: {
+    maxHeight: '88%',
+    borderRadius: radius.lg,
+  },
+  cardSheet: {
+    maxHeight: '92%',
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+  },
+  fillCentered: {
+    height: '88%',
+  },
+  fillSheet: {
+    height: '92%',
+  },
+  header: {
+    gap: spacing.md,
+    paddingBottom: spacing.xs,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  headerText: {
+    flex: 1,
+    gap: 2,
+  },
+  eyebrow: {
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  title: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  subtitle: {
+    color: colors.textMuted,
+  },
+  close: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
+  closeActive: {
+    backgroundColor: colors.surfaceRaised,
+  },
+  closeGlyph: {
+    color: colors.textMuted,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  closeGlyphActive: {
+    color: colors.text,
+  },
+  body: {
+    flexShrink: 1,
+  },
+  bodyContent: {
+    gap: spacing.md,
+  },
+  footer: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  footerWide: {
+    justifyContent: 'flex-end',
+  },
+});
