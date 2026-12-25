@@ -21,6 +21,7 @@ type SelectFieldProps<T extends string | number> = {
   options: SelectOption<T>[];
   placeholder: string;
   onChange: (value: T | null) => void;
+  clearable?: boolean;
   testID?: string;
 };
 
@@ -30,6 +31,7 @@ export function SelectField<T extends string | number>({
   options,
   placeholder,
   onChange,
+  clearable = true,
   testID,
 }: SelectFieldProps<T>) {
   const { t } = useTranslation();
@@ -84,12 +86,17 @@ export function SelectField<T extends string | number>({
           style={styles.list}
           contentContainerStyle={{ padding: padding - spacing.sm }}
           ListHeaderComponent={
-            <Option selected={value === null} onPress={() => choose(null)}>
-              <Text style={styles.placeholder}>{placeholder}</Text>
-            </Option>
+            clearable ? (
+              <Option selected={value === null} onPress={() => choose(null)}>
+                <Text style={styles.placeholder}>{placeholder}</Text>
+              </Option>
+            ) : undefined
           }
           renderItem={({ item }) => (
-            <Option selected={item.value === value} onPress={() => choose(item.value)}>
+            <Option
+              selected={item.value === value}
+              onPress={() => choose(item.value)}
+              testID={testID ? `${testID}-option-${item.value}` : undefined}>
               <View style={styles.optionContent}>
                 {item.icon}
                 <View style={styles.optionText}>
@@ -109,10 +116,12 @@ function Option({
   selected,
   onPress,
   children,
+  testID,
 }: {
   selected: boolean;
   onPress: () => void;
   children: ReactNode;
+  testID?: string;
 }) {
   const { hovered, hoverProps } = useHover();
 
@@ -121,6 +130,7 @@ function Option({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      testID={testID}
       {...hoverProps}
       style={[styles.option, hovered && styles.optionHovered, selected && styles.optionSelected]}>
       {children}

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/empty-state';
 import { LoadError } from '@/components/load-error';
 import { LoadingState } from '@/components/loading-state';
 import { Screen } from '@/components/screen';
+import { SelectField } from '@/components/select-field';
 import { ShinyLabel } from '@/components/shiny-icon';
 import { useHover } from '@/components/use-hover';
 import { useAssetManifest } from '@/data/assets/use-asset-manifest';
@@ -112,6 +113,34 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
     (varietyFormId !== undefined && manifest?.forms[String(varietyFormId)]?.sprite ? varietyFormId : null) ??
     forms.fallback ??
     speciesId;
+  const formPicker =
+    data.pokemon.length > 1 ? (
+      <SelectField
+        label={t('pokedex.form')}
+        value={pokemon?.id ?? null}
+        placeholder={t('pokedex.form')}
+        clearable={false}
+        options={data.pokemon.map((entry) => {
+          const formId = forms.bySlug.get(entry.slug);
+          return {
+            value: entry.id,
+            label: label(entry),
+            icon:
+              formId !== undefined && manifest?.forms[String(formId)]?.sprite ? (
+                <PokemonSprite formId={formId} size={32} />
+              ) : undefined,
+          };
+        })}
+        onChange={(value) => {
+          const entry = data.pokemon.find((candidate) => candidate.id === value);
+          router.setParams({
+            pokemon: !entry || entry.isDefault ? undefined : String(entry.id),
+            form: undefined,
+          });
+        }}
+        testID="pokedex-form-select"
+      />
+    ) : null;
   const previous = reference.data.species.get(speciesId - 1);
   const next = reference.data.species.get(speciesId + 1);
   const open = (id: number) => router.replace({ pathname: '/pokedex/detail', params: { id: String(id) } });
@@ -143,24 +172,6 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
         </View>
       }>
       <ScrollView contentContainerStyle={styles.content}>
-        {data.pokemon.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.forms}>
-            {data.pokemon.map((entry) => (
-              <Chip
-                key={entry.id}
-                label={label(entry)}
-                selected={entry.id === pokemon?.id}
-                onPress={() =>
-                  router.setParams({
-                    pokemon: entry.isDefault ? undefined : String(entry.id),
-                    form: undefined,
-                  })
-                }
-                testID={`pokedex-form-${entry.slug}`}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
         {pokemon ? (
           <>
             <View style={[styles.row, !desktop && styles.column]}>
@@ -170,6 +181,7 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
                 onToggleShiny={() => setShiny((value) => !value)}
                 types={pokemon.types.map((typeId) => common.data.types[typeId]?.slug ?? '')}
                 wide={desktop}
+                formPicker={formPicker}
               />
               <View style={styles.main}>
                 <DexDataPanel
@@ -214,18 +226,21 @@ function Hero({
   onToggleShiny,
   types,
   wide,
+  formPicker,
 }: {
   formId: number;
   shiny: boolean;
   onToggleShiny: () => void;
   types: string[];
   wide: boolean;
+  formPicker: ReactNode;
 }) {
   const { t } = useTranslation();
   const cry = useCry(formId);
 
   return (
     <View style={[styles.hero, wide && styles.heroWide]}>
+      {formPicker ? <View style={styles.formPicker}>{formPicker}</View> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('settings.assets.playCry')}
@@ -294,8 +309,8 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     paddingBottom: spacing.xxl,
   },
-  forms: {
-    gap: spacing.xs,
+  formPicker: {
+    alignSelf: 'stretch',
   },
   row: {
     flexDirection: 'row',

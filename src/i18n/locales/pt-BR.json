@@ -558,6 +558,8 @@
       },
       "reminder": "Com o Relembrador",
       "train": "Golpes disponíveis"
-    }
+    },
+    "form": "Forma",
+    "game": "Jogo"
   }
 }

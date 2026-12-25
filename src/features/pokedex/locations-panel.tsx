@@ -1,11 +1,11 @@
 import { type TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Chip } from '@/components/chip';
+import { SelectField } from '@/components/select-field';
 import { type PokedataCommon, type PokedataPokemon } from '@/domain/pokedata';
-import { colors, spacing, useLayout } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 import { NoData, Panel } from './detail-panels';
 import { type EncounterRow, groupEncounters } from './encounters';
@@ -27,7 +27,6 @@ function versionLabel(common: PokedataCommon, versionId: number, t: TFunction): 
 
 export function LocationsPanel({ pokemon, common }: { pokemon: PokedataPokemon; common: PokedataCommon }) {
   const { t } = useTranslation();
-  const { desktop } = useLayout();
   const versions = Object.keys(pokemon.encounters)
     .map(Number)
     .filter((id) => (pokemon.encounters[id]?.length ?? 0) > 0)
@@ -46,23 +45,20 @@ export function LocationsPanel({ pokemon, common }: { pokemon: PokedataPokemon; 
       <Text style={styles.hint}>{t('pokedex.locations.hint')}</Text>
       {versions.length === 0 ? <NoData /> : null}
       {versions.length > 0 ? (
-        <ScrollView
-          horizontal={!desktop}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.versions, desktop && styles.versionsWrap]}>
-          {versions.map((id) => (
-            <Chip
-              key={id}
-              label={versionLabel(common, id, t)}
-              selected={id === version}
-              onPress={() => {
-                setSelected(id);
-                setExpanded(false);
-              }}
-              testID={`pokedex-location-version-${id}`}
-            />
-          ))}
-        </ScrollView>
+        <View style={styles.gameSelect}>
+          <SelectField
+            label={t('pokedex.game')}
+            value={version}
+            placeholder={t('pokedex.game')}
+            options={versions.map((id) => ({ value: id, label: versionLabel(common, id, t) }))}
+            onChange={(value) => {
+              setSelected(value);
+              setExpanded(false);
+            }}
+            clearable={false}
+            testID="pokedex-locations-game"
+          />
+        </View>
       ) : null}
       {(expanded ? rows : rows.slice(0, COLLAPSED_ROWS)).map((row) => (
         <View
@@ -104,12 +100,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  versions: {
-    gap: spacing.xs,
-  },
-  versionsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  gameSelect: {
+    maxWidth: 360,
   },
   row: {
     gap: 2,

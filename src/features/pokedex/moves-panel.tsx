@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Chip } from '@/components/chip';
+import { SelectField } from '@/components/select-field';
 import { type DamageClass, type PokedataCommon, type PokedataPokemon } from '@/domain/pokedata';
 import { colors, radius, spacing, useLayout } from '@/theme';
 
@@ -59,20 +59,17 @@ export function MovesPanel({ pokemon, common }: { pokemon: PokedataPokemon; comm
       <Text style={styles.hint}>{t('pokedex.moves.hint')}</Text>
       {groups.length === 0 ? <NoData /> : null}
       {groups.length > 0 ? (
-        <ScrollView
-          horizontal={!desktop}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.groups, desktop && styles.groupsWrap]}>
-          {groups.map((id) => (
-            <Chip
-              key={id}
-              label={label(id)}
-              selected={id === group}
-              onPress={() => setSelected(id)}
-              testID={`pokedex-moves-group-${id}`}
-            />
-          ))}
-        </ScrollView>
+        <View style={styles.gameSelect}>
+          <SelectField
+            label={t('pokedex.game')}
+            value={group}
+            placeholder={t('pokedex.game')}
+            options={groups.map((id) => ({ value: id, label: label(id) }))}
+            onChange={(value) => setSelected(value)}
+            clearable={false}
+            testID="pokedex-moves-game"
+          />
+        </View>
       ) : null}
       {sections ? (
         desktop ? (
@@ -197,12 +194,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  groups: {
-    gap: spacing.xs,
-  },
-  groupsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  gameSelect: {
+    maxWidth: 360,
   },
   columns: {
     flexDirection: 'row',
