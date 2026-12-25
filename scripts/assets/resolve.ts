@@ -8,6 +8,8 @@ export type AssetForm = {
 };
 
 export type SpriteVariant = 'normal' | 'shiny';
+
+export const ARTWORK_PREFIX = 'official-artwork/';
 export type CryVariant = 'latest' | 'legacy';
 
 export function spriteSourceCandidates(form: AssetForm, variant: SpriteVariant): string[] {
@@ -19,6 +21,7 @@ export function spriteSourceCandidates(form: AssetForm, variant: SpriteVariant):
     candidates.push(`${shiny}${form.pokemonId}-${form.formSlug}.png`);
   }
   candidates.push(`${shiny}${form.pokemonId}.png`);
+  candidates.push(`${ARTWORK_PREFIX}${shiny}${form.pokemonId}.png`);
   return candidates;
 }
 

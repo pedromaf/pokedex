@@ -48,6 +48,14 @@ describe('resolveSpriteSource', () => {
     ).toBe('678.png');
   });
 
+  it('falls back to the official artwork when HOME has no render', () => {
+    const artwork = new Set([...sprites, 'official-artwork/10080.png', 'official-artwork/shiny/10080.png']);
+    const rockStar = form({ id: 10182, speciesId: 25, pokemonId: 10080 });
+    expect(resolveSpriteSource(rockStar, 'normal', artwork)).toBe('official-artwork/10080.png');
+    expect(resolveSpriteSource(rockStar, 'shiny', artwork)).toBe('official-artwork/shiny/10080.png');
+    expect(resolveSpriteSource(form({ id: 10025, speciesId: 25, pokemonId: 10025 }), 'normal', artwork)).toBe('10025.png');
+  });
+
   it('returns null when no file exists', () => {
     expect(resolveSpriteSource(form({ id: 9, speciesId: 9, pokemonId: 9 }), 'normal', sprites)).toBeNull();
   });
