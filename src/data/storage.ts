@@ -1,13 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { applyGroupPlacements, type GroupPlacement } from '@/domain/group-move';
 import { applyMove, type SlotRef } from '@/domain/layout';
 import { type StorageKind } from '@/domain/transfer';
+import { orderChanges, positionChanges } from '@/domain/undo';
 
 import { type TablesUpdate } from './database.types';
 import { fetchAll } from './fetch-all';
 import { type FormGender } from './reference';
 import { supabase } from './supabase';
+import { recordHistory } from './undo-history';
 
 export const BOX_NAME_MAX_LENGTH = 16;
 
@@ -136,7 +138,7 @@ function toPokemon(row: PokemonRow): OwnedPokemon {
   };
 }
 
-function toDetailColumns(details: Partial<PokemonDetails>): TablesUpdate<'owned_pokemon'> {
+export function toDetailColumns(details: Partial<PokemonDetails>): TablesUpdate<'owned_pokemon'> {
   const columns: TablesUpdate<'owned_pokemon'> = {};
   if (details.formId !== undefined) columns.form_id = details.formId;
   if (details.gender !== undefined) columns.gender = details.gender;
@@ -167,6 +169,37 @@ export function useOwnedPokemon() {
   return useQuery({ queryKey: pokemonKey, queryFn: fetchPokemon });
 }
 
+export function storageKindOf(
+  queryClient: QueryClient,
+  boxIds: readonly (string | null)[],
+): StorageKind | null {
+  const kinds = new Set<StorageKind>();
+  for (const storage of queryClient.getQueryData<Storage[]>(storagesKey) ?? []) {
+    if (storage.boxes.some((box) => boxIds.includes(box.id))) kinds.add(storage.kind);
+  }
+  return kinds.size === 1 ? [...kinds][0] : null;
+}
+
+function recordPositions(
+  queryClient: QueryClient,
+  context: { previous?: OwnedPokemon[]; next?: OwnedPokemon[] } | undefined,
+) {
+  if (!context?.previous || !context.next) return;
+  const changes = positionChanges(context.previous, context.next);
+  if (changes.length === 0) return;
+  const boxes = changes.flatMap((change) => [change.from?.boxId ?? null, change.to?.boxId ?? null]);
+  recordHistory(
+    storageKindOf(
+      queryClient,
+      boxes.filter((box) => box !== null),
+    ),
+    {
+      type: 'positions',
+      changes,
+    },
+  );
+}
+
 function useOptimisticPokemon() {
   const queryClient = useQueryClient();
   return {
@@ -174,8 +207,9 @@ function useOptimisticPokemon() {
     async snapshot(update: (current: OwnedPokemon[]) => OwnedPokemon[]) {
       await queryClient.cancelQueries({ queryKey: pokemonKey });
       const previous = queryClient.getQueryData<OwnedPokemon[]>(pokemonKey);
-      if (previous) queryClient.setQueryData(pokemonKey, update(previous));
-      return { previous };
+      const next = previous ? update(previous) : undefined;
+      if (next) queryClient.setQueryData(pokemonKey, next);
+      return { previous, next };
     },
     rollback(context: { previous?: OwnedPokemon[] } | undefined) {
       if (context?.previous) queryClient.setQueryData(pokemonKey, context.previous);
@@ -208,6 +242,7 @@ export function useMovePokemon() {
     },
     onMutate: ({ pokemonId, target }: MoveInput) =>
       optimistic.snapshot((current) => applyMove(current, pokemonId, target)),
+    onSuccess: (_data, _input, context) => recordPositions(optimistic.queryClient, context),
     onError: (_error, _input, context) => optimistic.rollback(context),
     onSettled: () => void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey }),
   });
@@ -228,6 +263,7 @@ export function useMovePokemonGroup() {
     },
     onMutate: ({ boxId, placements }: GroupMoveInput) =>
       optimistic.snapshot((current) => applyGroupPlacements(current, boxId, placements)),
+    onSuccess: (_data, _input, context) => recordPositions(optimistic.queryClient, context),
     onError: (_error, _input, context) => optimistic.rollback(context),
     onSettled: () => void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey }),
   });
@@ -261,6 +297,10 @@ export function useCreatePokemon() {
         ...(current ?? []),
         created,
       ]);
+      recordHistory(storageKindOf(optimistic.queryClient, [created.boxId]), {
+        type: 'create',
+        pokemon: created,
+      });
       void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey });
     },
   });
@@ -278,6 +318,20 @@ export function useUpdatePokemon() {
       optimistic.snapshot((current) =>
         current.map((entry) => (entry.id === id ? { ...entry, ...details } : entry)),
       ),
+    onSuccess: (_data, { id, ...details }, context) => {
+      const previous = context?.previous?.find((entry) => entry.id === id);
+      if (!previous) return;
+      const keys = (Object.keys(details) as (keyof PokemonDetails)[]).filter(
+        (key) => details[key] !== undefined && details[key] !== previous[key],
+      );
+      if (keys.length === 0) return;
+      recordHistory(storageKindOf(optimistic.queryClient, [previous.boxId]), {
+        type: 'details',
+        id,
+        before: Object.fromEntries(keys.map((key) => [key, previous[key]])),
+        after: Object.fromEntries(keys.map((key) => [key, details[key]])),
+      });
+    },
     onError: (_error, _input, context) => {
       optimistic.rollback(context);
       optimistic.refresh();
@@ -297,6 +351,18 @@ export function useDeletePokemon() {
       const removed = new Set([ids].flat());
       return optimistic.snapshot((current) => current.filter((entry) => !removed.has(entry.id)));
     },
+    onSuccess: (_data, ids, context) => {
+      const removed = new Set([ids].flat());
+      const pokemon = (context?.previous ?? []).filter((entry) => removed.has(entry.id));
+      if (pokemon.length === 0) return;
+      recordHistory(
+        storageKindOf(
+          optimistic.queryClient,
+          pokemon.map((entry) => entry.boxId),
+        ),
+        { type: 'delete', pokemon },
+      );
+    },
     onError: (_error, _id, context) => optimistic.rollback(context),
     onSettled: () => void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey }),
   });
@@ -308,6 +374,22 @@ export function useRenameBox() {
     mutationFn: async ({ boxId, name }: { boxId: string; name: string | null }) => {
       const { error } = await supabase.from('boxes').update({ name }).eq('id', boxId);
       if (error) throw error;
+    },
+    onMutate: ({ boxId }) => {
+      const box = queryClient
+        .getQueryData<Storage[]>(storagesKey)
+        ?.flatMap((storage) => storage.boxes)
+        .find((candidate) => candidate.id === boxId);
+      return { before: box?.name ?? null };
+    },
+    onSuccess: (_data, { boxId, name }, context) => {
+      if ((context?.before ?? null) === name) return;
+      recordHistory(storageKindOf(queryClient, [boxId]), {
+        type: 'rename',
+        boxId,
+        before: context?.before ?? null,
+        after: name,
+      });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: storagesKey }),
   });
@@ -340,6 +422,15 @@ export function useSetBoxOrder() {
       );
       return { previous };
     },
+    onSuccess: (_data, { storageId, boxIds }, context) => {
+      const storage = context?.previous?.find((candidate) => candidate.id === storageId);
+      if (!storage) return;
+      const changes = orderChanges(
+        storage.boxes.map((box) => box.id),
+        boxIds,
+      );
+      if (changes.length > 0) recordHistory(storage.kind, { type: 'order', storageId, changes });
+    },
     onError: (_error, _variables, context) => queryClient.setQueryData(storagesKey, context?.previous),
     onSettled: () => queryClient.invalidateQueries({ queryKey: storagesKey }),
   });
@@ -357,4 +448,14 @@ export function errorHint(error: unknown): string | null {
     return error.hint;
   }
   return null;
+}
+
+export function toInsertRow(pokemon: OwnedPokemon) {
+  return {
+    ...toDetailColumns(pokemon),
+    id: pokemon.id,
+    form_id: pokemon.formId,
+    box_id: pokemon.boxId,
+    slot_index: pokemon.slot,
+  };
 }

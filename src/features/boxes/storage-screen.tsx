@@ -82,6 +82,10 @@ import { useAutoSort } from '@/features/boxes/use-auto-sort';
 import { type SortStrategy } from '@/domain/auto-sort';
 import { RenameBoxDialog } from '@/features/boxes/rename-box-dialog';
 import { Button } from '@/components/button';
+import { useUndoKeys } from '@/components/use-undo-keys';
+import { clearHistory } from '@/data/undo-history';
+import { useBoxHistory } from '@/data/use-box-history';
+import { HistoryButtons } from '@/features/boxes/history-buttons';
 import { colors, spacing, useLayout } from '@/theme';
 
 type AddTarget = { kind: StorageKind; target: SlotRef };
@@ -106,6 +110,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   const renameBox = useRenameBox();
   const setBoxOrder = useSetBoxOrder();
   const notice = useNotice();
+  const history = useBoxHistory(kind);
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const [adding, setAdding] = useState<AddTarget | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -143,6 +148,18 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   }, [current, realPokemon]);
   const { commit: commitDraft } = sandbox;
   const showSaveError = useCallback(() => notice.show(t('boxes.sandbox.saveError')), [notice, t]);
+  const { undo: runUndo, redo: runRedo } = history;
+  const undo = useCallback(() => {
+    void runUndo().then((done) => {
+      if (!done) notice.show(t('boxes.history.conflict'));
+    });
+  }, [notice, runUndo, t]);
+  const redo = useCallback(() => {
+    void runRedo().then((done) => {
+      if (!done) notice.show(t('boxes.history.conflict'));
+    });
+  }, [notice, runRedo, t]);
+  useUndoKeys(!drafting, undo, redo);
   const workspace = useMemo(
     () => clampWorkspace(savedWorkspace, current?.boxes.length ?? 0),
     [current, savedWorkspace],
@@ -448,6 +465,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
           }
           setApplyStep(null);
           sandbox.activate(null);
+          clearHistory(kind);
           notice.show(t('boxes.sandbox.applied'));
         },
         onError: () => {
@@ -565,13 +583,16 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
       documentTitle={storageTitle(kind)}
       actions={
         drafting ? null : (
-          <Button
-            label={t('boxes.sandbox.start')}
-            variant="secondary"
-            onPress={startSandbox}
-            disabled={createDraft.isPending}
-            testID="sandbox-start"
-          />
+          <View style={styles.headerActions}>
+            <HistoryButtons canUndo={history.canUndo} canRedo={history.canRedo} onUndo={undo} onRedo={redo} />
+            <Button
+              label={t('boxes.sandbox.start')}
+              variant="secondary"
+              onPress={startSandbox}
+              disabled={createDraft.isPending}
+              testID="sandbox-start"
+            />
+          </View>
         )
       }>
       {desktop ? null : <StorageNav kind={kind} />}
@@ -721,6 +742,11 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
 }
 
 const styles = StyleSheet.create({
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   panes: {
     gap: spacing.md,
   },

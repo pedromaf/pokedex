@@ -465,6 +465,9 @@ isOneToOne: false
                            },
 "set_box_order":
 { Args: { "box_ids": (string)[],"target_storage_id": string }; Returns: undefined
+                           },
+"set_pokemon_positions":
+{ Args: { "positions": Json }; Returns: undefined
                            }
           }
           Enums: {

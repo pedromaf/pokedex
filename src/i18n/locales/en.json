@@ -348,6 +348,11 @@
     "originBadges": {
       "show": "Show origin and dex number",
       "hide": "Hide origin and dex number"
+    },
+    "history": {
+      "undo": "Undo (Ctrl+Z)",
+      "redo": "Redo (Ctrl+Shift+Z)",
+      "conflict": "Could not do that: the boxes changed since that operation."
     }
   },
   "livingDex": {
