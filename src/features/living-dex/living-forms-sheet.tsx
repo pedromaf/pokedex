@@ -12,6 +12,7 @@ import { type LivingDexMode } from '@/domain/living-dex';
 import { type StorageKind } from '@/domain/transfer';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
+import { openPokedexDetail, PokedexLink } from '@/features/pokedex/pokedex-link';
 import { boxName } from '@/features/boxes/box-name';
 import { formLabel } from '@/features/dex/form-label';
 import { colors, radius, spacing, useLayout } from '@/theme';
@@ -64,6 +65,15 @@ export function LivingFormsSheet({
               </>
             ) : null}
           </>
+        }
+        subtitle={
+          <PokedexLink
+            onPress={() => {
+              onClose();
+              openPokedexDetail(entry.speciesId);
+            }}
+            testID="living-forms-pokedex"
+          />
         }
         onClose={onClose}
         closeTestID="living-forms-close">

@@ -352,6 +352,10 @@ try {
   await page.getByTestId('living-mode-shiny').click();
   await page.getByTestId('living-filter-missing').click();
   await page.getByTestId('species-card-1').waitFor({ timeout: 15000 });
+  await page.getByTestId('species-card-1').click();
+  await page.getByTestId('living-forms-pokedex').click();
+  await page.waitForURL((url) => url.pathname === '/pokedex/detail' && url.searchParams.get('id') === '1');
+  await expectText(page.getByTestId('pokedex-panel-data'), '#0001');
   console.log('checked living dex');
 
   step = 'dashboard';

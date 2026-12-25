@@ -24,6 +24,7 @@ import { BallIcon } from '@/features/assets/ball-icon';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
 import { formLabel } from '@/features/dex/form-label';
+import { openPokedexDetail, PokedexLink } from '@/features/pokedex/pokedex-link';
 import { colors, spacing } from '@/theme';
 
 type PokemonSheetProps = {
@@ -41,6 +42,17 @@ export function PokemonSheet(props: PokemonSheetProps) {
   const { t } = useTranslation();
   const dirty = useRef(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const pendingDetails = useRef<(() => void) | null>(null);
+
+  function openDetails(go: () => void) {
+    if (dirty.current) {
+      pendingDetails.current = go;
+      setConfirmingDiscard(true);
+      return;
+    }
+    props.onClose();
+    go();
+  }
 
   function requestClose() {
     if (dirty.current) setConfirmingDiscard(true);
@@ -51,6 +63,8 @@ export function PokemonSheet(props: PokemonSheetProps) {
     setConfirmingDiscard(false);
     dirty.current = false;
     props.onClose();
+    pendingDetails.current?.();
+    pendingDetails.current = null;
   }
 
   return (
@@ -65,7 +79,10 @@ export function PokemonSheet(props: PokemonSheetProps) {
           message={t('boxes.pokemon.discard.message')}
           confirmLabel={t('boxes.pokemon.discard.confirm')}
           onConfirm={discard}
-          onCancel={() => setConfirmingDiscard(false)}
+          onCancel={() => {
+            pendingDetails.current = null;
+            setConfirmingDiscard(false);
+          }}
         />
       }>
       {props.pokemon ? (
@@ -74,6 +91,7 @@ export function PokemonSheet(props: PokemonSheetProps) {
           {...props}
           pokemon={props.pokemon}
           onClose={requestClose}
+          onOpenDetails={openDetails}
           onDirtyChange={(value) => {
             dirty.current = value;
           }}
@@ -107,7 +125,12 @@ function PokemonDetailsForm({
   onDelete,
   onClose,
   onDirtyChange,
-}: PokemonSheetProps & { pokemon: OwnedPokemon; onDirtyChange: (dirty: boolean) => void }) {
+  onOpenDetails,
+}: PokemonSheetProps & {
+  pokemon: OwnedPokemon;
+  onDirtyChange: (dirty: boolean) => void;
+  onOpenDetails: (go: () => void) => void;
+}) {
   const { t } = useTranslation();
   const { wide } = useModalLayout();
   const form = reference.forms.get(pokemon.formId);
@@ -317,6 +340,12 @@ function PokemonDetailsForm({
           <>
             {form ? <Text style={styles.subtitle}>{formLabel(form, t)}</Text> : null}
             <Text style={styles.location}>{location}</Text>
+            {form ? (
+              <PokedexLink
+                onPress={() => onOpenDetails(() => openPokedexDetail(form.speciesId, form.slug))}
+                testID="pokemon-sheet-pokedex"
+              />
+            ) : null}
           </>
         }
         leading={
