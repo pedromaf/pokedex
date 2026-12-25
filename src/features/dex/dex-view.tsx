@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
@@ -151,6 +151,11 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
           />
         </View>
       </View>
+      {progress.size === 0 ? (
+        <Text style={styles.hint} testID="dex-empty-hint">
+          {t(desktop ? 'dex.emptyHint.pointer' : 'dex.emptyHint.touch')}
+        </Text>
+      ) : null}
       <FlatList
         key={columns}
         data={visible}
@@ -193,6 +198,11 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
 }
 
 const styles = StyleSheet.create({
+  hint: {
+    color: colors.textMuted,
+    fontSize: 14,
+    marginBottom: spacing.sm,
+  },
   chipRow: {
     flexGrow: 0,
     flexShrink: 1,
