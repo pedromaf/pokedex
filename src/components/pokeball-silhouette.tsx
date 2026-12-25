@@ -2,16 +2,19 @@ import { StyleSheet, View } from 'react-native';
 
 import { colors } from '@/theme';
 
-export function PokeballSilhouette({ size }: { size: number }) {
+export function PokeballSilhouette({ size, color = colors.border }: { size: number; color?: string }) {
   const line = Math.max(1, Math.round(size / 14));
   const center = size * 0.32;
 
   return (
     <View
-      style={[styles.ball, { width: size, height: size, borderRadius: size / 2, borderWidth: line }]}
+      style={[
+        styles.ball,
+        { width: size, height: size, borderRadius: size / 2, borderWidth: line, borderColor: color },
+      ]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants">
-      <View style={[styles.band, { height: line, marginTop: -line / 2 }]} />
+      <View style={[styles.band, { height: line, marginTop: -line / 2, backgroundColor: color }]} />
       <View
         style={[
           styles.center,
@@ -22,6 +25,7 @@ export function PokeballSilhouette({ size }: { size: number }) {
             borderWidth: line,
             marginLeft: -center / 2,
             marginTop: -center / 2,
+            borderColor: color,
           },
         ]}
       />

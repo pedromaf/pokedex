@@ -26,7 +26,7 @@ export function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTa
   return (
     <SafeAreaView style={styles.sidebar} edges={['top', 'left', 'bottom']}>
       <View style={styles.brand}>
-        <PokeballSilhouette size={28} />
+        <PokeballSilhouette size={28} color={colors.accent} />
         <Text style={styles.brandName}>{t('app.name')}</Text>
       </View>
       <View accessibilityRole="tablist" style={styles.items}>
