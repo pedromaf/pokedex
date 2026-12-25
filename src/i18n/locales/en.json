@@ -508,6 +508,14 @@
       },
       "more_one": "+{{count}} variation",
       "more_other": "+{{count}} variations"
+    },
+    "locations": {
+      "hint": "Places where this Pokémon can be found or received in each game. Data comes from PokeAPI and covers up to Sword/Shield and its DLCs; games without data are not listed.",
+      "level": "Lv. {{level}}",
+      "levels": "Lv. {{min}}–{{max}}",
+      "chance": "{{chance}}% chance",
+      "japanese": "{{name}} (Japan)",
+      "showAll": "Show all ({{count}})"
     }
   }
 }

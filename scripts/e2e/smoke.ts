@@ -460,6 +460,8 @@ try {
   await page.getByTestId('pokedex-species-25').click();
   await expectText(page.getByTestId('pokedex-panel-stats'), '320');
   await expectText(page.getByTestId('pokedex-panel-evolution'), 'Raichu');
+  await page.getByTestId('pokedex-location-version-1').click();
+  await expectText(page.getByTestId('pokedex-panel-locations'), 'Viridian Forest');
   await page.getByTestId('pokedex-evolution-26').click();
   await expectText(page.getByTestId('pokedex-panel-data'), '#0026');
   console.log('checked pokedex detail');
