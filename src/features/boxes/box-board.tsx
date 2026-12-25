@@ -241,10 +241,16 @@ export function BoxBoard({
             <Text style={styles.boxName} numberOfLines={1}>
               {boxName(box, t)}
             </Text>
-            <Text style={styles.boxMeta}>
+            <Text style={styles.boxMeta} numberOfLines={1}>
               {selecting
                 ? t('boxes.selectedPokemon', { count: selectedIds.length })
-                : `${t('boxes.boxPosition', { current: boxIndex + 1, total: boxCount })} · ${fill.get(box.id) ?? 0}/${storage.slotsPerBox}`}
+                : [
+                    storage.save?.gameName,
+                    t('boxes.boxPosition', { current: boxIndex + 1, total: boxCount }),
+                    `${fill.get(box.id) ?? 0}/${storage.slotsPerBox}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
             </Text>
           </Pressable>
         </View>

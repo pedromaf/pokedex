@@ -1,5 +1,5 @@
 import { type Href, router } from 'expo-router';
-import { type PropsWithChildren, type ReactNode } from 'react';
+import { Children, createContext, type PropsWithChildren, type ReactNode, use } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -18,7 +18,10 @@ import { storageUsage } from '@/domain/storage-usage';
 import { storageHref } from '@/features/boxes/storage-nav';
 import { useSaveSummary } from '@/features/dex/use-save-summary';
 import { useLivingDexProgress } from '@/features/living-dex/use-living-dex-progress';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, useLayout } from '@/theme';
+
+const CARD_MIN_WIDTH = 300;
+const CardWidth = createContext<number | undefined>(undefined);
 
 export function DashboardView() {
   const { t } = useTranslation();
@@ -89,10 +92,17 @@ export function DashboardView() {
 }
 
 function Group({ title, children }: PropsWithChildren<{ title: string }>) {
+  const { contentWidth } = useLayout();
+  const fit = Math.max(1, Math.floor((contentWidth + spacing.md) / (CARD_MIN_WIDTH + spacing.md)));
+  const columns = Math.min(fit, Children.count(children));
+  const width = columns > 1 ? (contentWidth - spacing.md * (columns - 1)) / columns : undefined;
+
   return (
     <View style={styles.group}>
       <Text style={styles.groupTitle}>{title}</Text>
-      <View style={styles.cards}>{children}</View>
+      <CardWidth value={width}>
+        <View style={styles.cards}>{children}</View>
+      </CardWidth>
     </View>
   );
 }
@@ -108,6 +118,7 @@ type CardProps = PropsWithChildren<{
 
 function Card({ title, icon, subtitle, accent, href, testID, children }: CardProps) {
   const { hovered, hoverProps } = useHover();
+  const width = use(CardWidth);
 
   return (
     <Pressable
@@ -115,7 +126,12 @@ function Card({ title, icon, subtitle, accent, href, testID, children }: CardPro
       onPress={() => router.navigate(href, { withAnchor: true })}
       testID={testID}
       {...hoverProps}
-      style={({ pressed }) => [styles.card, hovered && styles.cardHovered, pressed && styles.pressed]}>
+      style={({ pressed }) => [
+        styles.card,
+        width !== undefined && { flexBasis: width, flexGrow: 0 },
+        hovered && styles.cardHovered,
+        pressed && styles.pressed,
+      ]}>
       <View style={styles.cardHeader}>
         <View style={styles.titles}>
           <View style={styles.titleRow}>

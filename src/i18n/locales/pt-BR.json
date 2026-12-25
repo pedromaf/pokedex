@@ -352,7 +352,8 @@
             "hint": "Cada jogo e cada dex (DLC à parte) começa numa caixa nova, em ordem do número regional. Sem origem por último."
           }
         }
-      }
+      },
+      "startShort": "Testar"
     },
     "trash": "Solte aqui para excluir",
     "trashConfirm": {

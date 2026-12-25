@@ -687,7 +687,7 @@ export function StorageScreen({ kind }: { kind: Connection }) {
           testID="connect-save"
         />
         <Button
-          label={t('boxes.sandbox.start')}
+          label={t(desktop ? 'boxes.sandbox.start' : 'boxes.sandbox.startShort')}
           variant="secondary"
           onPress={startSandbox}
           disabled={createDraft.isPending}

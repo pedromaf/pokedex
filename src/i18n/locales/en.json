@@ -352,7 +352,8 @@
             "hint": "Every game and every dex (DLC apart) starts a new box, in regional number order. No origin last."
           }
         }
-      }
+      },
+      "startShort": "Try"
     },
     "trash": "Drop here to delete",
     "trashConfirm": {

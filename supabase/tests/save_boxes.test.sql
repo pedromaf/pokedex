@@ -1,6 +1,6 @@
 begin;
 
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000d', 'may@example.com');
 
@@ -146,6 +146,11 @@ select is(
   0,
   'deleting a save deletes its storage'
 );
+
+reset role;
+
+select lives_ok($$ delete from auth.users where id = '00000000-0000-0000-0000-00000000000d' $$,
+  'deleting an account with Pokémon in save boxes works');
 
 select * from finish();
 rollback;
