@@ -21,7 +21,8 @@
     "storage": "Caixas",
     "settings": "Configurações",
     "settingsShort": "Ajustes",
-    "pokedex": "Pokédex"
+    "pokedex": "Pokémon Data",
+    "pokedexShort": "Dados"
   },
   "settings": {
     "assets": {
@@ -417,7 +418,7 @@
     "noData": "Sem dados disponíveis",
     "notFound": "Pokémon não encontrado.",
     "defaultForm": "Padrão",
-    "openDetails": "Ver na Pokédex",
+    "openDetails": "Ver no Pokémon Data",
     "sections": {
       "dexData": "Dados da Pokédex",
       "training": "Treinamento",
