@@ -13,7 +13,12 @@ export type VersionGroupOverrides = {
   shortNames: Record<string, string>;
   extraVersionGroups: ExtraVersionGroup[];
   extraGames: ExtraGame[];
+  platforms: Record<string, string>;
+  boxLayouts: Record<string, [number, number]>;
+  receivesTransfers: string[];
 };
+
+const DEFAULT_BOX_LAYOUT: [number, number] = [32, 30];
 
 export type ExtraVersionGroup = {
   id: number;
@@ -31,6 +36,8 @@ export type ExtraGame = {
   name: string;
   versionGroup: string;
   sortOrder: number;
+  platform: string;
+  receivesTransfers?: boolean;
 };
 
 export type CoreSeed = {
@@ -166,6 +173,17 @@ export function buildCore(
   }
   const versionGroupById = new Map(versionGroups.map((group) => [group.id, group]));
 
+  const gameTraits = (versionGroupSlug: string, platform?: string, receives?: boolean) => {
+    const [boxCount, slotsPerBox] = versionGroupOverrides.boxLayouts[versionGroupSlug] ?? DEFAULT_BOX_LAYOUT;
+    return {
+      platform:
+        platform ??
+        required(versionGroupOverrides.platforms[versionGroupSlug], `Missing platform for ${versionGroupSlug}`),
+      box_count: boxCount,
+      slots_per_box: slotsPerBox,
+      receives_transfers: receives ?? versionGroupOverrides.receivesTransfers.includes(versionGroupSlug),
+    };
+  };
   const games = data.versions
     .filter((row) => versionGroupById.get(int(row.version_group_id))?.parent_id === null)
     .map((row) => ({
@@ -176,6 +194,7 @@ export function buildCore(
         required(versionNames.get(row.id), `Missing name for version ${row.identifier}`),
       version_group_id: int(row.version_group_id),
       sort_order: int(row.id),
+      ...gameTraits(String(versionGroupById.get(int(row.version_group_id))?.slug)),
     }));
   for (const extra of versionGroupOverrides.extraGames) {
     const versionGroup = required(
@@ -188,6 +207,7 @@ export function buildCore(
       name: extra.name,
       version_group_id: versionGroup.id,
       sort_order: extra.sortOrder,
+      ...gameTraits(String(versionGroup.slug), extra.platform, extra.receivesTransfers),
     });
   }
 

@@ -7,7 +7,16 @@ export type VersionGroupRow = {
   supportsSaves: boolean;
 };
 
-export type GameRow = {
+export type GamePlatform = 'gb' | 'gbc' | 'gba' | 'gamecube' | 'ds' | '3ds' | 'switch' | 'mobile';
+
+export type GameTraits = {
+  platform: GamePlatform;
+  boxCount: number;
+  slotsPerBox: number;
+  receivesTransfers: boolean;
+};
+
+export type GameRow = GameTraits & {
   id: number;
   slug: string;
   name: string;
@@ -31,7 +40,7 @@ export type CatalogPokedex = {
   dlcName: string | null;
 };
 
-export type CatalogGame = {
+export type CatalogGame = GameTraits & {
   id: number;
   slug: string;
   name: string;
@@ -65,7 +74,15 @@ export function buildCatalog(
       games: games
         .filter((game) => game.versionGroupId === group.id)
         .sort(bySortOrder)
-        .map(({ id, slug, name }) => ({ id, slug, name })),
+        .map(({ id, slug, name, platform, boxCount, slotsPerBox, receivesTransfers }) => ({
+          id,
+          slug,
+          name,
+          platform,
+          boxCount,
+          slotsPerBox,
+          receivesTransfers,
+        })),
       pokedexes: pokedexes
         .filter((dex) => dex.versionGroupId === group.id)
         .sort((a, b) => Number(a.dlcVersionGroupId !== null) - Number(b.dlcVersionGroupId !== null) || bySortOrder(a, b))

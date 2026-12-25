@@ -22,6 +22,8 @@
     "emerald": { "libretro": "gba", "file": "Pokemon - Emerald Version (USA, Europe).png" },
     "firered": { "libretro": "gba", "file": "Pokemon - FireRed Version (USA, Europe).png" },
     "leafgreen": { "libretro": "gba", "file": "Pokemon - LeafGreen Version (USA, Europe).png" },
+    "firered-switch": { "libretro": "gba", "file": "Pokemon - FireRed Version (USA, Europe).png" },
+    "leafgreen-switch": { "libretro": "gba", "file": "Pokemon - LeafGreen Version (USA, Europe).png" },
     "colosseum": { "libretro": "gc", "file": "Pokemon Colosseum (USA).png" },
     "xd": { "libretro": "gc", "file": "Pokemon XD - Gale of Darkness (USA).png" },
     "diamond": { "libretro": "nds", "file": "Pokemon - Diamond Version (USA, Australia) (Rev 5).png" },

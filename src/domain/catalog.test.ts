@@ -38,10 +38,12 @@ const versionGroups = [
   { id: 32, slug: 'champions', name: 'Champions', generationId: 9, sortOrder: 32, supportsSaves: false },
 ];
 
+const traits = { platform: 'switch', boxCount: 32, slotsPerBox: 30, receivesTransfers: true } as const;
+
 const games = [
-  { id: 41, slug: 'violet', name: 'Violet', versionGroupId: 25, sortOrder: 2 },
-  { id: 40, slug: 'scarlet', name: 'Scarlet', versionGroupId: 25, sortOrder: 1 },
-  { id: 33, slug: 'sword', name: 'Sword', versionGroupId: 20, sortOrder: 1 },
+  { id: 41, slug: 'violet', name: 'Violet', versionGroupId: 25, sortOrder: 2, ...traits },
+  { id: 40, slug: 'scarlet', name: 'Scarlet', versionGroupId: 25, sortOrder: 1, ...traits },
+  { id: 33, slug: 'sword', name: 'Sword', versionGroupId: 20, sortOrder: 1, ...traits },
 ];
 
 const pokedexes = [
@@ -67,6 +69,7 @@ describe('buildCatalog', () => {
 
   it('orders games and puts the base dex before DLC dexes', () => {
     expect(catalog[0].games.map((game) => game.slug)).toEqual(['scarlet', 'violet']);
+    expect(catalog[0].games[0]).toEqual({ id: 40, slug: 'scarlet', name: 'Scarlet', ...traits });
     expect(catalog[0].pokedexes).toEqual([
       { id: 31, slug: 'paldea', name: 'Paldea', dlcName: null },
       { id: 32, slug: 'kitakami', name: 'Kitakami', dlcName: 'The Teal Mask' },

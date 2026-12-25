@@ -91,14 +91,14 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "id": number,"name": string,"slug": string,"sort_order": number,"version_group_id": number
+                    "box_count": number,"id": number,"name": string,"platform": Database["public"]['Enums']["game_platform"],"receives_transfers": boolean,"slots_per_box": number,"slug": string,"sort_order": number,"version_group_id": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "id": number,"name": string,"slug": string,"sort_order": number,"version_group_id": number
+                    "box_count"?: number,"id": number,"name": string,"platform": Database["public"]['Enums']["game_platform"],"receives_transfers"?: boolean,"slots_per_box"?: number,"slug": string,"sort_order": number,"version_group_id": number
                   }
                   Update: {
-                    "id"?: number,"name"?: string,"slug"?: string,"sort_order"?: number,"version_group_id"?: number
+                    "box_count"?: number,"id"?: number,"name"?: string,"platform"?: Database["public"]['Enums']["game_platform"],"receives_transfers"?: boolean,"slots_per_box"?: number,"slug"?: string,"sort_order"?: number,"version_group_id"?: number
                   }
                   Relationships: [
                     {
@@ -471,7 +471,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "dex_status": "seen"|"caught","form_gender": "male"|"female","form_kind": "default"|"regional"|"gender"|"alternate"|"cosmetic"|"held_item"|"battle_only"|"mega"|"gigantamax"|"unobtainable","storage_kind": "home"|"bank"
+            "dex_status": "seen"|"caught","form_gender": "male"|"female","form_kind": "default"|"regional"|"gender"|"alternate"|"cosmetic"|"held_item"|"battle_only"|"mega"|"gigantamax"|"unobtainable","game_platform": "gb"|"gbc"|"gba"|"gamecube"|"ds"|"3ds"|"switch"|"mobile","storage_kind": "home"|"bank"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -591,7 +591,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "dex_status": ["seen", "caught"],"form_gender": ["male", "female"],"form_kind": ["default", "regional", "gender", "alternate", "cosmetic", "held_item", "battle_only", "mega", "gigantamax", "unobtainable"],"storage_kind": ["home", "bank"]
+            "dex_status": ["seen", "caught"],"form_gender": ["male", "female"],"form_kind": ["default", "regional", "gender", "alternate", "cosmetic", "held_item", "battle_only", "mega", "gigantamax", "unobtainable"],"game_platform": ["gb", "gbc", "gba", "gamecube", "ds", "3ds", "switch", "mobile"],"storage_kind": ["home", "bank"]
           }
         }
 } as const

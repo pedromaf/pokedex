@@ -7,7 +7,9 @@ import { supabase } from './supabase';
 async function fetchCatalog(): Promise<CatalogGroup[]> {
   const [versionGroups, games, pokedexes] = await Promise.all([
     supabase.from('version_groups').select('id, slug, name, generation_id, sort_order, supports_saves'),
-    supabase.from('games').select('id, slug, name, version_group_id, sort_order'),
+    supabase
+      .from('games')
+      .select('id, slug, name, version_group_id, sort_order, platform, box_count, slots_per_box, receives_transfers'),
     supabase.from('pokedexes').select('id, slug, name, version_group_id, dlc_version_group_id, sort_order'),
   ]);
   for (const result of [versionGroups, games, pokedexes]) {
@@ -29,6 +31,10 @@ async function fetchCatalog(): Promise<CatalogGroup[]> {
       name: row.name,
       versionGroupId: row.version_group_id,
       sortOrder: row.sort_order,
+      platform: row.platform,
+      boxCount: row.box_count,
+      slotsPerBox: row.slots_per_box,
+      receivesTransfers: row.receives_transfers,
     })),
     (pokedexes.data ?? []).map((row) => ({
       id: row.id,
