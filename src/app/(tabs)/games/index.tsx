@@ -89,6 +89,7 @@ function GameCard({ group, game, saves }: { group: CatalogGroup; game: CatalogGa
   );
   const header = (
     <View style={[styles.cardHeader, styles.headerText]}>
+      <Text style={styles.platform}>{t(`games.platforms.${game.platform}`)}</Text>
       <Text style={styles.groupName}>{game.name}</Text>
       <Text style={styles.dexes}>{group.pokedexes.map((dex) => dex.name).join(' · ')}</Text>
     </View>
@@ -226,6 +227,13 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 18,
     fontWeight: '700',
+  },
+  platform: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   dexes: {
     color: colors.textMuted,

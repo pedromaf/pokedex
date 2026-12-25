@@ -54,7 +54,26 @@
       "slug": "pokemon-go",
       "name": "Pokémon GO",
       "versionGroup": "pokemon-go",
-      "sortOrder": 100
+      "sortOrder": 100,
+      "platform": "mobile"
+    },
+    {
+      "id": 101,
+      "slug": "firered-switch",
+      "name": "FireRed (Switch)",
+      "versionGroup": "firered-leafgreen",
+      "sortOrder": 101,
+      "platform": "switch",
+      "receivesTransfers": false
+    },
+    {
+      "id": 102,
+      "slug": "leafgreen-switch",
+      "name": "LeafGreen (Switch)",
+      "versionGroup": "firered-leafgreen",
+      "sortOrder": 102,
+      "platform": "switch",
+      "receivesTransfers": false
     }
   ],
   "shortNames": {
@@ -91,5 +110,152 @@
     "mega-dimension": "MD",
     "champions": "CH",
     "pokemon-go": "GO"
-  }
+  },
+  "platforms": {
+    "red-blue": "gb",
+    "yellow": "gb",
+    "red-green-japan": "gb",
+    "blue-japan": "gb",
+    "gold-silver": "gbc",
+    "crystal": "gbc",
+    "ruby-sapphire": "gba",
+    "emerald": "gba",
+    "firered-leafgreen": "gba",
+    "colosseum": "gamecube",
+    "xd": "gamecube",
+    "diamond-pearl": "ds",
+    "platinum": "ds",
+    "heartgold-soulsilver": "ds",
+    "black-white": "ds",
+    "black-2-white-2": "ds",
+    "x-y": "3ds",
+    "omega-ruby-alpha-sapphire": "3ds",
+    "sun-moon": "3ds",
+    "ultra-sun-ultra-moon": "3ds",
+    "lets-go-pikachu-lets-go-eevee": "switch",
+    "sword-shield": "switch",
+    "brilliant-diamond-shining-pearl": "switch",
+    "legends-arceus": "switch",
+    "scarlet-violet": "switch",
+    "legends-za": "switch",
+    "champions": "switch"
+  },
+  "boxLayouts": {
+    "red-blue": [
+      12,
+      20
+    ],
+    "yellow": [
+      12,
+      20
+    ],
+    "red-green-japan": [
+      8,
+      30
+    ],
+    "blue-japan": [
+      8,
+      30
+    ],
+    "gold-silver": [
+      14,
+      20
+    ],
+    "crystal": [
+      14,
+      20
+    ],
+    "ruby-sapphire": [
+      14,
+      30
+    ],
+    "emerald": [
+      14,
+      30
+    ],
+    "firered-leafgreen": [
+      14,
+      30
+    ],
+    "colosseum": [
+      3,
+      30
+    ],
+    "xd": [
+      8,
+      30
+    ],
+    "diamond-pearl": [
+      18,
+      30
+    ],
+    "platinum": [
+      18,
+      30
+    ],
+    "heartgold-soulsilver": [
+      18,
+      30
+    ],
+    "black-white": [
+      24,
+      30
+    ],
+    "black-2-white-2": [
+      24,
+      30
+    ],
+    "x-y": [
+      31,
+      30
+    ],
+    "omega-ruby-alpha-sapphire": [
+      31,
+      30
+    ],
+    "sun-moon": [
+      32,
+      30
+    ],
+    "ultra-sun-ultra-moon": [
+      32,
+      30
+    ],
+    "lets-go-pikachu-lets-go-eevee": [
+      40,
+      25
+    ],
+    "sword-shield": [
+      32,
+      30
+    ],
+    "brilliant-diamond-shining-pearl": [
+      40,
+      30
+    ],
+    "legends-arceus": [
+      32,
+      30
+    ],
+    "scarlet-violet": [
+      32,
+      30
+    ],
+    "legends-za": [
+      32,
+      30
+    ]
+  },
+  "receivesTransfers": [
+    "x-y",
+    "omega-ruby-alpha-sapphire",
+    "sun-moon",
+    "ultra-sun-ultra-moon",
+    "lets-go-pikachu-lets-go-eevee",
+    "sword-shield",
+    "brilliant-diamond-shining-pearl",
+    "legends-arceus",
+    "scarlet-violet",
+    "legends-za"
+  ]
 }
