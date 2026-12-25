@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { PokeballSilhouette } from '@/components/pokeball-silhouette';
 import { Screen } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
@@ -39,7 +40,10 @@ export default function SignInScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
-            <Text style={styles.title}>{t('app.name')}</Text>
+            <View style={styles.brand}>
+              <PokeballSilhouette size={32} color={colors.accent} />
+              <Text style={styles.title}>{t('app.name')}</Text>
+            </View>
             <Text style={styles.subtitle}>{t('auth.subtitle')}</Text>
             <SegmentedControl
               options={[
@@ -114,6 +118,11 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: spacing.xl,
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   title: {
     color: colors.text,
