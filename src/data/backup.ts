@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { type Json } from './database.types';
 import { supabase } from './supabase';
+import { clearHistory } from './undo-history';
 
 export type BackupSummary = {
   saves: number;
@@ -35,6 +36,9 @@ export function useImportBackup() {
       if (error) throw error;
       return data as BackupSummary;
     },
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => {
+      clearHistory();
+      return queryClient.invalidateQueries();
+    },
   });
 }

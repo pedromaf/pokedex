@@ -348,6 +348,11 @@
     "originBadges": {
       "show": "Mostrar origem e número da dex",
       "hide": "Ocultar origem e número da dex"
+    },
+    "history": {
+      "undo": "Desfazer (Ctrl+Z)",
+      "redo": "Refazer (Ctrl+Shift+Z)",
+      "conflict": "Não foi possível: as caixas mudaram desde essa operação."
     }
   },
   "livingDex": {
