@@ -116,7 +116,14 @@ export function AddPokemonSheet({
   }
 
   function chooseSpecies(id: number) {
-    const candidates = (formsBySpecies.get(id) ?? []).filter(allowed);
+    const all = formsBySpecies.get(id) ?? [];
+    const candidates = all.filter(allowed);
+    if (all.length === 1 && candidates.length === 1) {
+      if (submitting) return;
+      onAdd(candidates[0].id, false);
+      reset();
+      return;
+    }
     setSpeciesId(id);
     setFormId(candidates.length === 1 ? candidates[0].id : null);
   }
