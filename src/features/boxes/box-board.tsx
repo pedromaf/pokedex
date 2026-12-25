@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useArrowKeys } from '@/components/use-arrow-keys';
 import { useHover } from '@/components/use-hover';
+import { useWebTitle } from '@/components/use-web-title';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
 import { exactPlacements, occupiedInBox } from '@/domain/group-move';
 import { boxFill, boxSlots } from '@/domain/layout';
@@ -71,6 +72,10 @@ export function BoxBoard({
   const nextRef = useRef<ComponentRef<typeof View>>(null);
   const titleRef = useRef<ComponentRef<typeof View>>(null);
   const boxCount = storage.boxes.length;
+  const previousTitleRef = useWebTitle(t('boxes.previous'));
+  const nextTitleRef = useWebTitle(t('boxes.next'));
+  const renameTitleRef = useWebTitle(t('boxes.renameBox'));
+  const selectTitleRef = useWebTitle(t('boxes.selectPokemon'));
   const stepBox = useCallback(
     (step: number) => onBoxIndexChange((index) => (index + step + boxCount) % boxCount),
     [boxCount, onBoxIndexChange],
@@ -213,6 +218,7 @@ export function BoxBoard({
       <View style={styles.header}>
         <View ref={previousRef} collapsable={false}>
           <Pressable
+            ref={previousTitleRef}
             accessibilityRole="button"
             accessibilityLabel={t('boxes.previous')}
             onPress={() => onBoxIndexChange((index) => (index - 1 + boxCount) % boxCount)}
@@ -240,6 +246,7 @@ export function BoxBoard({
           </Pressable>
         </View>
         <Pressable
+          ref={renameTitleRef}
           accessibilityRole="button"
           accessibilityLabel={t('boxes.renameBox')}
           onPress={() => onRename(box)}
@@ -248,6 +255,7 @@ export function BoxBoard({
           <Text style={styles.renameGlyph}>✎</Text>
         </Pressable>
         <Pressable
+          ref={selectTitleRef}
           accessibilityRole="button"
           accessibilityLabel={t('boxes.selectPokemon')}
           accessibilityState={{ selected: selecting }}
@@ -258,6 +266,7 @@ export function BoxBoard({
         </Pressable>
         <View ref={nextRef} collapsable={false}>
           <Pressable
+            ref={nextTitleRef}
             accessibilityRole="button"
             accessibilityLabel={t('boxes.next')}
             onPress={() => onBoxIndexChange((index) => (index + 1) % boxCount)}

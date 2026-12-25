@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useHover } from '@/components/use-hover';
+import { useWebTitle } from '@/components/use-web-title';
 import { type BoxTab } from '@/domain/box-workspace';
 import { colors, radius, spacing } from '@/theme';
 
@@ -118,9 +119,11 @@ function TabItem({ entry, closable, onActivate, onClose }: TabItemProps) {
 
 function ActionButton({ action }: { action: StripAction }) {
   const { hovered, hoverProps } = useHover();
+  const titleRef = useWebTitle(action.label);
 
   return (
     <Pressable
+      ref={titleRef}
       accessibilityRole="button"
       accessibilityLabel={action.label}
       accessibilityState={{ disabled: action.disabled }}
