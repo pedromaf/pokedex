@@ -72,7 +72,7 @@ import {
 } from '@/features/boxes/drag-context';
 import { DraftPicker } from '@/features/boxes/draft-picker';
 import { PokemonSheet } from '@/features/boxes/pokemon-sheet';
-import { SandboxBar } from '@/features/boxes/sandbox-bar';
+import { describeChanges, SandboxBar } from '@/features/boxes/sandbox-bar';
 import { TRASH_ZONE_ID, TrashZone } from '@/features/boxes/trash-zone';
 import { useSandbox } from '@/features/boxes/use-sandbox';
 import { AutoSortPicker } from '@/features/boxes/auto-sort-picker';
@@ -648,8 +648,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
           applyStep === 'conflict'
             ? t('boxes.sandbox.conflictMessage')
             : t('boxes.sandbox.applyMessage', {
-                moved: sandbox.diff?.moved ?? 0,
-                boxes: sandbox.diff?.boxesMoved ?? 0,
+                changes: sandbox.diff ? describeChanges(sandbox.diff, t) : '',
               })
         }
         confirmLabel={t(applyStep === 'conflict' ? 'boxes.sandbox.conflictConfirm' : 'boxes.sandbox.apply')}

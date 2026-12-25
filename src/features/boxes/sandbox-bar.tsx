@@ -1,3 +1,4 @@
+import { type TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -15,6 +16,13 @@ type SandboxBarProps = {
   onDiscard: () => void;
 };
 
+export function describeChanges(diff: DraftDiff, t: TFunction): string {
+  const parts = [];
+  if (diff.moved > 0) parts.push(t('boxes.sandbox.changes.pokemon', { count: diff.moved }));
+  if (diff.boxesMoved > 0) parts.push(t('boxes.sandbox.changes.boxes', { count: diff.boxesMoved }));
+  return parts.join(t('boxes.sandbox.changes.and'));
+}
+
 export function SandboxBar({ name, diff, busy, onApply, onSort, onExit, onDiscard }: SandboxBarProps) {
   const { t } = useTranslation();
   const changed = diff !== null && (diff.moved > 0 || diff.boxesMoved > 0);
@@ -29,9 +37,7 @@ export function SandboxBar({ name, diff, busy, onApply, onSort, onExit, onDiscar
           </Text>
         </View>
         <Text style={styles.summary} numberOfLines={2} testID="sandbox-summary">
-          {changed
-            ? t('boxes.sandbox.summary', { moved: diff.moved, boxes: diff.boxesMoved })
-            : t('boxes.sandbox.noChanges')}
+          {changed ? describeChanges(diff, t) : t('boxes.sandbox.noChanges')}
           {' · '}
           {t('boxes.sandbox.hint')}
         </Text>

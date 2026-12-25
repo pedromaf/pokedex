@@ -251,7 +251,13 @@
       "start": "Testar organização",
       "label": "Sandbox",
       "hint": "Nada aqui muda suas caixas até você aplicar.",
-      "summary": "{{moved}} Pokémon e {{boxes}} caixas mudaram de lugar",
+      "changes": {
+        "pokemon_one": "{{count}} Pokémon mudou de lugar",
+        "pokemon_other": "{{count}} Pokémon mudaram de lugar",
+        "boxes_one": "{{count}} caixa mudou de posição",
+        "boxes_other": "{{count}} caixas mudaram de posição",
+        "and": " e "
+      },
       "noChanges": "Nenhuma mudança ainda",
       "apply": "Aplicar",
       "exit": "Sair",
@@ -263,7 +269,7 @@
       "remove": "Excluir {{name}}",
       "updated": "Alterado em {{date}}",
       "applyTitle": "Aplicar organização?",
-      "applyMessage": "{{moved}} Pokémon mudam de lugar e {{boxes}} caixas mudam de posição.",
+      "applyMessage": "Neste rascunho, {{changes}}. Suas caixas vão ficar iguais a ele.",
       "conflictTitle": "As caixas mudaram",
       "conflictMessage": "Suas caixas mudaram depois que este rascunho foi criado. Pokémon que saíram ficam de fora, e os novos vão para o primeiro espaço livre se o rascunho ocupar o lugar deles. Aplicar mesmo assim?",
       "conflictConfirm": "Aplicar mesmo assim",
