@@ -37,8 +37,11 @@ import {
   canOpenTab,
   canSplit,
   clampWorkspace,
+  activateTab,
   closeStorageTabs,
-  connectStorage,
+  connectedStorageId,
+  connectSave,
+  disconnectSave,
   moveTabToGroup,
   openTab,
   scopeStorageId,
@@ -65,6 +68,7 @@ import {
 } from '@/domain/transfer';
 import { type Form, formInGame } from '@/data/reference';
 import { SavePicker } from '@/features/boxes/save-picker';
+import { SideSwitch } from '@/features/boxes/side-switch';
 import { AddPokemonSheet } from '@/features/boxes/add-pokemon-sheet';
 import { BoxPane } from '@/features/boxes/box-pane';
 import { useSlotBadges } from '@/features/boxes/use-slot-badges';
@@ -214,16 +218,17 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
     (change: (workspace: Workspace) => Workspace) => setBoxWorkspace(scope, change),
     [scope],
   );
-  const split = desktop && workspace.groups.length > 1;
+  const connectedId = connectedStorageId(workspace);
+  const shownGroups = connectedId !== undefined && drafting ? 1 : workspace.groups.length;
+  const split = desktop && shownGroups > 1;
 
   const loaded = storages.data !== undefined;
   useEffect(() => {
     if (!loaded) return;
-    const keep = (storageId: string | undefined) =>
-      storageId === undefined || (!drafting && storageById.has(storageId));
+    const keep = (storageId: string | undefined) => storageId === undefined || storageById.has(storageId);
     const stale = savedWorkspace.groups.some((group) => group.tabs.some((tab) => !keep(tab.storageId)));
     if (stale) update((workspace) => closeStorageTabs(workspace, keep));
-  }, [drafting, loaded, savedWorkspace, storageById, update]);
+  }, [loaded, savedWorkspace, storageById, update]);
 
   const blockMessage = useCallback(
     (block: MoveBlock | null) => (block ? t(`boxes.blocks.${block}`) : t('boxes.moveError')),
@@ -607,14 +612,15 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
   }
 
   function stripTabsFor(groupIndex: number): StripTab[] {
-    const groups = desktop ? [groupIndex] : workspace.groups.map((_group, index) => index);
+    const groups =
+      desktop || connectedId !== undefined ? [groupIndex] : workspace.groups.map((_group, index) => index);
     return groups.flatMap((index) => {
       const group = workspace.groups[index];
       return group.tabs.map((tab) => ({
         groupIndex: index,
         tab,
         label: tabLabel(tab),
-        active: tab.id === group.activeTabId && (desktop || index === workspace.activeGroup),
+        active: tab.id === group.activeTabId && (groups.length === 1 || index === workspace.activeGroup),
       }));
     });
   }
@@ -643,6 +649,16 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         testID: `box-tab-new-${groupIndex}`,
       },
     ];
+    if (connectedId !== undefined) {
+      if (groupIndex === 1)
+        actions.push({
+          glyph: '✕',
+          label: t('boxes.connect.disconnect'),
+          onPress: () => update(disconnectSave),
+          testID: 'disconnect-save',
+        });
+      return actions;
+    }
     if (!desktop) return actions;
     if (workspace.groups.length === 1) {
       actions.push({
@@ -664,8 +680,8 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
   }
 
   const visibleGroups = desktop
-    ? workspace.groups.map((_group, index) => index)
-    : [Math.min(workspace.activeGroup, workspace.groups.length - 1)];
+    ? Array.from({ length: shownGroups }, (_value, index) => index)
+    : [Math.min(workspace.activeGroup, shownGroups - 1)];
 
   const panes = visibleGroups.map((groupIndex) => {
     const tab = activeTab(workspace.groups[groupIndex]);
@@ -703,7 +719,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
             label={t(connection === 'bank' ? 'boxes.connect.toBank' : 'boxes.connect.toHome')}
             variant="secondary"
             onPress={() => {
-              setBoxWorkspace(connection, (workspace) => connectStorage(workspace, realStorage.id, desktop));
+              setBoxWorkspace(connection, (workspace) => connectSave(workspace, realStorage.id));
               router.navigate(storageHref(connection));
             }}
             testID="connect-to-storage"
@@ -753,6 +769,17 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         </Text>
       ) : null}
       <DragProvider onDrop={handleDrop}>
+        {!desktop && connectedId !== undefined && !drafting ? (
+          <SideSwitch
+            labels={[storageTitle, storageById.get(connectedId)?.save?.name ?? '']}
+            active={workspace.activeGroup}
+            onSelect={(groupIndex) =>
+              update((workspace) =>
+                activateTab(workspace, groupIndex, workspace.groups[groupIndex]?.activeTabId ?? ''),
+              )
+            }
+          />
+        ) : null}
         <View style={[styles.panes, styles.panesFill, split && styles.panesSplit]}>{panes}</View>
         {drafting ? null : <TrashZone desktop={desktop} />}
       </DragProvider>
@@ -889,10 +916,11 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         visible={connecting}
         kind={connection}
         saves={saveStorages}
+        connectedId={connectedId}
         occupancy={occupancy}
         onPick={(target) => {
           setConnecting(false);
-          update((workspace) => connectStorage(workspace, target.id, desktop));
+          update((workspace) => connectSave(workspace, target.id));
         }}
         onClose={() => setConnecting(false)}
       />

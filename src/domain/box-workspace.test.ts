@@ -5,12 +5,15 @@ import {
   activeTab,
   canOpenTab,
   clampWorkspace,
-  connectStorage,
+  connectedStorageId,
+  connectSave,
+  disconnectSave,
   historyScopeFor,
   closeTab,
   initialWorkspace,
   MAX_TABS,
   moveTabToGroup,
+  normalizeWorkspace,
   openTab,
   parseWorkspace,
   revealBox,
@@ -120,36 +123,99 @@ describe('clampWorkspace', () => {
   });
 
   it('closes tabs of storages that no longer exist', () => {
-    const workspace = connectStorage(initialWorkspace(), 'gone', true);
+    const workspace = connectSave(initialWorkspace(), 'gone');
     const clamped = clampWorkspace(workspace, (storageId) => (storageId === 'gone' ? null : 300));
     expect(clamped.groups).toHaveLength(1);
     expect(clamped.groups[0].tabs.map((tab) => tab.storageId)).toEqual([undefined]);
   });
 });
 
-describe('connectStorage', () => {
-  it('opens the save on the left of a split, keeping the storage on the right', () => {
-    const connected = connectStorage(initialWorkspace(), 'save-1', true);
-    expect(connected.groups.map((group) => activeTab(group).storageId)).toEqual(['save-1', undefined]);
-    expect(connected.activeGroup).toBe(0);
+describe('connectSave', () => {
+  it('opens the save on the right, keeping HOME on the left', () => {
+    const connected = connectSave(initialWorkspace(), 'save-1');
+    expect(connected.groups.map((group) => activeTab(group).storageId)).toEqual([undefined, 'save-1']);
+    expect(connected.activeGroup).toBe(1);
+    expect(connectedStorageId(connected)).toBe('save-1');
   });
 
-  it('reuses an open tab of the same save', () => {
-    const connected = connectStorage(initialWorkspace(), 'save-1', true);
-    const again = connectStorage(activateTab(connected, 1, connected.groups[1].activeTabId), 'save-1', true);
-    expect(again.groups).toHaveLength(2);
-    expect(again.activeGroup).toBe(0);
+  it('brings HOME tabs from the right back to the left', () => {
+    const split = splitRight(openTab(initialWorkspace(), 0, overview), 0);
+    const connected = connectSave(split, 'save-1');
+    expect(connected.groups[0].tabs.map((tab) => tab.id)).toEqual(['t1', 't2', 't3']);
+    expect(connected.groups[1].tabs.map((tab) => tab.storageId)).toEqual(['save-1']);
   });
 
-  it('opens a new tab when there is no side by side', () => {
-    const connected = connectStorage(initialWorkspace(), 'save-1', false);
-    expect(connected.groups).toHaveLength(1);
-    expect(activeTab(connected.groups[0]).storageId).toBe('save-1');
+  it('replaces the save that was connected', () => {
+    const first = connectSave(initialWorkspace(), 'save-1');
+    const second = connectSave(openTab(first, 1, { ...box(3), storageId: 'save-1' }), 'save-2');
+    expect(second.groups).toHaveLength(2);
+    expect(second.groups[1].tabs.map((tab) => tab.storageId)).toEqual(['save-2']);
+  });
+
+  it('keeps the tabs of the save that is already connected', () => {
+    const first = openTab(connectSave(initialWorkspace(), 'save-1'), 1, { ...box(3), storageId: 'save-1' });
+    const again = connectSave(activateTab(first, 0, 't1'), 'save-1');
+    expect(again.groups[1].tabs).toHaveLength(2);
+    expect(again.activeGroup).toBe(1);
+  });
+
+  it('makes room for the save when the tab limit is reached', () => {
+    let full = initialWorkspace();
+    while (canOpenTab(full)) full = openTab(full, 0, box(1));
+    const connected = connectSave(full, 'save-1');
+    expect(tabCount(connected)).toBe(MAX_TABS);
+    expect(connected.groups[1].tabs).toHaveLength(1);
+  });
+
+  it('closes the save side on disconnect', () => {
+    const connected = connectSave(initialWorkspace(), 'save-1');
+    expect(disconnectSave(connected).groups).toHaveLength(1);
+    expect(disconnectSave(initialWorkspace())).toEqual(initialWorkspace());
   });
 
   it('survives a save and load', () => {
-    const connected = connectStorage(initialWorkspace(), 'save-1', true);
+    const connected = connectSave(initialWorkspace(), 'save-1');
     expect(parseWorkspace(JSON.parse(JSON.stringify(connected)))).toEqual(connected);
+  });
+});
+
+describe('normalizeWorkspace', () => {
+  it('leaves valid workspaces alone', () => {
+    const split = splitRight(openTab(initialWorkspace(), 0, overview), 0);
+    expect(normalizeWorkspace(split)).toBe(split);
+  });
+
+  it('moves an old left-side save to the right and drops other saves', () => {
+    const old: Workspace = {
+      groups: [
+        {
+          tabs: [
+            { id: 't3', ...box(0), storageId: 'save-1' },
+            { id: 't4', ...box(0), storageId: 'save-2' },
+          ],
+          activeTabId: 't3',
+        },
+        { tabs: [{ id: 't1', ...box(0) }], activeTabId: 't1' },
+      ],
+      activeGroup: 0,
+      nextId: 5,
+    };
+    const fixed = normalizeWorkspace(old);
+    expect(fixed.groups[0].tabs.map((tab) => tab.id)).toEqual(['t1']);
+    expect(fixed.groups[1].tabs.map((tab) => tab.storageId)).toEqual(['save-1']);
+  });
+
+  it('adds a HOME tab when only saves were open', () => {
+    const old: Workspace = {
+      groups: [{ tabs: [{ id: 't3', ...box(0), storageId: 'save-1' }], activeTabId: 't3' }],
+      activeGroup: 0,
+      nextId: 4,
+    };
+    const fixed = normalizeWorkspace(old);
+    expect(fixed.groups.map((group) => group.tabs.map((tab) => tab.storageId))).toEqual([
+      [undefined],
+      ['save-1'],
+    ]);
   });
 });
 
