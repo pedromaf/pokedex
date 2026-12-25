@@ -1,7 +1,7 @@
 import { execFile, execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -19,6 +19,8 @@ const CRIES_ROOT = 'cries/pokemon';
 const ITEMS_ROOT = 'sprites/items';
 const SPRITE_SIZE = 256;
 const ICON_SIZE = 64;
+const COVER_SIZE = 320;
+const LOCAL_COVERS = join(import.meta.dirname, '..', '..', 'data', 'covers');
 const CONCURRENCY = 8;
 
 const run = promisify(execFile);
@@ -29,6 +31,7 @@ type Manifest = {
   sources: { sprites: string; cries: string };
   forms: Record<number, Record<string, string>>;
   balls: Record<string, string>;
+  covers: Record<string, string>;
   files: Record<string, string>;
 };
 
@@ -105,6 +108,53 @@ async function loadBallJobs(client: SupabaseClient, itemFiles: ReadonlySet<strin
     balls[slug] = target;
   }
   return { jobs, balls };
+}
+
+type CoverSource = { libretro: string; file: string } | { url: string };
+
+type CoverConfig = {
+  libretro: Record<string, { repo: string; commit: string }>;
+  games: Record<string, CoverSource>;
+};
+
+type CoverJob = { slug: string; local: string | null; url: string | null; target: string };
+
+async function loadCoverJobs(): Promise<CoverJob[]> {
+  const config = JSON.parse(
+    await readFile(join(import.meta.dirname, '..', '..', 'data', 'overrides', 'covers.json'), 'utf8'),
+  ) as CoverConfig;
+  const local = new Map<string, string>();
+  if (existsSync(LOCAL_COVERS)) {
+    for (const name of await readdir(LOCAL_COVERS)) {
+      const match = /^(.+)\.(png|jpe?g|webp)$/i.exec(name);
+      if (match) local.set(match[1], join(LOCAL_COVERS, name));
+    }
+  }
+  const slugs = new Set([...Object.keys(config.games), ...local.keys()]);
+  return [...slugs].sort().map((slug) => {
+    const source = config.games[slug];
+    let url: string | null = null;
+    if (source && 'url' in source) url = source.url;
+    else if (source) {
+      const repo = config.libretro[source.libretro];
+      url = `https://raw.githubusercontent.com/libretro-thumbnails/${repo.repo}/${repo.commit}/Named_Boxarts/${encodeURIComponent(source.file)}`;
+    }
+    return { slug, local: local.get(slug) ?? null, url, target: `covers/${slug}.webp` };
+  });
+}
+
+async function prepareCover(job: CoverJob): Promise<string> {
+  const outputPath = join(distRoot, 'sprites', job.target);
+  const extension = job.url ? (/\.(png|jpe?g|webp)$/i.exec(job.url)?.[1] ?? 'img') : 'img';
+  const rawPath =
+    job.local ??
+    (await cachedFile(`assets/raw/covers/${hashOf(Buffer.from(job.url ?? ''))}.${extension}`, job.url ?? ''));
+  await mkdir(dirname(outputPath), { recursive: true });
+  await sharp(rawPath)
+    .resize(COVER_SIZE, COVER_SIZE, { fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 84, effort: 5 })
+    .toFile(outputPath);
+  return outputPath;
 }
 
 async function mapLimit<T>(items: T[], limit: number, task: (item: T) => Promise<void>): Promise<void> {
@@ -190,16 +240,37 @@ async function main() {
     if (done % 250 === 0) console.log(`  prepared ${done}/${jobs.length}`);
   });
 
+  const coverJobs = await loadCoverJobs();
+  const covers: Record<string, string> = {};
+  await mapLimit(coverJobs, CONCURRENCY, async (job) => {
+    try {
+      files[`sprites/${job.target}`] = hashOf(await readFile(await prepareCover(job)));
+      covers[job.slug] = job.target;
+    } catch (error) {
+      console.warn(`  cover for ${job.slug} skipped: ${(error as Error).message}`);
+    }
+  });
+  console.log(`${Object.keys(covers).length} game covers`);
+
   const manifest: Manifest = {
     generatedAt: new Date().toISOString(),
     sources: { sprites: SPRITES_COMMIT, cries: CRIES_COMMIT },
     forms: plan.forms as Manifest['forms'],
     balls: ballPlan.balls,
+    covers: Object.fromEntries(Object.entries(covers).sort(([a], [b]) => a.localeCompare(b))),
     files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))),
   };
 
   const previous = await remoteManifest(client);
-  const changed = jobs.filter((job) => {
+  const uploads = [
+    ...jobs.map((job) => ({
+      bucket: job.bucket,
+      target: job.target,
+      contentType: job.type === 'cry' ? 'audio/mp4' : 'image/webp',
+    })),
+    ...Object.values(covers).map((target) => ({ bucket: 'sprites' as const, target, contentType: 'image/webp' })),
+  ];
+  const changed = uploads.filter((job) => {
     const key = `${job.bucket}/${job.target}`;
     return previous?.files[key] !== manifest.files[key];
   });
@@ -210,7 +281,7 @@ async function main() {
     const content = await readFile(join(distRoot, job.bucket, job.target));
     const { error } = await client.storage.from(job.bucket).upload(job.target, content, {
       upsert: true,
-      contentType: job.type === 'cry' ? 'audio/mp4' : 'image/webp',
+      contentType: job.contentType,
       cacheControl: '86400',
     });
     if (error) throw new Error(`Upload of ${job.bucket}/${job.target} failed: ${error.message}`);
