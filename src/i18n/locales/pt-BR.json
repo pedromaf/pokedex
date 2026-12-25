@@ -321,7 +321,9 @@
     "missing": "Faltando",
     "openBox": "Abrir caixa",
     "add": "Adicionar ao HOME",
-    "allGenerations": "Todas as gerações"
+    "allGenerations": "Todas as gerações",
+    "addMissing": "Adicionar as {{count}} faltantes ao HOME",
+    "adding": "Adicionando…"
   },
   "dashboard": {
     "livingDex": "Living Dex",
