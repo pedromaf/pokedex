@@ -488,10 +488,11 @@ try {
   await expectAttribute(page.getByTestId('save-slot-0'), 'aria-label', 'Pikachu');
   await page.getByTestId('connect-to-storage').click();
   await page.waitForURL((url) => url.pathname === '/storage/home', { timeout: 15000 });
+  await expectAttribute(page.getByTestId('save-split-slot-0'), 'aria-label', 'Pikachu');
   await page.reload({ waitUntil: 'networkidle' });
-  await page.getByTestId('home-split-select-boxes').click();
-  await dragBetween('save-slot-0', 'home-split-overview-box-1');
-  await expectAttribute(page.getByTestId('save-slot-0'), 'aria-label', 'Espaço 1 vazio');
+  await page.getByTestId('box-tab-new-0').click();
+  await dragBetween('save-split-slot-0', 'home-overview-box-1');
+  await expectAttribute(page.getByTestId('save-split-slot-0'), 'aria-label', 'Espaço 1 vazio');
   await page.goto(saveUrl, { waitUntil: 'networkidle' });
   await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
   console.log('checked save boxes');

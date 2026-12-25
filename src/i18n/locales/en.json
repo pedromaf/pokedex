@@ -381,7 +381,7 @@
     "connect": {
       "button": "Connect save",
       "title": "Connect save",
-      "hint": "The save boxes open in a tab beside these.",
+      "hint": "One save at a time. Its boxes open on the right.",
       "emptyHome": "No save of a Switch game. Create one in Games.",
       "emptyBank": "No save of a non-Switch game. Create one in Games.",
       "boxes_one": "{{count}} box",
@@ -389,7 +389,10 @@
       "occupied_one": "{{count}} Pokémon",
       "occupied_other": "{{count}} Pokémon",
       "toHome": "Connect to HOME",
-      "toBank": "Connect to Bank"
+      "toBank": "Connect to Bank",
+      "connected": "Connected",
+      "disconnect": "Disconnect save",
+      "sides": "Side shown"
     }
   },
   "livingDex": {

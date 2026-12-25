@@ -217,7 +217,11 @@ export function clampWorkspace(
     if (count <= 0 || (tab.boxIndex >= 0 && tab.boxIndex < count)) return tab;
     return { ...tab, boxIndex: Math.min(Math.max(0, tab.boxIndex), count - 1) };
   };
-  return { ...pruned, groups: pruned.groups.map((group) => ({ ...group, tabs: group.tabs.map(clamp) })) };
+  const clamped = {
+    ...pruned,
+    groups: pruned.groups.map((group) => ({ ...group, tabs: group.tabs.map(clamp) })),
+  };
+  return pruned.groups.length === 0 ? pruned : normalizeWorkspace(clamped);
 }
 
 export function closeStorageTabs(
@@ -227,23 +231,65 @@ export function closeStorageTabs(
   return clampWorkspace(workspace, (storageId) => (keep(storageId) ? Number.MAX_SAFE_INTEGER : null));
 }
 
-export function connectStorage(workspace: Workspace, storageId: string, side: boolean): Workspace {
-  for (const [groupIndex, group] of workspace.groups.entries()) {
-    const tab = group.tabs.find((candidate) => candidate.storageId === storageId);
-    if (tab) return activateTab(workspace, groupIndex, tab.id);
+export function connectedStorageId(workspace: Workspace): string | undefined {
+  return workspace.groups[1]?.tabs.find((tab) => tab.storageId !== undefined)?.storageId;
+}
+
+function ownTabs(workspace: Workspace): BoxTab[] {
+  return workspace.groups.flatMap((group) => group.tabs.filter((tab) => tab.storageId === undefined));
+}
+
+function leftGroup(workspace: Workspace, tabs: BoxTab[], room: number): { group: TabGroup; nextId: number } {
+  const kept = tabs.slice(0, room);
+  if (kept.length === 0) {
+    const tab: BoxTab = { id: `t${workspace.nextId}`, ...defaultView };
+    return { group: { tabs: [tab], activeTabId: tab.id }, nextId: workspace.nextId + 1 };
   }
-  const view: BoxView = { mode: 'box', boxIndex: 0, storageId };
-  if (side && workspace.groups.length < MAX_GROUPS && canOpenTab(workspace)) {
-    const tab: BoxTab = { id: `t${workspace.nextId}`, ...view };
-    return {
-      groups: [{ tabs: [tab], activeTabId: tab.id }, ...workspace.groups],
-      activeGroup: 0,
-      nextId: workspace.nextId + 1,
-    };
-  }
-  const groupIndex = side ? 0 : Math.min(workspace.activeGroup, workspace.groups.length - 1);
-  if (canOpenTab(workspace)) return openTab(workspace, groupIndex, view);
-  return updateTab(workspace, groupIndex, workspace.groups[groupIndex].activeTabId, view);
+  const active = workspace.groups[0] ? activeTab(workspace.groups[0]) : undefined;
+  const activeTabId = kept.some((tab) => tab.id === active?.id) ? (active?.id ?? kept[0].id) : kept[0].id;
+  return { group: { tabs: kept, activeTabId }, nextId: workspace.nextId };
+}
+
+export function connectSave(workspace: Workspace, storageId: string): Workspace {
+  if (connectedStorageId(workspace) === storageId) return { ...workspace, activeGroup: 1 };
+  const left = leftGroup(workspace, ownTabs(workspace), MAX_TABS - 1);
+  const tab: BoxTab = { id: `t${left.nextId}`, mode: 'box', boxIndex: 0, storageId };
+  return {
+    groups: [left.group, { tabs: [tab], activeTabId: tab.id }],
+    activeGroup: 1,
+    nextId: left.nextId + 1,
+  };
+}
+
+export function disconnectSave(workspace: Workspace): Workspace {
+  if (connectedStorageId(workspace) === undefined) return workspace;
+  return { ...workspace, groups: [workspace.groups[0]], activeGroup: 0 };
+}
+
+function isNormalized(workspace: Workspace): boolean {
+  const [left, right] = workspace.groups;
+  if (left.tabs.some((tab) => tab.storageId !== undefined)) return false;
+  if (!right) return true;
+  const storages = new Set(right.tabs.map((tab) => tab.storageId));
+  return storages.size === 1;
+}
+
+export function normalizeWorkspace(workspace: Workspace): Workspace {
+  if (isNormalized(workspace)) return workspace;
+  const connected =
+    workspace.groups[1]?.tabs.find((tab) => tab.storageId !== undefined)?.storageId ??
+    workspace.groups[0].tabs.find((tab) => tab.storageId !== undefined)?.storageId;
+  const saveTabs = workspace.groups.flatMap((group) =>
+    group.tabs.filter((tab) => tab.storageId === connected),
+  );
+  const left = leftGroup(workspace, ownTabs(workspace), MAX_TABS - saveTabs.length);
+  const right = workspace.groups.find((group) => saveTabs.some((tab) => tab.id === group.activeTabId));
+  const activeTabId = right ? right.activeTabId : saveTabs[0].id;
+  return {
+    groups: [left.group, { tabs: saveTabs, activeTabId }],
+    activeGroup: Math.min(workspace.activeGroup, 1),
+    nextId: left.nextId,
+  };
 }
 
 function isTab(value: unknown): value is BoxTab {
