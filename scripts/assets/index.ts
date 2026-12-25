@@ -12,10 +12,12 @@ import sharp from 'sharp';
 import { buildPokedata } from '../pokedata/build.ts';
 import { cachedFile, cachedText, cacheRoot } from '../seed/download.ts';
 import { type AssetJob, planAssets, type PlannedForm } from './plan.ts';
+import { ARTWORK_PREFIX } from './resolve.ts';
 
 const SPRITES_COMMIT = 'd7b009d97244ac1454f6ef44ed808ad5b9f8edab';
 const CRIES_COMMIT = 'b3a9044bb839b5e3152aaa536c7b463a0fcf0140';
 const SPRITES_ROOT = 'sprites/pokemon/other/home';
+const ARTWORK_ROOT = 'sprites/pokemon/other';
 const CRIES_ROOT = 'cries/pokemon';
 const ITEMS_ROOT = 'sprites/items';
 const SPRITE_SIZE = 256;
@@ -195,7 +197,7 @@ async function mapLimit<T>(items: T[], limit: number, task: (item: T) => Promise
 function sourceUrl(job: AssetJob): string {
   if (job.type === 'icon') return `https://raw.githubusercontent.com/PokeAPI/sprites/${SPRITES_COMMIT}/${job.source}`;
   return job.type === 'sprite'
-    ? `https://raw.githubusercontent.com/PokeAPI/sprites/${SPRITES_COMMIT}/${SPRITES_ROOT}/${job.source}`
+    ? `https://raw.githubusercontent.com/PokeAPI/sprites/${SPRITES_COMMIT}/${job.source.startsWith(ARTWORK_PREFIX) ? ARTWORK_ROOT : SPRITES_ROOT}/${job.source}`
     : `https://raw.githubusercontent.com/PokeAPI/cries/${CRIES_COMMIT}/${CRIES_ROOT}/${job.source}`;
 }
 
@@ -243,7 +245,11 @@ async function main() {
   const client = createClient(target.url, target.key, { auth: { persistSession: false } });
 
   const forms = await loadForms(client);
-  const spriteFiles = await listTree('PokeAPI/sprites', SPRITES_COMMIT, SPRITES_ROOT);
+  const artworkFiles = await listTree('PokeAPI/sprites', SPRITES_COMMIT, `${ARTWORK_ROOT}/official-artwork`);
+  const spriteFiles = new Set([
+    ...(await listTree('PokeAPI/sprites', SPRITES_COMMIT, SPRITES_ROOT)),
+    ...[...artworkFiles].map((path) => `${ARTWORK_PREFIX}${path}`),
+  ]);
   const cryFiles = await listTree('PokeAPI/cries', CRIES_COMMIT, CRIES_ROOT);
   const itemFiles = await listTree('PokeAPI/sprites', SPRITES_COMMIT, ITEMS_ROOT);
   const plan = planAssets(forms, spriteFiles, cryFiles);
