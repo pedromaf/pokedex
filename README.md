@@ -4,6 +4,25 @@ Personal Pokédex tracker: per-game dexes (DLC dexes grouped with their base gam
 
 Universal Expo app (Android + web) backed by Supabase.
 
+## Features
+
+- **Games**: several saves per game, one dex tab per regional or DLC dex plus a combined view. Tap a card to cycle unseen, seen and caught; species with several forms open a sheet where each form (and its shiny) is marked on its own, or all at once.
+- **Living dex**: normal and shiny, one card per species with a forms counter. Settings choose which form kinds count (regional, gender, alternate, cosmetic, held item). The forms sheet shows where each obtained form sits, opens its box, and adds missing forms to the first free HOME slots. Filters by status and generation, plus search.
+- **Boxes**: HOME (300 boxes) and Bank (100 boxes), 30 slots each. Drag to move or swap, drag across boxes by holding over the arrows, select several Pokémon (tap or drag an area) and move them keeping their shape, reorder or swap whole boxes from the overview, open boxes in tabs and split view, drop on the trash to delete. Bank to HOME is one way, as in the real apps.
+- **Sandbox**: try a new layout in a named draft, auto-organize it (national order, living dex order with reserved slots, by origin game, shinies apart) and apply it when ready.
+- **Dashboard**: living dex, storage and save progress at a glance.
+- **Backup**: export everything to a JSON file and import it back (web).
+- **Sprites and cries**: self-hosted HOME renders and cries, current or classic style.
+- Dark theme, Portuguese and English.
+
+### Web shortcuts
+
+| Key | Where | Action |
+| --- | --- | --- |
+| ← / → | Boxes | Previous or next box (or overview page) in the active pane |
+| / | Game dex, living dex | Focus search |
+| Esc | Search, sheets, dialogs | Clear search, close |
+
 ## Requirements
 
 - Node.js 24+
@@ -20,6 +39,10 @@ cp .env.example .env.local
 Fill `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` with the publishable key printed by `npm run db:status`.
 
 To open the app on a phone on the same network, set `EXPO_PUBLIC_SUPABASE_URL` to this machine's LAN IP instead of `127.0.0.1`.
+
+### Updating an existing database
+
+`npm run db:reset` wipes every account and Pokémon. To pick up new migrations and keep your data, run `npx supabase migration up` instead. Reference data fixes ship as migrations too, so the seed only matters for a fresh database.
 
 ## Accounts
 
