@@ -11,7 +11,7 @@ import { ProgressBar } from '@/components/progress-bar';
 import { SearchField } from '@/components/search-field';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ShinyIcon } from '@/components/shiny-icon';
-import { setBoxWorkspace } from '@/data/box-workspace';
+import { setBoxFilter } from '@/data/box-filter';
 import { useLivingDexSettings } from '@/data/living-dex-settings';
 import { useReferenceData } from '@/data/reference';
 import {
@@ -21,7 +21,7 @@ import {
   useOwnedPokemon,
   useStorages,
 } from '@/data/storage';
-import { revealBox } from '@/domain/box-workspace';
+import { type BoxFilter, EMPTY_FILTER } from '@/domain/box-search';
 import { type DexEntry } from '@/domain/dex';
 import {
   filterLivingEntries,
@@ -106,11 +106,16 @@ export function LivingDexView() {
     [boxes],
   );
 
-  const openBox = useCallback((location: PokemonLocation) => {
+  const searchHome = useCallback((patch: Partial<BoxFilter>) => {
     setOpenSpeciesId(null);
-    setBoxWorkspace(location.kind, (workspace) => revealBox(workspace, location.boxIndex));
-    router.navigate({ pathname: storageHref(location.kind), params: { focus: location.pokemonId } });
+    setBoxFilter('home', { ...EMPTY_FILTER, ...patch }, { showResults: true });
+    router.navigate(storageHref('home'));
   }, []);
+  const searchForm = useCallback(
+    (formId: number) => searchHome({ formId, shiny: mode === 'shiny' }),
+    [mode, searchHome],
+  );
+  const searchSpecies = useCallback((speciesId: number) => searchHome({ speciesId }), [searchHome]);
 
   const openSheet = useCallback((entry: DexEntry) => setOpenSpeciesId(entry.speciesId), []);
 
@@ -241,7 +246,8 @@ export function LivingDexView() {
         forms={forms}
         obtained={obtained}
         locate={locate}
-        onOpenBox={openBox}
+        onSearchForm={searchForm}
+        onSearchSpecies={searchSpecies}
         onClose={() => setOpenSpeciesId(null)}
       />
     </View>
