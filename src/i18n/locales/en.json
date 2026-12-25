@@ -20,7 +20,8 @@
     "games": "Games",
     "livingDex": "Living Dex",
     "storage": "Boxes",
-    "settings": "Settings"
+    "settings": "Settings",
+    "settingsShort": "Settings"
   },
   "settings": {
     "assets": {
