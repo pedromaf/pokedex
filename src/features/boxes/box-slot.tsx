@@ -8,6 +8,7 @@ import { BallIcon } from '@/features/assets/ball-icon';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { colors, radius } from '@/theme';
 import { ShinyIcon } from '@/components/shiny-icon';
+import { AlphaIcon, GigantamaxIcon } from '@/components/special-marks';
 
 const NAME_MIN_SIZE = 64;
 const BADGE_MIN_SIZE = 44;
@@ -101,9 +102,11 @@ function BoxSlotView({
               {pokemon ? (
                 <View style={[styles.content, dragging && styles.dragging]} pointerEvents="none">
                   <PokemonSprite formId={pokemon.formId} shiny={pokemon.isShiny} size={size - 6} />
-                  {pokemon.isShiny ? (
-                    <View style={styles.shiny}>
-                      <ShinyIcon size={markSize} />
+                  {pokemon.isShiny || pokemon.isAlpha || pokemon.hasGigantamax ? (
+                    <View style={styles.marks}>
+                      {pokemon.isShiny ? <ShinyIcon size={markSize} /> : null}
+                      {pokemon.isAlpha ? <AlphaIcon size={markSize} /> : null}
+                      {pokemon.hasGigantamax ? <GigantamaxIcon size={markSize} /> : null}
                     </View>
                   ) : null}
                   {badge?.ball ? (
@@ -224,10 +227,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     overflow: 'hidden',
   },
-  shiny: {
+  marks: {
     position: 'absolute',
     top: 1,
     right: 1,
+    gap: 1,
   },
   ball: {
     position: 'absolute',

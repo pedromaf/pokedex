@@ -12,6 +12,8 @@ export const colors = {
   caught: '#22C55E',
   partial: '#F59E0B',
   shiny: '#FACC15',
+  alpha: '#E5484D',
+  gigantamax: '#E11D74',
   male: '#60A5FA',
   female: '#F472B6',
   sandbox: '#8B5CF6',

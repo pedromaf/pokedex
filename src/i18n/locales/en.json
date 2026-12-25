@@ -226,7 +226,11 @@
       },
       "gender": "Gender",
       "originDex": "Origin dex",
-      "originDexAuto": "Automatic ({{dex}})"
+      "originDexAuto": "Automatic ({{dex}})",
+      "level": "Level",
+      "levelPlaceholder": "1–100",
+      "alpha": "Alpha",
+      "gigantamax": "Gigantamax Factor"
     },
     "openOverview": "Shows all boxes",
     "backToBox": "Back to the box",
