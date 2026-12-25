@@ -153,7 +153,8 @@
       "male": "Macho",
       "female": "Fêmea"
     },
-    "search": "Buscar por nome ou número"
+    "search": "Buscar por nome ou número",
+    "catchAll": "Marcar todas como capturadas"
   },
   "boxes": {
     "home": "Pokémon HOME",

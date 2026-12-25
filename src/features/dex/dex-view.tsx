@@ -9,7 +9,7 @@ import { ProgressBar } from '@/components/progress-bar';
 import { SearchField } from '@/components/search-field';
 import { useDexEntries } from '@/data/dex-entries';
 import { useReferenceData } from '@/data/reference';
-import { useSaveProgress, useSetFormProgress } from '@/data/saves';
+import { useSaveProgress, useSetFormProgress, useSetFormsProgress } from '@/data/saves';
 import {
   caughtForms,
   type DexEntry,
@@ -43,6 +43,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
   const dex = useDexEntries(pokedexIds);
   const progressQuery = useSaveProgress(saveId);
   const setFormProgress = useSetFormProgress(saveId);
+  const setFormsProgress = useSetFormsProgress(saveId);
   const [filter, setFilter] = useState<DexFilter>('all');
   const [query, setQuery] = useState('');
   const [openSpeciesId, setOpenSpeciesId] = useState<number | null>(null);
@@ -69,6 +70,17 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
   const change = useCallback(
     (formId: number, next: FormProgress | null) => setFormProgress.mutate({ formId, progress: next }),
     [setFormProgress],
+  );
+
+  const catchAll = useCallback(
+    (formIds: number[]) =>
+      setFormsProgress.mutate(
+        formIds.map((formId) => ({
+          formId,
+          progress: { status: 'caught', shinyCaught: progress?.get(formId)?.shinyCaught ?? false },
+        })),
+      ),
+    [progress, setFormsProgress],
   );
 
   const onPress = useCallback(
@@ -173,6 +185,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
         forms={forms}
         progress={progress}
         onChange={change}
+        onCatchAll={catchAll}
         onClose={() => setOpenSpeciesId(null)}
       />
     </View>
