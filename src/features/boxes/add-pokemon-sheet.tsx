@@ -10,7 +10,7 @@ import { matchesSearch } from '@/domain/search';
 import { type StorageKind } from '@/domain/transfer';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { formLabel } from '@/features/dex/form-label';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, useLayout } from '@/theme';
 
 type AddPokemonSheetProps = {
   visible: boolean;
@@ -30,6 +30,7 @@ export function AddPokemonSheet({
   onClose,
 }: AddPokemonSheetProps) {
   const { t } = useTranslation();
+  const { desktop } = useLayout();
   const [query, setQuery] = useState('');
   const [speciesId, setSpeciesId] = useState<number | null>(null);
   const [formId, setFormId] = useState<number | null>(null);
@@ -90,6 +91,7 @@ export function AddPokemonSheet({
                 onChangeText={setQuery}
                 autoCorrect={false}
                 autoCapitalize="none"
+                autoFocus={desktop}
                 testID="add-pokemon-search"
               />
               <FlatList

@@ -43,6 +43,8 @@ export function RenameBoxDialog({ box, onRename, onClose }: RenameBoxDialogProps
               placeholder={boxName(box, t)}
               maxLength={BOX_NAME_MAX_LENGTH}
               onSubmitEditing={save}
+              autoFocus
+              selectTextOnFocus
               testID="box-rename"
             />
           ) : null}
