@@ -395,7 +395,7 @@
       "sides": "Side shown"
     },
     "search": {
-      "placeholder": "Search by name, number, nickname or OT",
+      "placeholder": "Search {{storage}}: name, number, nickname or OT",
       "clear": "Clear search",
       "filters": "Filters",
       "filtersCount": "Filters ({{count}})",
@@ -418,7 +418,8 @@
       "gmaxOnly": "Gigantamax only",
       "levelMin": "Minimum level",
       "levelMax": "Maximum level",
-      "level": "Lv. {{level}}"
+      "level": "Lv. {{level}}",
+      "placeholderShort": "Search {{storage}}"
     }
   },
   "livingDex": {

@@ -790,14 +790,17 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           {t(desktop ? 'boxes.emptyHint.pointer' : 'boxes.emptyHint.touch')}
         </Text>
       ) : null}
-      <BoxSearchBar
-        filter={filterState.filter}
-        searching={searching}
-        resultCount={search?.results.length ?? 0}
-        onChange={(filter) => setBoxFilter(scope, filter)}
-        onOpenFilters={() => setFiltering(true)}
-        onOpenResults={() => setShowResults(scope, true)}
-      />
+      {!desktop && connectedId !== undefined && !drafting && workspace.activeGroup === 1 ? null : (
+        <BoxSearchBar
+          filter={filterState.filter}
+          storageLabel={storageTitle}
+          searching={searching}
+          resultCount={search?.results.length ?? 0}
+          onChange={(filter) => setBoxFilter(scope, filter)}
+          onOpenFilters={() => setFiltering(true)}
+          onOpenResults={() => setShowResults(scope, true)}
+        />
+      )}
       <DragProvider onDrop={handleDrop}>
         {!desktop && connectedId !== undefined && !drafting ? (
           <SideSwitch
