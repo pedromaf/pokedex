@@ -46,6 +46,14 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.background },
       }}>
       <Tabs.Screen
+        name="pokedex"
+        options={{
+          title: t('tabs.pokedex'),
+          tabBarLabel: t('tabs.pokedexShort'),
+          tabBarIcon: tabIcon('book-open-variant'),
+        }}
+      />
+      <Tabs.Screen
         name="index"
         options={{ title: t('tabs.dashboard'), tabBarIcon: tabIcon('view-dashboard-outline') }}
       />
@@ -56,14 +64,6 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="living-dex"
         options={{ title: t('tabs.livingDex'), tabBarIcon: tabIcon('pokeball') }}
-      />
-      <Tabs.Screen
-        name="pokedex"
-        options={{
-          title: t('tabs.pokedex'),
-          tabBarLabel: t('tabs.pokedexShort'),
-          tabBarIcon: tabIcon('book-open-variant'),
-        }}
       />
       <Tabs.Screen
         name="storage"
