@@ -20,7 +20,6 @@ export type LivingSpecimen = {
   id: string;
   formId: number;
   isShiny: boolean;
-  countsForLivingDex: boolean;
   boxId: string | null;
   slot: number | null;
 };
@@ -57,12 +56,13 @@ export function livingDexEntries(
 export function obtainedForms<T extends LivingSpecimen>(
   pokemon: readonly T[],
   mode: LivingDexMode,
+  homeBoxIds: ReadonlySet<string>,
 ): Map<number, T> {
   const obtained = new Map<number, T>();
   for (const entry of pokemon) {
-    if (!entry.countsForLivingDex || entry.isShiny !== (mode === 'shiny')) continue;
-    const current = obtained.get(entry.formId);
-    if (!current || (current.boxId === null && entry.boxId !== null)) obtained.set(entry.formId, entry);
+    if (entry.boxId === null || !homeBoxIds.has(entry.boxId) || entry.isShiny !== (mode === 'shiny'))
+      continue;
+    if (!obtained.has(entry.formId)) obtained.set(entry.formId, entry);
   }
   return obtained;
 }

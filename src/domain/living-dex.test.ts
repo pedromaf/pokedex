@@ -17,14 +17,14 @@ const forms = [
   { id: 1, speciesId: 1, kind: 'default', isStorable: true },
 ];
 const order = (formId: number) => formId;
+const home = new Set(['home-box']);
 
 function specimen(formId: number, extra: Partial<LivingSpecimen> = {}): LivingSpecimen {
   return {
     id: `p${formId}`,
     formId,
     isShiny: false,
-    countsForLivingDex: true,
-    boxId: 'box',
+    boxId: 'home-box',
     slot: 0,
     ...extra,
   };
@@ -52,25 +52,27 @@ describe('livingDexEntries', () => {
 });
 
 describe('obtainedForms', () => {
-  it('counts only the mode asked for and Pokémon marked for the living dex', () => {
+  it('counts only the mode asked for and Pokémon in HOME', () => {
     const pokemon = [
       specimen(25),
       specimen(26, { isShiny: true }),
-      specimen(1, { countsForLivingDex: false }),
+      specimen(1, { boxId: 'bank-box' }),
+      specimen(4, { boxId: null, slot: null }),
     ];
-    expect([...obtainedForms(pokemon, 'normal').keys()]).toEqual([25]);
-    expect([...obtainedForms(pokemon, 'shiny').keys()]).toEqual([26]);
+    expect([...obtainedForms(pokemon, 'normal', home).keys()]).toEqual([25]);
+    expect([...obtainedForms(pokemon, 'shiny', home).keys()]).toEqual([26]);
   });
 
-  it('prefers a Pokémon that is in a box', () => {
-    const pokemon = [specimen(25, { id: 'loose', boxId: null, slot: null }), specimen(25, { id: 'boxed' })];
-    expect(obtainedForms(pokemon, 'normal').get(25)?.id).toBe('boxed');
+  it('stops counting a Pokémon that left HOME', () => {
+    const pokemon = [specimen(25, { id: 'save', boxId: 'save-box' }), specimen(25, { id: 'home' })];
+    expect(obtainedForms(pokemon, 'normal', home).get(25)?.id).toBe('home');
+    expect(obtainedForms([pokemon[0]], 'normal', home).has(25)).toBe(false);
   });
 });
 
 describe('livingDexProgress and filters', () => {
   const entries = livingDexEntries(forms, new Set(['gender', 'regional']), order);
-  const obtained = obtainedForms([specimen(1), specimen(25)], 'normal');
+  const obtained = obtainedForms([specimen(1), specimen(25)], 'normal', home);
 
   it('counts complete species and obtained forms', () => {
     expect(livingDexProgress(entries, obtained)).toEqual({

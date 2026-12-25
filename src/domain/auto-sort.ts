@@ -17,7 +17,6 @@ export type SortablePokemon = {
   originGameId: number | null;
   originPokedexId: number | null;
   originDexNational?: boolean;
-  countsForLivingDex: boolean;
 };
 
 export type OriginSortKey = { group: number; dex: number; number: number | null };
@@ -95,7 +94,7 @@ function livingDexSlots(
   const filled = new Set<number>();
   for (const entry of pokemon) {
     const index = targetIndex.get(entry.formId);
-    if (index !== undefined && !entry.isShiny && entry.countsForLivingDex && !filled.has(index)) {
+    if (index !== undefined && !entry.isShiny && !filled.has(index)) {
       filled.add(index);
       reserved.push({ pokemon: entry, index });
     } else {

@@ -225,7 +225,6 @@
       "otName": "Original trainer (OT)",
       "otId": "OT ID",
       "notes": "Notes",
-      "countsForLivingDex": "Counts for the Living Dex",
       "location": "{{storage}} · {{box}} · slot {{slot}}",
       "unboxed": "Not in a box",
       "sendToHome": "Send to HOME",
@@ -387,7 +386,8 @@
     "allGenerations": "All generations",
     "addMissing": "Add the {{count}} missing to HOME",
     "adding": "Adding…",
-    "addShort": "Add"
+    "addShort": "Add",
+    "homeOnly": "Counts the Pokémon stored in HOME."
   },
   "dashboard": {
     "livingDex": "Living Dex",

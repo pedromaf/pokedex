@@ -90,6 +90,14 @@ export function useStorages() {
   return useQuery({ queryKey: storagesKey, queryFn: fetchStorages, staleTime: 60_000 });
 }
 
+export function homeBoxIds(storages: readonly Storage[]): Set<string> {
+  return new Set(
+    storages
+      .filter((storage) => storage.kind === 'home')
+      .flatMap((storage) => storage.boxes.map((box) => box.id)),
+  );
+}
+
 const pokemonColumns =
   'id, form_id, gender, is_shiny, level, is_alpha, has_gigantamax, ball_id, origin_game_id, origin_pokedex_id, origin_dex_national, ot_name, ot_id, nickname, notes, counts_for_living_dex, reached_home, box_id, slot_index';
 

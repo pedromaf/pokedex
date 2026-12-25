@@ -21,7 +21,6 @@ function mon(id: string, formId: number, extra: Partial<SortablePokemon> = {}): 
     isShiny: false,
     originGameId: null,
     originPokedexId: null,
-    countsForLivingDex: true,
     ...extra,
   };
 }

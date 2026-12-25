@@ -14,7 +14,7 @@ import { ShinyIcon } from '@/components/shiny-icon';
 import { setBoxWorkspace } from '@/data/box-workspace';
 import { useLivingDexSettings } from '@/data/living-dex-settings';
 import { useReferenceData } from '@/data/reference';
-import { type OwnedPokemon, useOwnedPokemon, useStorages } from '@/data/storage';
+import { homeBoxIds, type OwnedPokemon, useOwnedPokemon, useStorages } from '@/data/storage';
 import { revealBox } from '@/domain/box-workspace';
 import { type DexEntry } from '@/domain/dex';
 import {
@@ -62,8 +62,11 @@ export function LivingDexView() {
   }, [reference.data, kinds, mode]);
 
   const obtained = useMemo(
-    () => (pokemonQuery.data ? obtainedForms(pokemonQuery.data, mode) : null),
-    [pokemonQuery.data, mode],
+    () =>
+      pokemonQuery.data && storagesQuery.data
+        ? obtainedForms(pokemonQuery.data, mode, homeBoxIds(storagesQuery.data))
+        : null,
+    [pokemonQuery.data, storagesQuery.data, mode],
   );
 
   const speciesNames = reference.data?.species;
