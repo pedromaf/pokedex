@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useWebContextMenu } from '@/components/use-web-context-menu';
+import { useWebTitle } from '@/components/use-web-title';
 import { type DexEntry, type EntryStatus } from '@/domain/dex';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { colors, radius, spacing } from '@/theme';
@@ -35,6 +36,7 @@ function SpeciesCardView({
   const multiForm = formsTotal > 1;
   const partial = multiForm && status === 'caught' && formsDone < formsTotal;
   const menuRef = useWebContextMenu(() => onLongPress(entry));
+  useWebTitle(`${name} · ${t(status === 'none' ? 'dex.status.unmarked' : `dex.status.${status}`)}`, menuRef);
 
   return (
     <Pressable
