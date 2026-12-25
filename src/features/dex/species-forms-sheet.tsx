@@ -143,6 +143,7 @@ function FormRow({ form, progress, onChange }: FormRowProps) {
           <Text style={[styles.shinyLabel, shiny && styles.shinyOn]}>★ {t('dex.shinyCaught')}</Text>
           <Toggle
             value={shiny}
+            accessibilityLabel={t('dex.shinyCaught')}
             onValueChange={(value) => onChange(withShiny(progress, value))}
             color={colors.shiny}
           />

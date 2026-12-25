@@ -37,6 +37,7 @@ export function LivingDexSection() {
             <View key={mode} style={styles.column}>
               <Toggle
                 testID={`living-kind-${mode}-${kind}`}
+                accessibilityLabel={`${t(`settings.livingDex.kinds.${kind}`)}, ${t(`settings.livingDex.${mode}`)}`}
                 disabled={!current}
                 value={current?.[mode].includes(kind) ?? false}
                 onValueChange={() =>
