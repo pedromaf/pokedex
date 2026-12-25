@@ -202,7 +202,12 @@
       "unboxed": "Sem caixa",
       "sendToHome": "Enviar para o HOME",
       "delete": "Excluir",
-      "confirmDelete": "Confirmar exclusão"
+      "confirmDelete": "Confirmar exclusão",
+      "discard": {
+        "title": "Descartar alterações?",
+        "message": "As mudanças nesta ficha ainda não foram salvas.",
+        "confirm": "Descartar"
+      }
     },
     "openOverview": "Mostra todas as caixas",
     "backToBox": "Voltar para a caixa",

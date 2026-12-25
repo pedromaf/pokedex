@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SelectField } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
@@ -26,15 +27,46 @@ type PokemonSheetProps = {
 };
 
 export function PokemonSheet(props: PokemonSheetProps) {
+  const { t } = useTranslation();
+  const dirty = useRef(false);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+
+  function requestClose() {
+    if (dirty.current) setConfirmingDiscard(true);
+    else props.onClose();
+  }
+
+  function discard() {
+    setConfirmingDiscard(false);
+    dirty.current = false;
+    props.onClose();
+  }
+
   return (
-    <Modal visible={props.pokemon !== null} transparent animationType="fade" onRequestClose={props.onClose}>
-      <Pressable style={styles.backdrop} onPress={props.onClose}>
+    <Modal visible={props.pokemon !== null} transparent animationType="fade" onRequestClose={requestClose}>
+      <Pressable style={styles.backdrop} onPress={requestClose}>
         <Pressable style={styles.sheet} onPress={() => undefined} testID="pokemon-sheet">
           {props.pokemon ? (
-            <PokemonDetailsForm key={props.pokemon.id} {...props} pokemon={props.pokemon} />
+            <PokemonDetailsForm
+              key={props.pokemon.id}
+              {...props}
+              pokemon={props.pokemon}
+              onClose={requestClose}
+              onDirtyChange={(value) => {
+                dirty.current = value;
+              }}
+            />
           ) : null}
         </Pressable>
       </Pressable>
+      <ConfirmDialog
+        visible={confirmingDiscard}
+        title={t('boxes.pokemon.discard.title')}
+        message={t('boxes.pokemon.discard.message')}
+        confirmLabel={t('boxes.pokemon.discard.confirm')}
+        onConfirm={discard}
+        onCancel={() => setConfirmingDiscard(false)}
+      />
     </Modal>
   );
 }
@@ -50,7 +82,8 @@ function PokemonDetailsForm({
   onSendToHome,
   onDelete,
   onClose,
-}: PokemonSheetProps & { pokemon: OwnedPokemon }) {
+  onDirtyChange,
+}: PokemonSheetProps & { pokemon: OwnedPokemon; onDirtyChange: (dirty: boolean) => void }) {
   const { t } = useTranslation();
   const form = reference.forms.get(pokemon.formId);
   const species = form ? reference.species.get(form.speciesId) : undefined;
@@ -65,6 +98,21 @@ function PokemonDetailsForm({
   const [notes, setNotes] = useState(pokemon.notes ?? '');
   const [countsForLivingDex, setCountsForLivingDex] = useState(pokemon.countsForLivingDex);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  const dirty =
+    nickname !== (pokemon.nickname ?? '') ||
+    isShiny !== pokemon.isShiny ||
+    gender !== pokemon.gender ||
+    ballId !== pokemon.ballId ||
+    originGameId !== pokemon.originGameId ||
+    otName !== (pokemon.otName ?? '') ||
+    otId !== (pokemon.otId ?? '') ||
+    notes !== (pokemon.notes ?? '') ||
+    countsForLivingDex !== pokemon.countsForLivingDex;
+
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
 
   const genderRate = species?.genderRate ?? -1;
   const chooseGender = form?.gender === null && genderRate > 0 && genderRate < 8;
