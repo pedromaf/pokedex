@@ -191,7 +191,12 @@
       "chooseForm": "Choose the form",
       "confirm": "Add",
       "notInBank": "Cannot go to Bank",
-      "noResults": "No Pokémon matches that name or number."
+      "noResults": "No Pokémon matches that name or number.",
+      "game": "Game and dex",
+      "allGames": "All games",
+      "noFilterResults": "No Pokémon match these filters.",
+      "count_one": "{{count}} Pokémon",
+      "count_other": "{{count}} Pokémon"
     },
     "pokemon": {
       "nickname": "Nickname",

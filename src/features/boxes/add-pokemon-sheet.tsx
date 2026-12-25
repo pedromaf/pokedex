@@ -1,16 +1,24 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
+import { LoadingState } from '@/components/loading-state';
+import { ModalCard, ModalFooter, ModalHeader, useModalLayout } from '@/components/modal-card';
+import { SelectField } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
 import { Toggle } from '@/components/toggle';
-import { type Form, type ReferenceData } from '@/data/reference';
+import { useHover } from '@/components/use-hover';
+import { useCatalog } from '@/data/catalog';
+import { useDexEntries } from '@/data/dex-entries';
+import { type Form, type ReferenceData, type Species } from '@/data/reference';
+import { GENERATION_NUMERALS } from '@/domain/generations';
 import { matchesSearch } from '@/domain/search';
 import { type StorageKind } from '@/domain/transfer';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { formLabel } from '@/features/dex/form-label';
-import { colors, radius, spacing, useLayout } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 type AddPokemonSheetProps = {
   visible: boolean;
@@ -21,6 +29,13 @@ type AddPokemonSheetProps = {
   onClose: () => void;
 };
 
+type Result = {
+  species: Species;
+  number: number;
+};
+
+const NO_DEXES: number[] = [];
+
 export function AddPokemonSheet({
   visible,
   storageKind,
@@ -30,11 +45,16 @@ export function AddPokemonSheet({
   onClose,
 }: AddPokemonSheetProps) {
   const { t } = useTranslation();
-  const { desktop } = useLayout();
+  const { wide, padding } = useModalLayout();
+  const catalog = useCatalog();
   const [query, setQuery] = useState('');
+  const [generation, setGeneration] = useState<number | null>(null);
+  const [pokedexId, setPokedexId] = useState<number | null>(null);
   const [speciesId, setSpeciesId] = useState<number | null>(null);
   const [formId, setFormId] = useState<number | null>(null);
   const [shiny, setShiny] = useState(false);
+  const dex = useDexEntries(pokedexId === null ? NO_DEXES : [pokedexId]);
+  const columns = wide ? 6 : 3;
 
   const formsBySpecies = useMemo(() => {
     const grouped = new Map<number, Form[]>();
@@ -46,14 +66,41 @@ export function AddPokemonSheet({
     return grouped;
   }, [reference.forms]);
 
-  const species = useMemo(() => {
-    return [...reference.species.values()]
-      .filter((entry) => formsBySpecies.has(entry.id) && matchesSearch(query, entry.name, [entry.id]))
-      .sort((a, b) => a.id - b.id);
-  }, [formsBySpecies, query, reference.species]);
+  const dexOptions = useMemo(
+    () =>
+      (catalog.data ?? []).flatMap((group) =>
+        group.pokedexes.map((pokedex) => ({
+          value: pokedex.id,
+          label: `${group.name} · ${pokedex.name}`,
+          detail: t('boxes.pokemon.generation', { number: group.generationId }),
+        })),
+      ),
+    [catalog.data, t],
+  );
 
+  const dexEntries = pokedexId === null ? null : dex.entries;
+  const results = useMemo<Result[]>(() => {
+    const base: Result[] =
+      pokedexId === null
+        ? [...reference.species.values()]
+            .sort((a, b) => a.id - b.id)
+            .map((species) => ({ species, number: species.id }))
+        : (dexEntries ?? []).flatMap((entry) => {
+            const species = reference.species.get(entry.speciesId);
+            return species ? [{ species, number: entry.entryNumber }] : [];
+          });
+    return base.filter(
+      ({ species, number }) =>
+        formsBySpecies.has(species.id) &&
+        (generation === null || species.generationId === generation) &&
+        matchesSearch(query, species.name, [species.id, number]),
+    );
+  }, [dexEntries, formsBySpecies, generation, pokedexId, query, reference.species]);
+
+  const loadingDex = pokedexId !== null && dex.entries === undefined;
   const forms = speciesId === null ? [] : (formsBySpecies.get(speciesId) ?? []);
   const allowed = (form: Form) => storageKind === 'home' || form.bankCompatible;
+  const filtered = generation !== null || pokedexId !== null;
 
   function reset() {
     setQuery('');
@@ -73,178 +120,235 @@ export function AddPokemonSheet({
     setFormId(candidates.length === 1 ? candidates[0].id : null);
   }
 
+  function numberLabel(result: Result) {
+    return pokedexId === null
+      ? `#${String(result.number).padStart(4, '0')}`
+      : `#${String(result.number).padStart(3, '0')}`;
+  }
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close}>
-        <Pressable style={styles.sheet} onPress={() => undefined} testID="add-pokemon-sheet">
-          <View style={styles.header}>
-            <Text style={styles.title}>{t('boxes.add.title')}</Text>
-            <Pressable accessibilityRole="button" onPress={close} hitSlop={12}>
-              <Text style={styles.close}>{t('common.close')}</Text>
-            </Pressable>
-          </View>
-          {speciesId === null ? (
-            <>
-              <TextField
-                label={t('boxes.add.search')}
-                value={query}
-                onChangeText={setQuery}
-                autoCorrect={false}
-                autoCapitalize="none"
-                autoFocus={desktop}
-                returnKeyType="search"
-                onSubmitEditing={() => {
-                  if (species.length > 0) chooseSpecies(species[0].id);
-                }}
-                testID="add-pokemon-search"
-              />
-              <FlatList
-                data={species}
-                keyExtractor={(entry) => String(entry.id)}
-                keyboardShouldPersistTaps="handled"
-                initialNumToRender={12}
-                ListEmptyComponent={<Text style={styles.empty}>{t('boxes.add.noResults')}</Text>}
-                renderItem={({ item }) => (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => chooseSpecies(item.id)}
-                    style={({ pressed }) => [styles.speciesRow, pressed && styles.pressed]}
-                    testID={`add-species-${item.id}`}>
-                    <PokemonSprite formId={formsBySpecies.get(item.id)?.[0]?.id ?? item.id} size={40} />
-                    <Text style={styles.number}>#{String(item.id).padStart(4, '0')}</Text>
-                    <Text style={styles.speciesName}>{item.name}</Text>
-                  </Pressable>
-                )}
-              />
-            </>
-          ) : (
-            <>
-              <Pressable accessibilityRole="button" onPress={() => setSpeciesId(null)} testID="add-back">
-                <Text style={styles.back}>‹ {reference.species.get(speciesId)?.name}</Text>
-              </Pressable>
-              <Text style={styles.subtitle}>{t('boxes.add.chooseForm')}</Text>
-              <FlatList
-                data={forms}
-                keyExtractor={(form) => String(form.id)}
-                numColumns={3}
-                renderItem={({ item }) => {
-                  const enabled = allowed(item);
-                  return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: formId === item.id, disabled: !enabled }}
-                      disabled={!enabled}
-                      onPress={() => setFormId(item.id)}
-                      style={[
-                        styles.form,
-                        formId === item.id && styles.formSelected,
-                        !enabled && styles.formDisabled,
-                      ]}
-                      testID={`add-form-${item.id}`}>
-                      <PokemonSprite formId={item.id} shiny={shiny} size={56} />
-                      <Text style={styles.formName} numberOfLines={2}>
-                        {formLabel(item, t)}
-                      </Text>
-                      {!enabled ? <Text style={styles.formNote}>{t('boxes.add.notInBank')}</Text> : null}
-                    </Pressable>
-                  );
-                }}
-              />
-              <View style={styles.shinyRow}>
-                <Text style={[styles.shinyLabel, shiny && styles.shinyOn]}>★ {t('boxes.pokemon.shiny')}</Text>
-                <Toggle
-                  value={shiny}
-                  onValueChange={setShiny}
-                  color={colors.shiny}
-                  accessibilityLabel={t('boxes.pokemon.shiny')}
+    <ModalCard visible={visible} onRequestClose={close} size="lg" fillHeight testID="add-pokemon-sheet">
+      {speciesId === null ? (
+        <>
+          <ModalHeader title={t('boxes.add.title')} onClose={close}>
+            <View style={[styles.filters, wide && styles.filtersWide]}>
+              <View style={wide && styles.filterSearch}>
+                <TextField
+                  label={t('boxes.add.search')}
+                  value={query}
+                  onChangeText={setQuery}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  autoFocus={wide}
+                  returnKeyType="search"
+                  onSubmitEditing={() => {
+                    if (results.length > 0) chooseSpecies(results[0].species.id);
+                  }}
+                  testID="add-pokemon-search"
                 />
               </View>
-              <Button
-                label={t('boxes.add.confirm')}
-                disabled={formId === null || submitting}
-                onPress={() => {
-                  if (formId === null) return;
-                  onAdd(formId, shiny);
-                  reset();
-                }}
-                testID="add-confirm"
+              <View style={wide && styles.filterDex}>
+                <SelectField
+                  label={t('boxes.add.game')}
+                  value={pokedexId}
+                  placeholder={t('boxes.add.allGames')}
+                  options={dexOptions}
+                  onChange={setPokedexId}
+                  testID="add-pokemon-dex"
+                />
+              </View>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chips}>
+              <Chip
+                label={t('livingDex.allGenerations')}
+                selected={generation === null}
+                onPress={() => setGeneration(null)}
+                testID="add-generation-all"
               />
-            </>
-          )}
-        </Pressable>
-      </Pressable>
-    </Modal>
+              {GENERATION_NUMERALS.map((label, index) => (
+                <Chip
+                  key={label}
+                  label={label}
+                  selected={generation === index + 1}
+                  onPress={() => setGeneration(generation === index + 1 ? null : index + 1)}
+                  testID={`add-generation-${index + 1}`}
+                />
+              ))}
+            </ScrollView>
+            <Text style={styles.count}>
+              {loadingDex ? ' ' : t('boxes.add.count', { count: results.length })}
+            </Text>
+          </ModalHeader>
+          <FlatList
+            key={columns}
+            data={loadingDex ? [] : results}
+            numColumns={columns}
+            keyExtractor={(result) => String(result.species.id)}
+            keyboardShouldPersistTaps="handled"
+            initialNumToRender={columns * 5}
+            windowSize={7}
+            style={styles.list}
+            contentContainerStyle={{ padding: padding - spacing.xs, paddingTop: spacing.xs }}
+            ListEmptyComponent={
+              loadingDex ? (
+                <LoadingState />
+              ) : (
+                <Text style={styles.empty}>
+                  {t(filtered ? 'boxes.add.noFilterResults' : 'boxes.add.noResults')}
+                </Text>
+              )
+            }
+            renderItem={({ item }) => (
+              <View style={{ width: `${100 / columns}%` }}>
+                <SpeciesTile
+                  formId={formsBySpecies.get(item.species.id)?.[0]?.id ?? item.species.id}
+                  number={numberLabel(item)}
+                  name={item.species.name}
+                  onPress={() => chooseSpecies(item.species.id)}
+                  testID={`add-species-${item.species.id}`}
+                />
+              </View>
+            )}
+          />
+        </>
+      ) : (
+        <>
+          <ModalHeader
+            eyebrow={t('boxes.add.title')}
+            title={reference.species.get(speciesId)?.name ?? ''}
+            subtitle={t('boxes.add.chooseForm')}
+            leading={
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('common.back')}
+                onPress={() => setSpeciesId(null)}
+                hitSlop={8}
+                style={styles.back}
+                testID="add-back">
+                <Text style={styles.backGlyph}>‹</Text>
+              </Pressable>
+            }
+            onClose={close}
+          />
+          <ScrollView
+            style={styles.list}
+            contentContainerStyle={[styles.forms, { padding: padding - spacing.xs }]}>
+            {forms.map((item) => {
+              const enabled = allowed(item);
+              return (
+                <View key={item.id} style={{ width: wide ? '20%' : '33.333%' }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: formId === item.id, disabled: !enabled }}
+                    disabled={!enabled}
+                    onPress={() => setFormId(item.id)}
+                    style={[
+                      styles.tile,
+                      formId === item.id && styles.tileSelected,
+                      !enabled && styles.tileDisabled,
+                    ]}
+                    testID={`add-form-${item.id}`}>
+                    <PokemonSprite formId={item.id} shiny={shiny} size={64} />
+                    <Text style={styles.formName} numberOfLines={2}>
+                      {formLabel(item, t)}
+                    </Text>
+                    {!enabled ? <Text style={styles.formNote}>{t('boxes.add.notInBank')}</Text> : null}
+                  </Pressable>
+                </View>
+              );
+            })}
+          </ScrollView>
+          <ModalFooter>
+            <View style={styles.shinyRow}>
+              <Text style={[styles.shinyLabel, shiny && styles.shinyOn]}>★ {t('boxes.pokemon.shiny')}</Text>
+              <Toggle
+                value={shiny}
+                onValueChange={setShiny}
+                color={colors.shiny}
+                accessibilityLabel={t('boxes.pokemon.shiny')}
+              />
+            </View>
+            <Button
+              label={t('boxes.add.confirm')}
+              disabled={formId === null || submitting}
+              onPress={() => {
+                if (formId === null) return;
+                onAdd(formId, shiny);
+                reset();
+              }}
+              testID="add-confirm"
+            />
+          </ModalFooter>
+        </>
+      )}
+    </ModalCard>
+  );
+}
+
+type SpeciesTileProps = {
+  formId: number;
+  number: string;
+  name: string;
+  onPress: () => void;
+  testID: string;
+};
+
+function SpeciesTile({ formId, number, name, onPress, testID }: SpeciesTileProps) {
+  const { hovered, hoverProps } = useHover();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${number} ${name}`}
+      onPress={onPress}
+      {...hoverProps}
+      style={({ pressed }) => [styles.tile, hovered && styles.tileHovered, pressed && styles.pressed]}
+      testID={testID}>
+      <PokemonSprite formId={formId} size={56} />
+      <Text style={styles.number}>{number}</Text>
+      <Text style={styles.speciesName} numberOfLines={1}>
+        {name}
+      </Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
+  filters: {
+    gap: spacing.md,
+  },
+  filtersWide: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+  },
+  filterSearch: {
+    flex: 3,
+  },
+  filterDex: {
+    flex: 2,
+  },
+  chips: {
+    gap: spacing.xs,
+  },
+  count: {
+    color: colors.textMuted,
+    fontSize: 12,
+  },
+  list: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 480,
-    height: '85%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  title: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  close: {
-    color: colors.textMuted,
-    fontWeight: '600',
-  },
-  speciesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  number: {
-    color: colors.textMuted,
-    fontVariant: ['tabular-nums'],
-    width: 52,
-  },
-  speciesName: {
-    color: colors.text,
-    fontWeight: '600',
-  },
-  back: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  subtitle: {
-    color: colors.textMuted,
   },
   empty: {
     color: colors.textMuted,
     textAlign: 'center',
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.xl,
   },
-  form: {
-    flex: 1,
-    margin: 4,
-    padding: spacing.sm,
+  tile: {
+    margin: spacing.xs,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
     alignItems: 'center',
     gap: 2,
     borderRadius: radius.md,
@@ -252,11 +356,45 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  formSelected: {
+  tileHovered: {
+    borderColor: colors.border,
+    backgroundColor: colors.border,
+  },
+  tileSelected: {
     borderColor: colors.accent,
   },
-  formDisabled: {
+  tileDisabled: {
     opacity: 0.4,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  number: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  speciesName: {
+    color: colors.text,
+    fontWeight: '600',
+    fontSize: 13,
+  },
+  back: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceRaised,
+  },
+  backGlyph: {
+    color: colors.text,
+    fontSize: 22,
+    lineHeight: 24,
+  },
+  forms: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
   },
   formName: {
     color: colors.text,
@@ -269,9 +407,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   shinyRow: {
+    flex: 1,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.md,
   },
   shinyLabel: {
     color: colors.textMuted,
