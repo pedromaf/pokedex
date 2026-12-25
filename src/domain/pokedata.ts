@@ -17,6 +17,7 @@ export type PokedataCommon = {
   abilities: Record<number, { name: string; effect: string }>;
   versions: Record<number, { name: string; versionGroupId: number }>;
   machines: Record<number, Record<number, string>>;
+  catchable: Record<number, number[]>;
 };
 
 export type PokedataLearnset = [moveId: number, methodId: number, level: number][];
