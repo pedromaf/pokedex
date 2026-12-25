@@ -9,7 +9,7 @@ import { type Form } from '@/data/reference';
 import { type Box, findFirstFreeSlot, type OwnedPokemon, useCreatePokemon } from '@/data/storage';
 import { type DexEntry } from '@/domain/dex';
 import { type LivingDexMode } from '@/domain/living-dex';
-import { type StorageKind } from '@/domain/transfer';
+import { type Connection } from '@/domain/transfer';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
 import { openPokedexDetail, PokedexLink } from '@/features/pokedex/pokedex-link';
@@ -19,7 +19,7 @@ import { colors, radius, spacing, useLayout } from '@/theme';
 
 export type PokemonLocation = {
   pokemonId: string;
-  kind: StorageKind;
+  kind: Connection;
   box: Box;
   boxIndex: number;
   slot: number;

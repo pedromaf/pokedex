@@ -9,6 +9,7 @@ import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { useDeleteSave, useSaves, useUpdateSave } from '@/data/saves';
+import { pokemonInStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import { findGroupByGame } from '@/domain/catalog';
 import { SaveForm } from '@/features/saves/save-form';
 
@@ -20,8 +21,12 @@ export default function EditSaveScreen() {
   const updateSave = useUpdateSave();
   const deleteSave = useDeleteSave();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const storages = useStorages();
+  const owned = useOwnedPokemon();
   const save = saves.data?.find((candidate) => candidate.id === id);
   const group = save && catalog.data ? findGroupByGame(catalog.data, save.gameId) : undefined;
+  const saveStorage = storages.data?.find((storage) => storage.save?.id === id);
+  const boxedCount = saveStorage && owned.data ? pokemonInStorage(saveStorage, owned.data).length : 0;
   const gameName = group?.games.find((game) => game.id === save?.gameId)?.name ?? group?.name;
 
   return (
@@ -39,7 +44,11 @@ export default function EditSaveScreen() {
           footer={
             confirmingDelete ? (
               <Button
-                label={t('saveForm.confirmDelete')}
+                label={
+                  boxedCount > 0
+                    ? t('saveForm.confirmDeleteWithPokemon', { count: boxedCount })
+                    : t('saveForm.confirmDelete')
+                }
                 disabled={deleteSave.isPending}
                 onPress={() => deleteSave.mutate(save.id, { onSuccess: () => router.dismissTo('/games') })}
                 testID="save-confirm-delete"

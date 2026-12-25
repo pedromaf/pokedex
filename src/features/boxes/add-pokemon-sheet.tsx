@@ -16,14 +16,15 @@ import { useDexEntries } from '@/data/dex-entries';
 import { type Form, type ReferenceData, type Species } from '@/data/reference';
 import { GENERATION_NUMERALS } from '@/domain/generations';
 import { matchesSearch } from '@/domain/search';
-import { type StorageKind } from '@/domain/transfer';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { formLabel } from '@/features/dex/form-label';
 import { colors, radius, spacing } from '@/theme';
 
 type AddPokemonSheetProps = {
   visible: boolean;
-  storageKind: StorageKind;
+  allowForm: (form: Form) => boolean;
+  blockedNote: string;
+  hideBlocked: boolean;
   reference: ReferenceData;
   submitting: boolean;
   onAdd: (formId: number, shiny: boolean) => void;
@@ -39,7 +40,9 @@ const NO_DEXES: number[] = [];
 
 export function AddPokemonSheet({
   visible,
-  storageKind,
+  allowForm,
+  blockedNote,
+  hideBlocked,
   reference,
   submitting,
   onAdd,
@@ -93,14 +96,15 @@ export function AddPokemonSheet({
     return base.filter(
       ({ species, number }) =>
         formsBySpecies.has(species.id) &&
+        (!hideBlocked || (formsBySpecies.get(species.id) ?? []).some(allowForm)) &&
         (generation === null || species.generationId === generation) &&
         matchesSearch(query, species.name, [species.id, number]),
     );
-  }, [dexEntries, formsBySpecies, generation, pokedexId, query, reference.species]);
+  }, [allowForm, dexEntries, formsBySpecies, generation, hideBlocked, pokedexId, query, reference.species]);
 
   const loadingDex = pokedexId !== null && dex.entries === undefined;
   const forms = speciesId === null ? [] : (formsBySpecies.get(speciesId) ?? []);
-  const allowed = (form: Form) => storageKind === 'home' || form.bankCompatible;
+  const allowed = allowForm;
   const filtered = generation !== null || pokedexId !== null;
 
   function reset() {
@@ -263,7 +267,7 @@ export function AddPokemonSheet({
                     <Text style={styles.formName} numberOfLines={2}>
                       {formLabel(item, t)}
                     </Text>
-                    {!enabled ? <Text style={styles.formNote}>{t('boxes.add.notInBank')}</Text> : null}
+                    {!enabled ? <Text style={styles.formNote}>{blockedNote}</Text> : null}
                   </Pressable>
                 </View>
               );

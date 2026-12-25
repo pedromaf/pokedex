@@ -16,7 +16,9 @@ import { BoxSlot, type SlotBadge } from './box-slot';
 import { type PokemonGroup, useDragApi, useDragState } from './drag-context';
 import { useAreaSelection } from './use-area-selection';
 
-export const BOX_COLUMNS = 6;
+export function boxColumns(slotsPerBox: number): number {
+  return slotsPerBox % 6 === 0 ? 6 : 5;
+}
 export const BOX_HEADER_HEIGHT = 40;
 
 type BoxBoardProps = {
@@ -83,7 +85,8 @@ export function BoxBoard({
     [boxCount, onBoxIndexChange],
   );
   useArrowKeys(keyboard, stepBox);
-  const rows = storage.slotsPerBox / BOX_COLUMNS;
+  const columns = boxColumns(storage.slotsPerBox);
+  const rows = Math.ceil(storage.slotsPerBox / columns);
   const box = storage.boxes[boxIndex];
   const slots = useMemo(
     () => (box ? boxSlots(pokemon, box.id, storage.slotsPerBox) : []),
@@ -106,7 +109,7 @@ export function BoxBoard({
     },
     [box, onSelectionChange, selectedIds, selectedSet, slots],
   );
-  const area = useAreaSelection(gridRef, BOX_COLUMNS, rows, commitArea);
+  const area = useAreaSelection(gridRef, columns, rows, commitArea);
   const draggingIds = useMemo(() => {
     if (item?.type !== 'pokemon') return null;
     return new Set(item.group ? item.group.members.map((member) => member.id) : [item.pokemonId]);
@@ -117,19 +120,17 @@ export function BoxBoard({
       members: item.group.members,
       anchorId: item.pokemonId,
       target: hover.slot,
-      columns: BOX_COLUMNS,
+      columns,
       rows,
       occupied: occupiedInBox(pokemon, box.id),
     });
     return placements ? new Set(placements.map((placement) => placement.slot)) : null;
-  }, [box, hover, item, pokemon, rows, zoneId]);
+  }, [box, columns, hover, item, pokemon, rows, zoneId]);
 
   useEffect(
     () =>
-      active
-        ? drag.registerZone(zoneId, { ref: gridRef, columns: BOX_COLUMNS, rows, accepts: ['pokemon'] })
-        : undefined,
-    [active, drag, rows, zoneId],
+      active ? drag.registerZone(zoneId, { ref: gridRef, columns, rows, accepts: ['pokemon'] }) : undefined,
+    [active, columns, drag, rows, zoneId],
   );
   useEffect(
     () =>
@@ -216,7 +217,7 @@ export function BoxBoard({
   }
 
   return (
-    <View style={[styles.board, { width: slotSize * BOX_COLUMNS }]} testID={`${testPrefix}-board`}>
+    <View style={[styles.board, { width: slotSize * columns }]} testID={`${testPrefix}-board`}>
       <View style={styles.header}>
         <View ref={previousRef} collapsable={false}>
           <Pressable
@@ -281,7 +282,7 @@ export function BoxBoard({
       <View
         ref={gridRef}
         collapsable={false}
-        style={[styles.grid, { width: slotSize * BOX_COLUMNS, height: slotSize * rows }]}
+        style={[styles.grid, { width: slotSize * columns, height: slotSize * rows }]}
         testID={`${testPrefix}-grid`}>
         {slots.map((occupant, slot) => (
           <BoxSlot

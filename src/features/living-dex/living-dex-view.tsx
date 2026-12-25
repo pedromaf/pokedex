@@ -14,7 +14,13 @@ import { ShinyIcon } from '@/components/shiny-icon';
 import { setBoxWorkspace } from '@/data/box-workspace';
 import { useLivingDexSettings } from '@/data/living-dex-settings';
 import { useReferenceData } from '@/data/reference';
-import { homeBoxIds, type OwnedPokemon, useOwnedPokemon, useStorages } from '@/data/storage';
+import {
+  homeBoxIds,
+  isAccountStorage,
+  type OwnedPokemon,
+  useOwnedPokemon,
+  useStorages,
+} from '@/data/storage';
 import { revealBox } from '@/domain/box-workspace';
 import { type DexEntry } from '@/domain/dex';
 import {
@@ -86,6 +92,7 @@ export function LivingDexView() {
   const boxes = useMemo(() => {
     const byId = new Map<string, Omit<PokemonLocation, 'slot' | 'pokemonId'>>();
     for (const storage of storagesQuery.data ?? []) {
+      if (!isAccountStorage(storage)) continue;
       storage.boxes.forEach((box, boxIndex) => byId.set(box.id, { kind: storage.kind, box, boxIndex }));
     }
     return byId;
