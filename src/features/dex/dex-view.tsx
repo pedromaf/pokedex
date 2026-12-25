@@ -128,7 +128,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={styles.chipRow}
+          style={[styles.chipRow, desktop && styles.chipRowDesktop]}
           contentContainerStyle={styles.filters}>
           {filters.map((value) => (
             <Chip
@@ -197,11 +197,15 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 1,
   },
+  chipRowDesktop: {
+    flexShrink: 0,
+  },
   controls: {
     gap: spacing.sm,
   },
   controlsDesktop: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.lg,
