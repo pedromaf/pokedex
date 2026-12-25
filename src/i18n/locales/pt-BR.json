@@ -221,7 +221,9 @@
         "message": "As mudanças nesta ficha ainda não foram salvas.",
         "confirm": "Descartar"
       },
-      "gender": "Gênero"
+      "gender": "Gênero",
+      "originDex": "Dex de origem",
+      "originDexAuto": "Automática ({{dex}})"
     },
     "openOverview": "Mostra todas as caixas",
     "backToBox": "Voltar para a caixa",

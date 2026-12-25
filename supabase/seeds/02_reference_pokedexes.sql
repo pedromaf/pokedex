@@ -1,16 +1,16 @@
-insert into public.pokedexes (id, slug, name, version_group_id, dlc_version_group_id, sort_order) values
-  (26, 'letsgo-kanto', 'Kanto', 19, null, 0),
-  (27, 'galar', 'Galar', 20, null, 1),
-  (28, 'isle-of-armor', 'Isle of Armor', 20, 21, 2),
-  (29, 'crown-tundra', 'Crown Tundra', 20, 22, 3),
-  (5, 'original-sinnoh', 'Sinnoh', 23, null, 4),
-  (101, 'bdsp-national', 'National', 23, null, 5),
-  (30, 'hisui', 'Hisui', 24, null, 6),
-  (31, 'paldea', 'Paldea', 25, null, 7),
-  (32, 'kitakami', 'Kitakami', 25, 26, 8),
-  (33, 'blueberry', 'Blueberry', 25, 27, 9),
-  (34, 'lumiose-city', 'Lumiose', 30, null, 10),
-  (35, 'hyperspace', 'Hyperspace', 30, 31, 11);
+insert into public.pokedexes (id, slug, name, version_group_id, dlc_version_group_id, sort_order, short_name) values
+  (26, 'letsgo-kanto', 'Kanto', 19, null, 0, 'KA'),
+  (27, 'galar', 'Galar', 20, null, 1, 'GA'),
+  (28, 'isle-of-armor', 'Isle of Armor', 20, 21, 2, 'IoA'),
+  (29, 'crown-tundra', 'Crown Tundra', 20, 22, 3, 'CT'),
+  (5, 'original-sinnoh', 'Sinnoh', 23, null, 4, 'SI'),
+  (101, 'bdsp-national', 'National', 23, null, 5, 'NAT'),
+  (30, 'hisui', 'Hisui', 24, null, 6, 'HI'),
+  (31, 'paldea', 'Paldea', 25, null, 7, 'PA'),
+  (32, 'kitakami', 'Kitakami', 25, 26, 8, 'KI'),
+  (33, 'blueberry', 'Blueberry', 25, 27, 9, 'BB'),
+  (34, 'lumiose-city', 'Lumiose', 30, null, 10, 'LU'),
+  (35, 'hyperspace', 'Hyperspace', 30, 31, 11, 'HS');
 
 insert into public.pokedex_entries (pokedex_id, species_id, entry_number) values
   (26, 1, 1),

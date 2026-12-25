@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { type DexNumbers, type OriginPokedex, type OriginVersionGroup } from '@/domain/origin';
+
 import { type Enums } from './database.types';
 import { fetchAll } from './fetch-all';
 import { supabase } from './supabase';
@@ -34,6 +36,7 @@ export type Game = {
   id: number;
   slug: string;
   name: string;
+  versionGroupId: number;
   generationId: number;
   bankCompatible: boolean;
   sortOrder: number;
@@ -51,40 +54,81 @@ export type ReferenceData = {
   forms: ReadonlyMap<number, Form>;
   games: readonly Game[];
   balls: readonly Ball[];
+  versionGroups: ReadonlyMap<number, OriginVersionGroup>;
+  pokedexes: readonly OriginPokedex[];
+  dexNumbers: DexNumbers;
   formOrder: (formId: number) => number;
 };
 
 async function fetchReferenceData(): Promise<ReferenceData> {
-  const [speciesRows, formRows, versionGroupRows, gameRows, ballRows] = await Promise.all([
-    fetchAll((from, to) =>
-      supabase.from('species').select('id, slug, name, generation_id, gender_rate').order('id').range(from, to),
-    ),
-    fetchAll((from, to) =>
-      supabase
-        .from('forms')
-        .select(
-          'id, species_id, slug, name, form_name, kind, gender, is_default, is_storable, shiny_available, introduced_in_version_group_id, sort_order',
-        )
-        .order('id')
-        .range(from, to),
-    ),
-    fetchAll((from, to) =>
-      supabase.from('version_groups').select('id, generation_id, bank_compatible').order('id').range(from, to),
-    ),
-    fetchAll((from, to) =>
-      supabase.from('games').select('id, slug, name, version_group_id, sort_order').order('id').range(from, to),
-    ),
-    fetchAll((from, to) =>
-      supabase.from('balls').select('id, slug, name, is_hisuian, sort_order').order('sort_order').range(from, to),
-    ),
-  ]);
+  const [speciesRows, formRows, versionGroupRows, gameRows, ballRows, pokedexRows, entryRows] =
+    await Promise.all([
+      fetchAll((from, to) =>
+        supabase
+          .from('species')
+          .select('id, slug, name, generation_id, gender_rate')
+          .order('id')
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        supabase
+          .from('forms')
+          .select(
+            'id, species_id, slug, name, form_name, kind, gender, is_default, is_storable, shiny_available, introduced_in_version_group_id, sort_order',
+          )
+          .order('id')
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        supabase
+          .from('version_groups')
+          .select('id, name, short_name, generation_id, bank_compatible')
+          .order('id')
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        supabase
+          .from('games')
+          .select('id, slug, name, version_group_id, sort_order')
+          .order('id')
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        supabase
+          .from('balls')
+          .select('id, slug, name, is_hisuian, sort_order')
+          .order('sort_order')
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        supabase
+          .from('pokedexes')
+          .select('id, name, short_name, version_group_id, dlc_version_group_id, sort_order')
+          .order('id')
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        supabase
+          .from('pokedex_entries')
+          .select('pokedex_id, species_id, entry_number')
+          .order('pokedex_id')
+          .order('species_id')
+          .range(from, to),
+      ),
+    ]);
 
   const versionGroups = new Map(versionGroupRows.map((row) => [row.id, row]));
 
   const species = new Map<number, Species>(
     speciesRows.map((row) => [
       row.id,
-      { id: row.id, slug: row.slug, name: row.name, generationId: row.generation_id, genderRate: row.gender_rate },
+      {
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        generationId: row.generation_id,
+        genderRate: row.gender_rate,
+      },
     ]),
   );
   const forms = new Map<number, Form>(
@@ -114,6 +158,7 @@ async function fetchReferenceData(): Promise<ReferenceData> {
         id: row.id,
         slug: row.slug,
         name: row.name,
+        versionGroupId: row.version_group_id,
         generationId: versionGroup?.generation_id ?? 0,
         bankCompatible: versionGroup?.bank_compatible ?? false,
         sortOrder: row.sort_order,
@@ -121,13 +166,40 @@ async function fetchReferenceData(): Promise<ReferenceData> {
     })
     .sort((a, b) => a.generationId - b.generationId || a.sortOrder - b.sortOrder || a.id - b.id);
 
-  const balls = ballRows.map((row) => ({ id: row.id, slug: row.slug, name: row.name, isHisuian: row.is_hisuian }));
+  const balls = ballRows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    isHisuian: row.is_hisuian,
+  }));
+
+  const dexNumbers = new Map<number, Map<number, number>>();
+  for (const row of entryRows) {
+    const numbers = dexNumbers.get(row.pokedex_id) ?? new Map<number, number>();
+    numbers.set(row.species_id, row.entry_number);
+    dexNumbers.set(row.pokedex_id, numbers);
+  }
 
   return {
     species,
     forms,
     games,
     balls,
+    versionGroups: new Map(
+      versionGroupRows.map((row) => [
+        row.id,
+        { id: row.id, name: row.name, shortName: row.short_name ?? row.name },
+      ]),
+    ),
+    pokedexes: pokedexRows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      shortName: row.short_name ?? row.name,
+      versionGroupId: row.version_group_id,
+      isDlc: row.dlc_version_group_id !== null,
+      sortOrder: row.sort_order,
+    })),
+    dexNumbers,
     formOrder: (formId) => forms.get(formId)?.sortOrder ?? Number.MAX_SAFE_INTEGER,
   };
 }

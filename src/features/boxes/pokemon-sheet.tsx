@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import {
   TRAINER_ID_MAX_LENGTH,
   TRAINER_NAME_MAX_LENGTH,
 } from '@/domain/game-limits';
+import { originDexOptions, type OriginPokedex } from '@/domain/origin';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
 import { formLabel } from '@/features/dex/form-label';
@@ -81,6 +82,18 @@ export function PokemonSheet(props: PokemonSheetProps) {
 
 type GenderOption = FormGender | 'unknown';
 
+type SheetField = {
+  key: string;
+  node: ReactNode;
+};
+
+function pairUp(fields: SheetField[], wide: boolean): SheetField[][] {
+  if (!wide) return fields.map((field) => [field]);
+  const rows: SheetField[][] = [];
+  for (let index = 0; index < fields.length; index += 2) rows.push(fields.slice(index, index + 2));
+  return rows;
+}
+
 function PokemonDetailsForm({
   pokemon,
   location,
@@ -102,6 +115,7 @@ function PokemonDetailsForm({
   const [gender, setGender] = useState<FormGender | null>(pokemon.gender);
   const [ballId, setBallId] = useState(pokemon.ballId);
   const [originGameId, setOriginGameId] = useState(pokemon.originGameId);
+  const [originPokedexId, setOriginPokedexId] = useState(pokemon.originPokedexId);
   const [otName, setOtName] = useState(pokemon.otName ?? '');
   const [otId, setOtId] = useState(pokemon.otId ?? '');
   const [notes, setNotes] = useState(pokemon.notes ?? '');
@@ -114,6 +128,7 @@ function PokemonDetailsForm({
     gender !== pokemon.gender ||
     ballId !== pokemon.ballId ||
     originGameId !== pokemon.originGameId ||
+    originPokedexId !== pokemon.originPokedexId ||
     otName !== (pokemon.otName ?? '') ||
     otId !== (pokemon.otId ?? '') ||
     notes !== (pokemon.notes ?? '') ||
@@ -125,6 +140,16 @@ function PokemonDetailsForm({
 
   const genderRate = species?.genderRate ?? -1;
   const chooseGender = form?.gender === null && genderRate > 0 && genderRate < 8;
+  const originGame = reference.games.find((game) => game.id === originGameId);
+  const dexOptions =
+    originGame && form
+      ? originDexOptions(reference.pokedexes, reference.dexNumbers, originGame.versionGroupId, form.speciesId)
+      : [];
+
+  function dexLabel(dex: OriginPokedex) {
+    const number = form ? reference.dexNumbers.get(dex.id)?.get(form.speciesId) : undefined;
+    return number === undefined ? dex.name : `${dex.name} · #${String(number).padStart(3, '0')}`;
+  }
 
   function save() {
     onSave({
@@ -133,6 +158,7 @@ function PokemonDetailsForm({
       gender,
       ballId,
       originGameId,
+      originPokedexId: dexOptions.some((dex) => dex.id === originPokedexId) ? originPokedexId : null,
       otName: otName.trim() || null,
       otId: otId.trim() || null,
       notes: notes.trim() || null,
@@ -165,6 +191,119 @@ function PokemonDetailsForm({
   const pair = wide ? styles.pair : styles.stack;
   const half = wide ? styles.half : null;
 
+  const fields: SheetField[] = [
+    {
+      key: 'nickname',
+      node: (
+        <TextField
+          label={t('boxes.pokemon.nickname')}
+          value={nickname}
+          onChangeText={setNickname}
+          maxLength={NICKNAME_MAX_LENGTH}
+        />
+      ),
+    },
+  ];
+  if (chooseGender) {
+    fields.push({
+      key: 'gender',
+      node: (
+        <View style={styles.field}>
+          <Text style={styles.fieldLabel}>{t('boxes.pokemon.gender')}</Text>
+          <SegmentedControl<GenderOption>
+            options={[
+              { value: 'male', label: `♂ ${t('dex.forms.male')}` },
+              { value: 'female', label: `♀ ${t('dex.forms.female')}` },
+              { value: 'unknown', label: t('boxes.pokemon.genderUnknown') },
+            ]}
+            value={gender ?? 'unknown'}
+            onChange={(value) => setGender(value === 'unknown' ? null : value)}
+          />
+        </View>
+      ),
+    });
+  }
+  fields.push(
+    {
+      key: 'ball',
+      node: (
+        <SelectField
+          label={t('boxes.pokemon.ball')}
+          value={ballId}
+          placeholder={t('boxes.pokemon.notSet')}
+          options={reference.balls.map((ball) => ({
+            value: ball.id,
+            label: ball.isHisuian ? t('boxes.pokemon.hisuianBall', { name: ball.name }) : ball.name,
+          }))}
+          onChange={setBallId}
+          testID="pokemon-ball"
+        />
+      ),
+    },
+    {
+      key: 'origin',
+      node: (
+        <SelectField
+          label={t('boxes.pokemon.origin')}
+          value={originGameId}
+          placeholder={t('boxes.pokemon.notSet')}
+          options={reference.games.map((game) => ({
+            value: game.id,
+            label: game.name,
+            detail: t('boxes.pokemon.generation', { number: game.generationId }),
+          }))}
+          onChange={(value) => {
+            setOriginGameId(value);
+            setOriginPokedexId(null);
+          }}
+          testID="pokemon-origin"
+        />
+      ),
+    },
+  );
+  if (dexOptions.length > 1) {
+    fields.push({
+      key: 'origin-dex',
+      node: (
+        <SelectField
+          label={t('boxes.pokemon.originDex')}
+          value={originPokedexId}
+          placeholder={t('boxes.pokemon.originDexAuto', {
+            dex: dexLabel(dexOptions[0]),
+          })}
+          options={dexOptions.map((dex) => ({ value: dex.id, label: dexLabel(dex) }))}
+          onChange={setOriginPokedexId}
+          testID="pokemon-origin-dex"
+        />
+      ),
+    });
+  }
+  fields.push(
+    {
+      key: 'ot-name',
+      node: (
+        <TextField
+          label={t('boxes.pokemon.otName')}
+          value={otName}
+          onChangeText={setOtName}
+          maxLength={TRAINER_NAME_MAX_LENGTH}
+        />
+      ),
+    },
+    {
+      key: 'ot-id',
+      node: (
+        <TextField
+          label={t('boxes.pokemon.otId')}
+          value={otId}
+          onChangeText={(value) => setOtId(digitsOnly(value))}
+          inputMode="numeric"
+          maxLength={TRAINER_ID_MAX_LENGTH}
+        />
+      ),
+    },
+  );
+
   return (
     <>
       <ModalHeader
@@ -187,80 +326,16 @@ function PokemonDetailsForm({
         closeTestID="pokemon-sheet-close"
       />
       <ModalBody>
-        <View style={pair}>
-          <View style={half}>
-            <TextField
-              label={t('boxes.pokemon.nickname')}
-              value={nickname}
-              onChangeText={setNickname}
-              maxLength={NICKNAME_MAX_LENGTH}
-            />
+        {pairUp(fields, wide).map((row) => (
+          <View key={row.map((field) => field.key).join('-')} style={pair}>
+            {row.map((field) => (
+              <View key={field.key} style={half}>
+                {field.node}
+              </View>
+            ))}
+            {wide && row.length === 1 ? <View style={half} /> : null}
           </View>
-          {chooseGender ? (
-            <View style={[styles.field, half]}>
-              <Text style={styles.fieldLabel}>{t('boxes.pokemon.gender')}</Text>
-              <SegmentedControl<GenderOption>
-                options={[
-                  { value: 'male', label: t('dex.forms.male') },
-                  { value: 'female', label: t('dex.forms.female') },
-                  { value: 'unknown', label: t('boxes.pokemon.genderUnknown') },
-                ]}
-                value={gender ?? 'unknown'}
-                onChange={(value) => setGender(value === 'unknown' ? null : value)}
-              />
-            </View>
-          ) : wide ? (
-            <View style={half} />
-          ) : null}
-        </View>
-        <View style={pair}>
-          <View style={half}>
-            <SelectField
-              label={t('boxes.pokemon.ball')}
-              value={ballId}
-              placeholder={t('boxes.pokemon.notSet')}
-              options={reference.balls.map((ball) => ({
-                value: ball.id,
-                label: ball.isHisuian ? t('boxes.pokemon.hisuianBall', { name: ball.name }) : ball.name,
-              }))}
-              onChange={setBallId}
-              testID="pokemon-ball"
-            />
-          </View>
-          <View style={half}>
-            <SelectField
-              label={t('boxes.pokemon.origin')}
-              value={originGameId}
-              placeholder={t('boxes.pokemon.notSet')}
-              options={reference.games.map((game) => ({
-                value: game.id,
-                label: game.name,
-                detail: t('boxes.pokemon.generation', { number: game.generationId }),
-              }))}
-              onChange={setOriginGameId}
-              testID="pokemon-origin"
-            />
-          </View>
-        </View>
-        <View style={pair}>
-          <View style={half}>
-            <TextField
-              label={t('boxes.pokemon.otName')}
-              value={otName}
-              onChangeText={setOtName}
-              maxLength={TRAINER_NAME_MAX_LENGTH}
-            />
-          </View>
-          <View style={half}>
-            <TextField
-              label={t('boxes.pokemon.otId')}
-              value={otId}
-              onChangeText={(value) => setOtId(digitsOnly(value))}
-              inputMode="numeric"
-              maxLength={TRAINER_ID_MAX_LENGTH}
-            />
-          </View>
-        </View>
+        ))}
         <TextField
           label={t('boxes.pokemon.notes')}
           value={notes}

@@ -56,5 +56,40 @@
       "versionGroup": "pokemon-go",
       "sortOrder": 100
     }
-  ]
+  ],
+  "shortNames": {
+    "red-blue": "RB",
+    "yellow": "Y",
+    "gold-silver": "GS",
+    "crystal": "C",
+    "ruby-sapphire": "RS",
+    "emerald": "E",
+    "firered-leafgreen": "FRLG",
+    "diamond-pearl": "DP",
+    "platinum": "Pt",
+    "heartgold-soulsilver": "HGSS",
+    "black-white": "BW",
+    "colosseum": "Colo",
+    "xd": "XD",
+    "black-2-white-2": "B2W2",
+    "x-y": "XY",
+    "omega-ruby-alpha-sapphire": "ORAS",
+    "sun-moon": "SM",
+    "ultra-sun-ultra-moon": "USUM",
+    "lets-go-pikachu-lets-go-eevee": "LGPE",
+    "sword-shield": "SwSh",
+    "the-isle-of-armor": "IoA",
+    "the-crown-tundra": "CT",
+    "brilliant-diamond-shining-pearl": "BDSP",
+    "legends-arceus": "PLA",
+    "scarlet-violet": "SV",
+    "the-teal-mask": "TM",
+    "the-indigo-disk": "ID",
+    "red-green-japan": "RG",
+    "blue-japan": "B",
+    "legends-za": "ZA",
+    "mega-dimension": "MD",
+    "champions": "CH",
+    "pokemon-go": "GO"
+  }
 }

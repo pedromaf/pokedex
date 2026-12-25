@@ -165,14 +165,14 @@ isOneToOne: false
                   ]
                 },"owned_pokemon": {
                   Row: {
-                    "ball_id": number | null,"box_id": string | null,"counts_for_living_dex": boolean,"created_at": string,"form_id": number,"gender": Database["public"]['Enums']["form_gender"] | null,"id": string,"is_shiny": boolean,"nickname": string | null,"notes": string | null,"origin_game_id": number | null,"ot_id": string | null,"ot_name": string | null,"reached_home": boolean,"slot_index": number | null,"updated_at": string,"user_id": string
+                    "ball_id": number | null,"box_id": string | null,"counts_for_living_dex": boolean,"created_at": string,"form_id": number,"gender": Database["public"]['Enums']["form_gender"] | null,"id": string,"is_shiny": boolean,"nickname": string | null,"notes": string | null,"origin_game_id": number | null,"origin_pokedex_id": number | null,"ot_id": string | null,"ot_name": string | null,"reached_home": boolean,"slot_index": number | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ball_id"?: number | null,"box_id"?: string | null,"counts_for_living_dex"?: boolean,"created_at"?: string,"form_id": number,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: string,"is_shiny"?: boolean,"nickname"?: string | null,"notes"?: string | null,"origin_game_id"?: number | null,"ot_id"?: string | null,"ot_name"?: string | null,"reached_home"?: boolean,"slot_index"?: number | null,"updated_at"?: string,"user_id"?: string
+                    "ball_id"?: number | null,"box_id"?: string | null,"counts_for_living_dex"?: boolean,"created_at"?: string,"form_id": number,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: string,"is_shiny"?: boolean,"nickname"?: string | null,"notes"?: string | null,"origin_game_id"?: number | null,"origin_pokedex_id"?: number | null,"ot_id"?: string | null,"ot_name"?: string | null,"reached_home"?: boolean,"slot_index"?: number | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "ball_id"?: number | null,"box_id"?: string | null,"counts_for_living_dex"?: boolean,"created_at"?: string,"form_id"?: number,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: string,"is_shiny"?: boolean,"nickname"?: string | null,"notes"?: string | null,"origin_game_id"?: number | null,"ot_id"?: string | null,"ot_name"?: string | null,"reached_home"?: boolean,"slot_index"?: number | null,"updated_at"?: string,"user_id"?: string
+                    "ball_id"?: number | null,"box_id"?: string | null,"counts_for_living_dex"?: boolean,"created_at"?: string,"form_id"?: number,"gender"?: Database["public"]['Enums']["form_gender"] | null,"id"?: string,"is_shiny"?: boolean,"nickname"?: string | null,"notes"?: string | null,"origin_game_id"?: number | null,"origin_pokedex_id"?: number | null,"ot_id"?: string | null,"ot_name"?: string | null,"reached_home"?: boolean,"slot_index"?: number | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -198,6 +198,12 @@ isOneToOne: false
       columns: ["origin_game_id"]
 isOneToOne: false
       referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "owned_pokemon_origin_pokedex_id_fkey"
+      columns: ["origin_pokedex_id"]
+isOneToOne: false
+      referencedRelation: "pokedexes"
       referencedColumns: ["id"]
     }
                   ]
@@ -255,14 +261,14 @@ isOneToOne: false
                   ]
                 },"pokedexes": {
                   Row: {
-                    "dlc_version_group_id": number | null,"id": number,"name": string,"slug": string,"sort_order": number,"version_group_id": number
+                    "dlc_version_group_id": number | null,"id": number,"name": string,"short_name": string | null,"slug": string,"sort_order": number,"version_group_id": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "dlc_version_group_id"?: number | null,"id": number,"name": string,"slug": string,"sort_order": number,"version_group_id": number
+                    "dlc_version_group_id"?: number | null,"id": number,"name": string,"short_name"?: string | null,"slug": string,"sort_order": number,"version_group_id": number
                   }
                   Update: {
-                    "dlc_version_group_id"?: number | null,"id"?: number,"name"?: string,"slug"?: string,"sort_order"?: number,"version_group_id"?: number
+                    "dlc_version_group_id"?: number | null,"id"?: number,"name"?: string,"short_name"?: string | null,"slug"?: string,"sort_order"?: number,"version_group_id"?: number
                   }
                   Relationships: [
                     {
@@ -375,14 +381,14 @@ isOneToOne: false
                   ]
                 },"version_groups": {
                   Row: {
-                    "bank_compatible": boolean,"generation_id": number,"home_compatible": boolean,"id": number,"name": string,"parent_id": number | null,"slug": string,"sort_order": number,"supports_saves": boolean
+                    "bank_compatible": boolean,"generation_id": number,"home_compatible": boolean,"id": number,"name": string,"parent_id": number | null,"short_name": string | null,"slug": string,"sort_order": number,"supports_saves": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "bank_compatible"?: boolean,"generation_id": number,"home_compatible"?: boolean,"id": number,"name": string,"parent_id"?: number | null,"slug": string,"sort_order": number,"supports_saves"?: boolean
+                    "bank_compatible"?: boolean,"generation_id": number,"home_compatible"?: boolean,"id": number,"name": string,"parent_id"?: number | null,"short_name"?: string | null,"slug": string,"sort_order": number,"supports_saves"?: boolean
                   }
                   Update: {
-                    "bank_compatible"?: boolean,"generation_id"?: number,"home_compatible"?: boolean,"id"?: number,"name"?: string,"parent_id"?: number | null,"slug"?: string,"sort_order"?: number,"supports_saves"?: boolean
+                    "bank_compatible"?: boolean,"generation_id"?: number,"home_compatible"?: boolean,"id"?: number,"name"?: string,"parent_id"?: number | null,"short_name"?: string | null,"slug"?: string,"sort_order"?: number,"supports_saves"?: boolean
                   }
                   Relationships: [
                     {

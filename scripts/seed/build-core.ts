@@ -10,6 +10,7 @@ export type VersionGroupOverrides = {
   bankIncompatible: string[];
   gameNames: Record<string, string>;
   noSaves: string[];
+  shortNames: Record<string, string>;
   extraVersionGroups: ExtraVersionGroup[];
   extraGames: ExtraGame[];
 };
@@ -146,6 +147,7 @@ export function buildCore(
         rootGeneration <= MAX_BANK_GENERATION &&
         !versionGroupOverrides.bankIncompatible.includes(slug),
       supports_saves: parentSlug === null && !versionGroupOverrides.noSaves.includes(slug),
+      short_name: required(versionGroupOverrides.shortNames[slug], `Missing short name for ${slug}`),
     };
   });
   for (const extra of versionGroupOverrides.extraVersionGroups) {
@@ -159,6 +161,7 @@ export function buildCore(
       home_compatible: extra.homeCompatible,
       bank_compatible: extra.bankCompatible,
       supports_saves: !versionGroupOverrides.noSaves.includes(extra.slug),
+      short_name: required(versionGroupOverrides.shortNames[extra.slug], `Missing short name for ${extra.slug}`),
     });
   }
   const versionGroupById = new Map(versionGroups.map((group) => [group.id, group]));
