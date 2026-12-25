@@ -40,7 +40,7 @@ export function TrashZone({ desktop }: { desktop: boolean }) {
         <MaterialCommunityIcons
           name="trash-can-outline"
           size={24}
-          color={over ? colors.text : colors.accent}
+          color={over ? colors.onAccent : colors.accent}
         />
       ) : null}
       {desktop ? null : <Text style={[styles.label, over && styles.labelOver]}>{t('boxes.trash')}</Text>}
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
   },
   over: {
     borderStyle: 'solid',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
   },
   label: {
     color: colors.accent,
@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   labelOver: {
-    color: colors.text,
+    color: colors.onAccent,
   },
 });
