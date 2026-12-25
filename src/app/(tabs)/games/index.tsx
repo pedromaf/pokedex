@@ -10,6 +10,7 @@ import { useCatalog } from '@/data/catalog';
 import { type Save, useSaves } from '@/data/saves';
 import { type CatalogGroup } from '@/domain/catalog';
 import { useHover } from '@/components/use-hover';
+import { GameCovers } from '@/features/assets/game-cover';
 import { useSaveSummary } from '@/features/dex/use-save-summary';
 import { colors, radius, spacing, useLayout } from '@/theme';
 
@@ -66,6 +67,8 @@ export default function GamesScreen() {
 
 function GroupCard({ group, saves }: { group: CatalogGroup; saves: Save[] }) {
   const { t } = useTranslation();
+  const { desktop } = useLayout();
+  const covers = <GameCovers games={group.games} size={desktop ? 72 : 60} />;
   const gameName = (gameId: number) => group.games.find((game) => game.id === gameId)?.name ?? '';
   const newSave = (
     <Button
@@ -76,7 +79,7 @@ function GroupCard({ group, saves }: { group: CatalogGroup; saves: Save[] }) {
     />
   );
   const header = (
-    <View style={styles.cardHeader}>
+    <View style={[styles.cardHeader, styles.headerText]}>
       <Text style={styles.groupName}>{group.name}</Text>
       <Text style={styles.dexes}>{group.pokedexes.map((dex) => dex.name).join(' · ')}</Text>
     </View>
@@ -85,18 +88,22 @@ function GroupCard({ group, saves }: { group: CatalogGroup; saves: Save[] }) {
   if (saves.length === 0) {
     return (
       <View style={[styles.card, styles.cardCompact]} testID={`group-${group.slug}`}>
+        {covers}
         <View style={styles.compactText}>
           {header}
           <Text style={styles.noSaves}>{t('games.noSaves')}</Text>
+          <View style={styles.inlineAction}>{newSave}</View>
         </View>
-        <View>{newSave}</View>
       </View>
     );
   }
 
   return (
     <View style={styles.card} testID={`group-${group.slug}`}>
-      {header}
+      <View style={styles.cardTop}>
+        {covers}
+        {header}
+      </View>
       {saves.map((save) => (
         <SaveRow key={save.id} save={save} group={group} gameName={gameName(save.gameId)} />
       ))}
@@ -170,6 +177,19 @@ const styles = StyleSheet.create({
   },
   cardHeader: {
     gap: 2,
+  },
+  headerText: {
+    flex: 1,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    marginBottom: spacing.xs,
+  },
+  inlineAction: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.xs,
   },
   cardCompact: {
     flexDirection: 'row',

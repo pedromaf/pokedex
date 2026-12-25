@@ -14,6 +14,7 @@ export type AssetManifest = {
   sources: { sprites: string; cries: string };
   forms: Record<string, FormAssets>;
   balls?: Record<string, string>;
+  covers?: Record<string, string>;
   files: Record<string, string>;
 };
 

@@ -55,3 +55,6 @@ assets-cache/
 
 # pokeapi csv cache
 .cache/
+
+# personal game cover overrides
+data/covers/
