@@ -5,6 +5,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { type OwnedPokemon } from '@/data/storage';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { colors, radius } from '@/theme';
+import { ShinyIcon } from '@/components/shiny-icon';
 
 const NAME_MIN_SIZE = 64;
 
@@ -82,7 +83,9 @@ function BoxSlotView({
                 <View style={[styles.content, dragging && styles.dragging]} pointerEvents="none">
                   <PokemonSprite formId={pokemon.formId} shiny={pokemon.isShiny} size={size - 6} />
                   {pokemon.isShiny ? (
-                    <Text style={[styles.shiny, { fontSize: Math.max(11, Math.round(size * 0.14)) }]}>★</Text>
+                    <View style={styles.shiny}>
+                      <ShinyIcon size={Math.max(11, Math.round(size * 0.16))} />
+                    </View>
                   ) : null}
                 </View>
               ) : null}
@@ -181,9 +184,7 @@ const styles = StyleSheet.create({
   },
   shiny: {
     position: 'absolute',
-    top: -2,
-    right: -2,
-    color: colors.shiny,
-    fontSize: 11,
+    top: 1,
+    right: 1,
   },
 });

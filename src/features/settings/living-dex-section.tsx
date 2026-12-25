@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Section } from '@/components/section';
 import { Toggle } from '@/components/toggle';
+import { ShinyIcon } from '@/components/shiny-icon';
 import { toggleKind, useLivingDexSettings, useUpdateLivingDexSettings } from '@/data/living-dex-settings';
 import { type LivingDexMode, OPTIONAL_FORM_KINDS } from '@/domain/living-dex';
 import { colors, spacing } from '@/theme';
@@ -21,10 +22,12 @@ export function LivingDexSection() {
       <View style={styles.headerRow}>
         <View style={styles.grow} />
         {modes.map((mode) => (
-          <Text key={mode} style={[styles.column, styles.columnTitle, mode === 'shiny' && styles.shiny]}>
-            {mode === 'shiny' ? '★ ' : ''}
-            {t(`settings.livingDex.${mode}`)}
-          </Text>
+          <View key={mode} style={[styles.column, styles.columnHeader]}>
+            {mode === 'shiny' ? <ShinyIcon size={12} /> : null}
+            <Text style={[styles.columnTitle, mode === 'shiny' && styles.shiny]}>
+              {t(`settings.livingDex.${mode}`)}
+            </Text>
+          </View>
         ))}
       </View>
       {OPTIONAL_FORM_KINDS.map((kind) => (
@@ -55,6 +58,12 @@ export function LivingDexSection() {
 }
 
 const styles = StyleSheet.create({
+  columnHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
