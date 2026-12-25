@@ -7,6 +7,12 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { type SaveInput } from '@/data/saves';
 import { type CatalogGame } from '@/domain/catalog';
+import {
+  digitsOnly,
+  SAVE_NAME_MAX_LENGTH,
+  TRAINER_ID_MAX_LENGTH,
+  TRAINER_NAME_MAX_LENGTH,
+} from '@/domain/game-limits';
 import { colors, spacing } from '@/theme';
 
 type SaveFormProps = {
@@ -53,10 +59,22 @@ export function SaveForm({ games, initial, submitLabel, submitting, error, onSub
         value={name}
         onChangeText={setName}
         placeholder={gameName}
+        maxLength={SAVE_NAME_MAX_LENGTH}
         testID="save-name"
       />
-      <TextField label={t('saveForm.trainerName')} value={trainerName} onChangeText={setTrainerName} />
-      <TextField label={t('saveForm.trainerId')} value={trainerId} onChangeText={setTrainerId} inputMode="numeric" />
+      <TextField
+        label={t('saveForm.trainerName')}
+        value={trainerName}
+        onChangeText={setTrainerName}
+        maxLength={TRAINER_NAME_MAX_LENGTH}
+      />
+      <TextField
+        label={t('saveForm.trainerId')}
+        value={trainerId}
+        onChangeText={(value) => setTrainerId(digitsOnly(value))}
+        inputMode="numeric"
+        maxLength={TRAINER_ID_MAX_LENGTH}
+      />
       <TextField
         label={t('saveForm.notes')}
         value={notes}
