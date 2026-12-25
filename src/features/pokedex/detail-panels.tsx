@@ -71,9 +71,9 @@ export function DexDataPanel({
   const format = useNumber();
   const groupOrder = new Map<number, number>();
   for (const game of reference.games) {
+    const order = game.generationId * 1000 + (game.slug.endsWith('-japan') ? 0 : game.sortOrder);
     const current = groupOrder.get(game.versionGroupId);
-    if (current === undefined || game.sortOrder < current)
-      groupOrder.set(game.versionGroupId, game.sortOrder);
+    if (current === undefined || order < current) groupOrder.set(game.versionGroupId, order);
   }
   const local = reference.pokedexes
     .flatMap((dex) => {

@@ -313,6 +313,7 @@ const styles = StyleSheet.create({
   },
   sideDesktop: {
     flex: 1,
+    alignSelf: 'flex-start',
   },
   half: {
     flex: 1,
