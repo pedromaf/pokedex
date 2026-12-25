@@ -9,19 +9,18 @@ import { colors, spacing, useLayout } from '@/theme';
 
 import { NoData, Panel } from './detail-panels';
 import { type EncounterRow, groupEncounters } from './encounters';
+import { isJapaneseGroup, versionGroupRank } from './version-groups';
 
-const JAPANESE_GROUPS: Record<number, number> = { 28: 0.8, 29: 0.9 };
 const COLLAPSED_ROWS = 12;
 
 function groupRank(common: PokedataCommon, versionId: number): number {
-  const group = common.versions[versionId]?.versionGroupId ?? 0;
-  return JAPANESE_GROUPS[group] ?? group;
+  return versionGroupRank(common.versions[versionId]?.versionGroupId ?? 0);
 }
 
 function versionLabel(common: PokedataCommon, versionId: number, t: TFunction): string {
   const version = common.versions[versionId];
   if (!version) return String(versionId);
-  return version.versionGroupId in JAPANESE_GROUPS
+  return isJapaneseGroup(version.versionGroupId)
     ? t('pokedex.locations.japanese', { name: version.name })
     : version.name;
 }

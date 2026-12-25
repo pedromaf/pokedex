@@ -516,6 +516,36 @@
       "chance": "{{chance}}% chance",
       "japanese": "{{name}} (Japan)",
       "showAll": "Show all ({{count}})"
+    },
+    "moves": {
+      "hint": "Moves this Pokémon learns in each game. Power, accuracy and PP are the current values.",
+      "levelUp": "By level up",
+      "machine": "By TM, HM and TR",
+      "egg": "Egg moves",
+      "tutor": "Move tutor",
+      "evolve": "Evo.",
+      "columns": {
+        "level": "Lv.",
+        "machine": "TM",
+        "move": "Move",
+        "type": "Type",
+        "category": "Cat.",
+        "power": "Power",
+        "accuracy": "Acc.",
+        "pp": "PP"
+      },
+      "categories": {
+        "physical": "Physical",
+        "special": "Special",
+        "status": "Status"
+      },
+      "prefixes": {
+        "TM": "TM",
+        "HM": "HM",
+        "TR": "TR"
+      },
+      "reminder": "Move Reminder",
+      "train": "Available moves"
     }
   }
 }

@@ -516,6 +516,36 @@
       "chance": "{{chance}}% de chance",
       "japanese": "{{name}} (Japão)",
       "showAll": "Mostrar todos ({{count}})"
+    },
+    "moves": {
+      "hint": "Golpes que este Pokémon aprende em cada jogo. Os nomes seguem os dados oficiais em inglês; poder, precisão e PP são os valores atuais.",
+      "levelUp": "Por nível",
+      "machine": "Por MT, MO e DT",
+      "egg": "Golpes de ovo",
+      "tutor": "Com tutor",
+      "evolve": "Evo.",
+      "columns": {
+        "level": "Nv.",
+        "machine": "Máq.",
+        "move": "Golpe",
+        "type": "Tipo",
+        "category": "Cat.",
+        "power": "Poder",
+        "accuracy": "Prec.",
+        "pp": "PP"
+      },
+      "categories": {
+        "physical": "Físico",
+        "special": "Especial",
+        "status": "Status"
+      },
+      "prefixes": {
+        "TM": "MT",
+        "HM": "MO",
+        "TR": "DT"
+      },
+      "reminder": "Com o Relembrador",
+      "train": "Golpes disponíveis"
     }
   }
 }

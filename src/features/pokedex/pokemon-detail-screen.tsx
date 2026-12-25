@@ -30,6 +30,7 @@ import {
 } from './detail-panels';
 import { EvolutionPanel } from './evolution-panel';
 import { LocationsPanel } from './locations-panel';
+import { MovesPanel } from './moves-panel';
 import { nationalLabel } from './pokedex-screen';
 import { TypeBadge } from './type-badge';
 
@@ -191,6 +192,7 @@ export function PokemonDetailScreen({ speciesId, pokemonId }: Props) {
           </Panel>
         )}
         <EvolutionPanel species={data} common={common.data} reference={reference.data} horizontal={desktop} />
+        {pokemon ? <MovesPanel key={`moves-${pokemon.id}`} pokemon={pokemon} common={common.data} /> : null}
         {pokemon ? <LocationsPanel key={pokemon.id} pokemon={pokemon} common={common.data} /> : null}
         <EntriesPanel species={data} common={common.data} />
       </ScrollView>
