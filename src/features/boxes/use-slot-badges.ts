@@ -43,7 +43,6 @@ export function buildSlotBadges(
     badges.set(entry.id, {
       origin: origin?.badge ?? null,
       number: origin?.number ?? species?.id ?? null,
-      national: origin?.national ?? true,
       ball: entry.ballId !== null ? (balls.get(entry.ballId) ?? null) : null,
       gender: genderOf(entry, reference, species?.genderRate),
     });

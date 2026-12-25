@@ -17,7 +17,6 @@ const GENDER_MIN_SIZE = 72;
 export type SlotBadge = {
   origin: string | null;
   number: number | null;
-  national: boolean;
   ball: string | null;
   gender: GenderMark | null;
 };
@@ -129,9 +128,7 @@ function BoxSlotView({
                       numberOfLines={1}>
                       {badge.origin}
                       {badge.number !== null ? (
-                        <Text style={styles.chipNumber}>
-                          {`${badge.origin ? ' ' : ''}${String(badge.number).padStart(badge.national ? 4 : 3, '0')}`}
-                        </Text>
+                        <Text style={styles.chipNumber}>{`${badge.origin ? ' ' : ''}#${badge.number}`}</Text>
                       ) : null}
                     </Text>
                   ) : (
