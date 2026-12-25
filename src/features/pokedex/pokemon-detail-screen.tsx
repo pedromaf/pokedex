@@ -1,0 +1,368 @@
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Chip } from '@/components/chip';
+import { EmptyState } from '@/components/empty-state';
+import { LoadError } from '@/components/load-error';
+import { LoadingState } from '@/components/loading-state';
+import { Screen } from '@/components/screen';
+import { ShinyLabel } from '@/components/shiny-icon';
+import { useHover } from '@/components/use-hover';
+import { useAssetManifest } from '@/data/assets/use-asset-manifest';
+import { usePokedataCommon, usePokedataSpecies } from '@/data/pokedata';
+import { type ReferenceData, useReferenceData } from '@/data/reference';
+import { type PokedataPokemon } from '@/domain/pokedata';
+import { PokemonSprite } from '@/features/assets/pokemon-sprite';
+import { useCry } from '@/features/assets/use-cry';
+import { colors, radius, spacing, useLayout } from '@/theme';
+
+import {
+  BreedingPanel,
+  DefensesPanel,
+  DexDataPanel,
+  EntriesPanel,
+  NoData,
+  Panel,
+  StatsPanel,
+  TrainingPanel,
+} from './detail-panels';
+import { nationalLabel } from './pokedex-screen';
+import { TypeBadge } from './type-badge';
+
+type Props = { speciesId: number; pokemonId: number | null };
+
+function titleCase(slug: string): string {
+  return slug
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function useVarietyForms(reference: ReferenceData | undefined, speciesId: number) {
+  return useMemo(() => {
+    const bySlug = new Map<string, number>();
+    let fallback: number | null = null;
+    for (const form of reference?.forms.values() ?? []) {
+      if (form.speciesId !== speciesId) continue;
+      if (form.isDefault && fallback === null) fallback = form.id;
+      if (!bySlug.has(form.slug)) bySlug.set(form.slug, form.id);
+    }
+    return { bySlug, fallback };
+  }, [reference, speciesId]);
+}
+
+export function PokemonDetailScreen({ speciesId, pokemonId }: Props) {
+  const { t } = useTranslation();
+  const { desktop } = useLayout();
+  const reference = useReferenceData();
+  const common = usePokedataCommon();
+  const valid = Number.isInteger(speciesId) && speciesId > 0;
+  const details = usePokedataSpecies(valid ? speciesId : null);
+  const [shiny, setShiny] = useState(false);
+  const forms = useVarietyForms(reference.data, speciesId);
+  const { data: manifest } = useAssetManifest();
+
+  const species = reference.data?.species.get(speciesId);
+  const name = species?.name ?? '';
+
+  if (reference.error || common.error || details.error)
+    return (
+      <Screen title={t('tabs.pokedex')} backTo="/pokedex">
+        <LoadError />
+      </Screen>
+    );
+  if (manifest && !manifest.pokedata)
+    return (
+      <Screen title={name || t('tabs.pokedex')} backTo="/pokedex">
+        <EmptyState message={t('pokedex.noData')} />
+      </Screen>
+    );
+  if (!reference.data || (valid && species && (!common.data || !details.data)))
+    return (
+      <Screen title={name || t('tabs.pokedex')} backTo="/pokedex">
+        <LoadingState />
+      </Screen>
+    );
+  if (!species || !common.data || !details.data)
+    return (
+      <Screen title={t('tabs.pokedex')} backTo="/pokedex">
+        <EmptyState message={t('pokedex.notFound')} />
+      </Screen>
+    );
+
+  const data = details.data;
+  const pokemon = data.pokemon.find((entry) => entry.id === pokemonId) ?? data.pokemon[0];
+  const label = (entry: PokedataPokemon) => {
+    if (entry.isDefault) return t('pokedex.defaultForm');
+    const formId = forms.bySlug.get(entry.slug);
+    const formName = formId !== undefined ? reference.data?.forms.get(formId)?.formName : null;
+    return formName ?? titleCase(entry.slug.replace(`${species.slug}-`, ''));
+  };
+  const varietyFormId = pokemon ? forms.bySlug.get(pokemon.slug) : undefined;
+  const spriteFormId =
+    (varietyFormId !== undefined && manifest?.forms[String(varietyFormId)]?.sprite ? varietyFormId : null) ??
+    forms.fallback ??
+    speciesId;
+  const previous = reference.data.species.get(speciesId - 1);
+  const next = reference.data.species.get(speciesId + 1);
+  const open = (id: number) => router.replace({ pathname: '/pokedex/detail', params: { id: String(id) } });
+
+  return (
+    <Screen
+      title={name}
+      documentTitle={name}
+      subtitle={[nationalLabel(speciesId), data.genus].filter(Boolean).join(' · ')}
+      backTo="/pokedex"
+      actions={
+        <View style={styles.pager}>
+          {previous ? (
+            <PagerButton
+              label={`‹ ${nationalLabel(previous.id)}`}
+              hint={previous.name}
+              onPress={() => open(previous.id)}
+              testID="pokedex-previous"
+            />
+          ) : null}
+          {next ? (
+            <PagerButton
+              label={`${nationalLabel(next.id)} ›`}
+              hint={next.name}
+              onPress={() => open(next.id)}
+              testID="pokedex-next"
+            />
+          ) : null}
+        </View>
+      }>
+      <ScrollView contentContainerStyle={styles.content}>
+        {data.pokemon.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.forms}>
+            {data.pokemon.map((entry) => (
+              <Chip
+                key={entry.id}
+                label={label(entry)}
+                selected={entry.id === pokemon?.id}
+                onPress={() => router.setParams({ pokemon: entry.isDefault ? undefined : String(entry.id) })}
+                testID={`pokedex-form-${entry.slug}`}
+              />
+            ))}
+          </ScrollView>
+        ) : null}
+        {pokemon ? (
+          <>
+            <View style={[styles.row, !desktop && styles.column]}>
+              <Hero
+                formId={spriteFormId}
+                shiny={shiny}
+                onToggleShiny={() => setShiny((value) => !value)}
+                types={pokemon.types.map((typeId) => common.data.types[typeId]?.slug ?? '')}
+                wide={desktop}
+              />
+              <View style={styles.main}>
+                <DexDataPanel
+                  species={data}
+                  pokemon={pokemon}
+                  common={common.data}
+                  reference={reference.data}
+                  nationalLabel={nationalLabel(speciesId)}
+                />
+              </View>
+              <View style={[styles.side, desktop && styles.sideDesktop]}>
+                <TrainingPanel species={data} pokemon={pokemon} />
+                <BreedingPanel species={data} />
+              </View>
+            </View>
+            <View style={[styles.row, !desktop && styles.column]}>
+              <View style={styles.half}>
+                <StatsPanel pokemon={pokemon} />
+              </View>
+              <View style={styles.half}>
+                <DefensesPanel pokemon={pokemon} common={common.data} />
+              </View>
+            </View>
+          </>
+        ) : (
+          <Panel title={t('pokedex.sections.dexData')}>
+            <NoData />
+          </Panel>
+        )}
+        <EntriesPanel species={data} common={common.data} />
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function Hero({
+  formId,
+  shiny,
+  onToggleShiny,
+  types,
+  wide,
+}: {
+  formId: number;
+  shiny: boolean;
+  onToggleShiny: () => void;
+  types: string[];
+  wide: boolean;
+}) {
+  const { t } = useTranslation();
+  const cry = useCry(formId);
+
+  return (
+    <View style={[styles.hero, wide && styles.heroWide]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('settings.assets.playCry')}
+        onPress={cry.play}
+        disabled={!cry.available}>
+        <PokemonSprite formId={formId} shiny={shiny} size={wide ? 200 : 168} />
+      </Pressable>
+      <View style={styles.heroTypes}>
+        {types.map((slug) => (
+          <TypeBadge key={slug} slug={slug} />
+        ))}
+      </View>
+      <View style={styles.heroActions}>
+        <Chip
+          label={t('settings.assets.playCry')}
+          selected={false}
+          onPress={cry.play}
+          testID="pokedex-play-cry"
+        />
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: shiny }}
+          onPress={onToggleShiny}
+          style={[styles.shinyToggle, shiny && styles.shinyToggleActive]}
+          testID="pokedex-shiny">
+          <ShinyLabel label={t('boxes.pokemon.shiny')} active={shiny} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function PagerButton({
+  label,
+  hint,
+  onPress,
+  testID,
+}: {
+  label: string;
+  hint: string;
+  onPress: () => void;
+  testID: string;
+}) {
+  const { hovered, hoverProps } = useHover();
+  const { desktop } = useLayout();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${label} ${hint}`}
+      onPress={onPress}
+      {...hoverProps}
+      style={[styles.pagerButton, hovered && styles.pagerButtonHovered]}
+      testID={testID}>
+      <Text style={styles.pagerLabel}>{label}</Text>
+      {desktop ? (
+        <Text style={styles.pagerHint} numberOfLines={1}>
+          {hint}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    gap: spacing.lg,
+    paddingBottom: spacing.xxl,
+  },
+  forms: {
+    gap: spacing.xs,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: spacing.lg,
+    alignItems: 'stretch',
+  },
+  column: {
+    flexDirection: 'column',
+  },
+  main: {
+    flex: 1.3,
+  },
+  side: {
+    gap: spacing.lg,
+  },
+  sideDesktop: {
+    flex: 1,
+  },
+  half: {
+    flex: 1,
+  },
+  hero: {
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  heroWide: {
+    width: 260,
+    alignSelf: 'flex-start',
+    marginTop: 26,
+  },
+  heroTypes: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  heroActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  shinyToggle: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+  },
+  shinyToggleActive: {
+    borderColor: colors.shiny,
+  },
+  pager: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  pagerButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    alignItems: 'center',
+    maxWidth: 140,
+  },
+  pagerButtonHovered: {
+    borderColor: colors.textMuted,
+  },
+  pagerLabel: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  pagerHint: {
+    color: colors.textMuted,
+    fontSize: 11,
+  },
+});

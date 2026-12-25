@@ -20,7 +20,8 @@
     "livingDex": "Living Dex",
     "storage": "Caixas",
     "settings": "Configurações",
-    "settingsShort": "Ajustes"
+    "settingsShort": "Ajustes",
+    "pokedex": "Pokédex"
   },
   "settings": {
     "assets": {
@@ -386,5 +387,77 @@
     "errorMessage": "Esta tela encontrou um erro inesperado. Tente de novo; se continuar, volte para o início.",
     "retry": "Tentar de novo",
     "goHome": "Ir para o início"
+  },
+  "types": {
+    "normal": "Normal",
+    "fighting": "Lutador",
+    "flying": "Voador",
+    "poison": "Venenoso",
+    "ground": "Terrestre",
+    "rock": "Pedra",
+    "bug": "Inseto",
+    "ghost": "Fantasma",
+    "steel": "Metálico",
+    "fire": "Fogo",
+    "water": "Água",
+    "grass": "Planta",
+    "electric": "Elétrico",
+    "psychic": "Psíquico",
+    "ice": "Gelo",
+    "dragon": "Dragão",
+    "dark": "Sombrio",
+    "fairy": "Fada",
+    "stellar": "Astral"
+  },
+  "pokedex": {
+    "search": "Buscar por nome ou número",
+    "count_one": "{{count}} Pokémon",
+    "count_other": "{{count}} Pokémon",
+    "noResults": "Nenhum Pokémon encontrado.",
+    "noData": "Sem dados disponíveis",
+    "notFound": "Pokémon não encontrado.",
+    "defaultForm": "Padrão",
+    "openDetails": "Ver na Pokédex",
+    "sections": {
+      "dexData": "Dados da Pokédex",
+      "training": "Treinamento",
+      "breeding": "Reprodução",
+      "stats": "Atributos base",
+      "defenses": "Defesas por tipo",
+      "entries": "Entradas da Pokédex",
+      "evolution": "Evolução",
+      "moves": "Golpes",
+      "locations": "Onde encontrar"
+    },
+    "fields": {
+      "national": "Nº nacional",
+      "type": "Tipo",
+      "species": "Espécie",
+      "height": "Altura",
+      "weight": "Peso",
+      "abilities": "Habilidades",
+      "hidden": "{{name}} (oculta)",
+      "localNumbers": "Números locais",
+      "evYield": "EVs",
+      "catchRate": "Taxa de captura",
+      "friendship": "Amizade base",
+      "baseExp": "Experiência base",
+      "growthRate": "Crescimento",
+      "eggGroups": "Grupos de ovo",
+      "gender": "Gênero",
+      "eggCycles": "Ciclos de ovo"
+    },
+    "genderless": "Sem gênero",
+    "genderRatio": "{{male}}% ♂ · {{female}}% ♀",
+    "stats": {
+      "hp": "PS",
+      "attack": "Ataque",
+      "defense": "Defesa",
+      "specialAttack": "Ataque Especial",
+      "specialDefense": "Defesa Especial",
+      "speed": "Velocidade",
+      "total": "Total"
+    },
+    "defensesHint": "Multiplicador do dano recebido de cada tipo de golpe."
   }
 }
