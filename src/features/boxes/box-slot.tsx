@@ -81,7 +81,9 @@ function BoxSlotView({
               {pokemon ? (
                 <View style={[styles.content, dragging && styles.dragging]} pointerEvents="none">
                   <PokemonSprite formId={pokemon.formId} shiny={pokemon.isShiny} size={size - 6} />
-                  {pokemon.isShiny ? <Text style={styles.shiny}>★</Text> : null}
+                  {pokemon.isShiny ? (
+                    <Text style={[styles.shiny, { fontSize: Math.max(11, Math.round(size * 0.14)) }]}>★</Text>
+                  ) : null}
                 </View>
               ) : null}
               {pokemon && pointerOver && !dragging && size >= NAME_MIN_SIZE ? (
