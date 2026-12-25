@@ -76,6 +76,7 @@ type ModalHeaderProps = {
   eyebrow?: string;
   subtitle?: ReactNode;
   leading?: ReactNode;
+  trailing?: ReactNode;
   onClose: () => void;
   closeTestID?: string;
   children?: ReactNode;
@@ -86,6 +87,7 @@ export function ModalHeader({
   eyebrow,
   subtitle,
   leading,
+  trailing,
   onClose,
   closeTestID,
   children,
@@ -103,6 +105,7 @@ export function ModalHeader({
           </Text>
           {typeof subtitle === 'string' ? <Text style={styles.subtitle}>{subtitle}</Text> : subtitle}
         </View>
+        {trailing}
         <CloseButton onPress={onClose} testID={closeTestID} />
       </View>
       {children}

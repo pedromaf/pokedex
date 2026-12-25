@@ -4,15 +4,16 @@ import { View } from 'react-native';
 
 import { assetUri } from '@/data/assets/asset-uri';
 import { useAssetManifest } from '@/data/assets/use-asset-manifest';
+import { colors } from '@/theme';
 
 type MarkName = 'alpha' | 'gigantamax';
 
 type MarkProps = {
   size?: number;
-  dimmed?: boolean;
+  muted?: boolean;
 };
 
-function MarkImage({ name, size = 14, dimmed = false }: MarkProps & { name: MarkName }) {
+function MarkImage({ name, size = 14, muted = false }: MarkProps & { name: MarkName }) {
   const { data: manifest } = useAssetManifest();
   const [failed, setFailed] = useState<string | null>(null);
   const uri = assetUri('sprites', manifest?.marks?.[name]);
@@ -22,7 +23,8 @@ function MarkImage({ name, size = 14, dimmed = false }: MarkProps & { name: Mark
   return (
     <Image
       source={{ uri }}
-      style={{ width: size, height: size, opacity: dimmed ? 0.35 : 1 }}
+      style={{ width: size, height: size }}
+      tintColor={muted ? colors.textMuted : undefined}
       contentFit="contain"
       cachePolicy="disk"
       recyclingKey={name}

@@ -10,7 +10,9 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { SelectField } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
 import { Toggle } from '@/components/toggle';
-import { ShinyLabel } from '@/components/shiny-icon';
+import { useHover } from '@/components/use-hover';
+import { useWebTitle } from '@/components/use-web-title';
+import { ShinyIcon } from '@/components/shiny-icon';
 import { AlphaIcon, GigantamaxIcon } from '@/components/special-marks';
 import { type FormGender, type ReferenceData } from '@/data/reference';
 import { type OwnedPokemon, type PokemonDetails } from '@/data/storage';
@@ -28,7 +30,7 @@ import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
 import { formLabel } from '@/features/dex/form-label';
 import { openPokedexDetail, PokedexLink } from '@/features/pokedex/pokedex-link';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 type PokemonSheetProps = {
   pokemon: OwnedPokemon | null;
@@ -379,62 +381,40 @@ function PokemonDetailsForm({
     },
   );
 
-  const switches: SheetField[] = [
-    {
-      key: 'shiny',
-      node: (
-        <>
-          <ShinyLabel label={t('boxes.pokemon.shiny')} active={isShiny} />
-          <Toggle
-            value={isShiny}
-            onValueChange={setIsShiny}
-            color={colors.shiny}
-            accessibilityLabel={t('boxes.pokemon.shiny')}
-          />
-        </>
-      ),
-    },
-  ];
-  if (canAlpha) {
-    switches.push({
-      key: 'alpha',
-      node: (
-        <>
-          <View style={styles.markLabel}>
-            <AlphaIcon size={16} />
-            <Text style={styles.switchLabel}>{t('boxes.pokemon.alpha')}</Text>
-          </View>
-          <Toggle
-            value={isAlpha}
-            onValueChange={setIsAlpha}
-            color={colors.alpha}
-            accessibilityLabel={t('boxes.pokemon.alpha')}
-            testID="pokemon-alpha"
-          />
-        </>
-      ),
-    });
-  }
-  if (canGigantamax) {
-    switches.push({
-      key: 'gigantamax',
-      node: (
-        <>
-          <View style={styles.markLabel}>
-            <GigantamaxIcon size={16} />
-            <Text style={styles.switchLabel}>{t('boxes.pokemon.gigantamax')}</Text>
-          </View>
-          <Toggle
-            value={hasGigantamax}
-            onValueChange={setHasGigantamax}
-            color={colors.gigantamax}
-            accessibilityLabel={t('boxes.pokemon.gigantamax')}
-            testID="pokemon-gigantamax"
-          />
-        </>
-      ),
-    });
-  }
+  const markToggles = (
+    <View style={styles.marks}>
+      <MarkToggle
+        label={t('boxes.pokemon.shiny')}
+        active={isShiny}
+        tint={colors.shiny}
+        onPress={() => setIsShiny((value) => !value)}
+        testID="pokemon-shiny">
+        <ShinyIcon size={20} color={isShiny ? colors.shiny : colors.textMuted} />
+      </MarkToggle>
+      {canAlpha ? (
+        <MarkToggle
+          label={t('boxes.pokemon.alpha')}
+          active={isAlpha}
+          tint={colors.alpha}
+          onPress={() => setIsAlpha((value) => !value)}
+          testID="pokemon-alpha">
+          <AlphaIcon size={22} muted={!isAlpha} />
+        </MarkToggle>
+      ) : null}
+      {canGigantamax ? (
+        <MarkToggle
+          label={t('boxes.pokemon.gigantamax')}
+          active={hasGigantamax}
+          tint={colors.gigantamax}
+          onPress={() => setHasGigantamax((value) => !value)}
+          testID="pokemon-gigantamax">
+          <GigantamaxIcon size={22} muted={!hasGigantamax} />
+        </MarkToggle>
+      ) : null}
+    </View>
+  );
+
+  const switches: SheetField[] = [];
   switches.push({
     key: 'living-dex',
     node: (
@@ -476,17 +456,13 @@ function PokemonDetailsForm({
                 <BallIcon slug={ball.slug} size={28} />
               </View>
             ) : null}
-            {isAlpha || (canGigantamax && hasGigantamax) ? (
-              <View style={styles.headerMarks}>
-                {isAlpha ? <AlphaIcon size={22} /> : null}
-                {canGigantamax && hasGigantamax ? <GigantamaxIcon size={22} /> : null}
-              </View>
-            ) : null}
           </Pressable>
         }
+        trailing={wide ? markToggles : undefined}
         onClose={onClose}
-        closeTestID="pokemon-sheet-close"
-      />
+        closeTestID="pokemon-sheet-close">
+        {wide ? null : markToggles}
+      </ModalHeader>
       <ModalBody>
         {pairUp(fields, wide).map((row) => (
           <View key={row.map((field) => field.key).join('-')} style={pair}>
@@ -540,12 +516,6 @@ const styles = StyleSheet.create({
     right: -4,
     bottom: -2,
   },
-  headerMarks: {
-    position: 'absolute',
-    right: -4,
-    top: 0,
-    gap: 2,
-  },
   subtitle: {
     color: colors.textMuted,
   },
@@ -583,13 +553,57 @@ const styles = StyleSheet.create({
   switchLabel: {
     color: colors.text,
   },
-  markLabel: {
+  marks: {
     flexDirection: 'row',
-    alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: spacing.xs,
+  },
+  markToggle: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markToggleHovered: {
+    backgroundColor: colors.surfaceRaised,
   },
   notes: {
     minHeight: 80,
     textAlignVertical: 'top',
   },
 });
+
+type MarkToggleProps = {
+  label: string;
+  active: boolean;
+  tint: string;
+  onPress: () => void;
+  testID: string;
+  children: ReactNode;
+};
+
+function MarkToggle({ label, active, tint, onPress, testID, children }: MarkToggleProps) {
+  const { hovered, hoverProps } = useHover();
+  const titleRef = useWebTitle(label);
+
+  return (
+    <Pressable
+      ref={titleRef}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: active }}
+      onPress={onPress}
+      testID={testID}
+      {...hoverProps}
+      style={[
+        styles.markToggle,
+        hovered && styles.markToggleHovered,
+        active && { borderColor: tint, backgroundColor: `${tint}26` },
+      ]}>
+      {children}
+    </Pressable>
+  );
+}
