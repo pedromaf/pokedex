@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { useReferenceData } from '@/data/reference';
 import { homeBoxIds, useOwnedPokemon, useStorages } from '@/data/storage';
@@ -31,17 +31,12 @@ export function useHomeDex() {
     [reference.data],
   );
 
-  const entriesOf = useMemo(() => {
-    const cache = new Map<HomeDexId, HomeDexEntry[]>();
-    return (id: HomeDexId): HomeDexEntry[] => {
-      if (id === NATIONAL_DEX) return national ?? [];
-      const cached = cache.get(id);
-      if (cached) return cached;
-      const entries = pokedexEntries(reference.data?.dexNumbers.get(id));
-      cache.set(id, entries);
-      return entries;
-    };
-  }, [national, reference.data]);
+  const dexNumbers = reference.data?.dexNumbers;
+  const entriesOf = useCallback(
+    (id: HomeDexId): HomeDexEntry[] =>
+      id === NATIONAL_DEX ? (national ?? []) : pokedexEntries(dexNumbers?.get(id)),
+    [national, dexNumbers],
+  );
 
   return {
     registered,
