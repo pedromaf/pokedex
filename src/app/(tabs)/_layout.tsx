@@ -63,7 +63,11 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="settings"
-        options={{ title: t('tabs.settings'), tabBarIcon: tabIcon('cog-outline') }}
+        options={{
+          title: t('tabs.settings'),
+          tabBarLabel: t('tabs.settingsShort'),
+          tabBarIcon: tabIcon('cog-outline'),
+        }}
       />
     </Tabs>
   );
