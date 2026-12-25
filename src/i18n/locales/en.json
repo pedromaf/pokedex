@@ -21,7 +21,8 @@
     "storage": "Boxes",
     "settings": "Settings",
     "settingsShort": "Settings",
-    "pokedex": "Pokédex"
+    "pokedex": "Pokémon Data",
+    "pokedexShort": "Data"
   },
   "settings": {
     "assets": {
@@ -417,7 +418,7 @@
     "noData": "No data available",
     "notFound": "Pokémon not found.",
     "defaultForm": "Default",
-    "openDetails": "Open in the Pokédex",
+    "openDetails": "Open in Pokémon Data",
     "sections": {
       "dexData": "Pokédex data",
       "training": "Training",
