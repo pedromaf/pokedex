@@ -9,7 +9,6 @@ import { ModalBody, ModalCard, ModalFooter, ModalHeader, useModalLayout } from '
 import { SegmentedControl } from '@/components/segmented-control';
 import { SelectField } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
-import { Toggle } from '@/components/toggle';
 import { useHover } from '@/components/use-hover';
 import { useWebTitle } from '@/components/use-web-title';
 import { ShinyIcon } from '@/components/shiny-icon';
@@ -159,7 +158,6 @@ function PokemonDetailsForm({
   const [otName, setOtName] = useState(pokemon.otName ?? '');
   const [otId, setOtId] = useState(pokemon.otId ?? '');
   const [notes, setNotes] = useState(pokemon.notes ?? '');
-  const [countsForLivingDex, setCountsForLivingDex] = useState(pokemon.countsForLivingDex);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const ball = reference.balls.find((candidate) => candidate.id === ballId);
 
@@ -176,8 +174,7 @@ function PokemonDetailsForm({
     originDexNational !== pokemon.originDexNational ||
     otName !== (pokemon.otName ?? '') ||
     otId !== (pokemon.otId ?? '') ||
-    notes !== (pokemon.notes ?? '') ||
-    countsForLivingDex !== pokemon.countsForLivingDex;
+    notes !== (pokemon.notes ?? '');
 
   useEffect(() => {
     onDirtyChange(dirty);
@@ -235,7 +232,6 @@ function PokemonDetailsForm({
       otName: otName.trim() || null,
       otId: otId.trim() || null,
       notes: notes.trim() || null,
-      countsForLivingDex,
     });
   }
 
@@ -439,21 +435,6 @@ function PokemonDetailsForm({
     </View>
   );
 
-  const switches: SheetField[] = [];
-  switches.push({
-    key: 'living-dex',
-    node: (
-      <>
-        <Text style={styles.switchLabel}>{t('boxes.pokemon.countsForLivingDex')}</Text>
-        <Toggle
-          value={countsForLivingDex}
-          onValueChange={setCountsForLivingDex}
-          accessibilityLabel={t('boxes.pokemon.countsForLivingDex')}
-        />
-      </>
-    ),
-  });
-
   return (
     <>
       <ModalHeader
@@ -506,16 +487,6 @@ function PokemonDetailsForm({
           multiline
           style={styles.notes}
         />
-        {pairUp(switches, wide).map((row) => (
-          <View key={row.map((field) => field.key).join('-')} style={pair}>
-            {row.map((field) => (
-              <View key={field.key} style={[styles.switchRow, half]}>
-                {field.node}
-              </View>
-            ))}
-            {wide && row.length === 1 ? <View style={half} /> : null}
-          </View>
-        ))}
         {wide ? null : sideActions}
       </ModalBody>
       <ModalFooter>
@@ -569,14 +540,6 @@ const styles = StyleSheet.create({
   },
   spacer: {
     flex: 1,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  switchLabel: {
-    color: colors.text,
   },
   marks: {
     flexDirection: 'row',
