@@ -8,6 +8,7 @@ import { spacing, useLayout } from '@/theme';
 
 type BoxSearchBarProps = {
   filter: BoxFilter;
+  storageLabel: string;
   searching: boolean;
   resultCount: number;
   onChange: (filter: BoxFilter) => void;
@@ -17,6 +18,7 @@ type BoxSearchBarProps = {
 
 export function BoxSearchBar({
   filter,
+  storageLabel,
   searching,
   resultCount,
   onChange,
@@ -33,7 +35,9 @@ export function BoxSearchBar({
         <SearchField
           value={filter.text}
           onChangeText={(text) => onChange({ ...filter, text })}
-          placeholder={t('boxes.search.placeholder')}
+          placeholder={t(desktop ? 'boxes.search.placeholder' : 'boxes.search.placeholderShort', {
+            storage: storageLabel,
+          })}
           clearLabel={t('boxes.search.clear')}
           testID="box-search-input"
         />

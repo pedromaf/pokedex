@@ -80,23 +80,25 @@ export function LivingFormsSheet({
         }
         onClose={onClose}
         closeTestID="living-forms-close">
-        {entry.formIds.some((formId) => obtained.has(formId)) ? (
-          <View style={styles.bulk}>
-            <Button
-              label={t('livingDex.searchSpecies')}
-              variant="secondary"
-              onPress={() => onSearchSpecies(entry.speciesId)}
-              testID="living-search-species"
-            />
-          </View>
-        ) : null}
-        <AddMissing
-          forms={entry.formIds.flatMap((formId) => {
-            const form = forms.get(formId);
-            return form && !obtained.has(formId) ? [form] : [];
-          })}
-          mode={mode}
-        />
+        <View style={styles.headerActions}>
+          {entry.formIds.some((formId) => obtained.has(formId)) ? (
+            <View style={styles.bulk}>
+              <Button
+                label={t('livingDex.searchSpecies')}
+                variant="secondary"
+                onPress={() => onSearchSpecies(entry.speciesId)}
+                testID="living-search-species"
+              />
+            </View>
+          ) : null}
+          <AddMissing
+            forms={entry.formIds.flatMap((formId) => {
+              const form = forms.get(formId);
+              return form && !obtained.has(formId) ? [form] : [];
+            })}
+            mode={mode}
+          />
+        </View>
       </ModalHeader>
       <ModalBody contentContainerStyle={[styles.list, grid && styles.grid]}>
         {entry.formIds.map((formId) => {
@@ -258,6 +260,12 @@ function FormRow({ form, mode, pokemon, location, onSearch, compact }: FormRowPr
 }
 
 const styles = StyleSheet.create({
+  headerActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
   bulk: {
     alignItems: 'flex-start',
     gap: spacing.xs,
