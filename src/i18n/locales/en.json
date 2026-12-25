@@ -214,7 +214,8 @@
         "title": "Discard changes?",
         "message": "The changes to this Pokémon have not been saved.",
         "confirm": "Discard"
-      }
+      },
+      "gender": "Gender"
     },
     "openOverview": "Shows all boxes",
     "backToBox": "Back to the box",

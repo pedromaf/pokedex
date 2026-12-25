@@ -172,15 +172,18 @@ function PokemonDetailsForm({
           />
         </View>
         {chooseGender ? (
-          <SegmentedControl<GenderOption>
-            options={[
-              { value: 'male', label: t('dex.forms.male') },
-              { value: 'female', label: t('dex.forms.female') },
-              { value: 'unknown', label: t('boxes.pokemon.genderUnknown') },
-            ]}
-            value={gender ?? 'unknown'}
-            onChange={(value) => setGender(value === 'unknown' ? null : value)}
-          />
+          <View style={styles.field}>
+            <Text style={styles.fieldLabel}>{t('boxes.pokemon.gender')}</Text>
+            <SegmentedControl<GenderOption>
+              options={[
+                { value: 'male', label: t('dex.forms.male') },
+                { value: 'female', label: t('dex.forms.female') },
+                { value: 'unknown', label: t('boxes.pokemon.genderUnknown') },
+              ]}
+              value={gender ?? 'unknown'}
+              onChange={(value) => setGender(value === 'unknown' ? null : value)}
+            />
+          </View>
         ) : null}
         <SelectField
           label={t('boxes.pokemon.ball')}
@@ -233,7 +236,6 @@ function PokemonDetailsForm({
             accessibilityLabel={t('boxes.pokemon.countsForLivingDex')}
           />
         </View>
-        <Button label={t('common.save')} onPress={save} testID="pokemon-save" />
         {canSendToHome ? (
           <Button
             label={t('boxes.pokemon.sendToHome')}
@@ -257,6 +259,9 @@ function PokemonDetailsForm({
           />
         )}
       </ScrollView>
+      <View style={styles.footer}>
+        <Button label={t('common.save')} onPress={save} block testID="pokemon-save" />
+      </View>
     </>
   );
 }
@@ -308,6 +313,19 @@ const styles = StyleSheet.create({
   fields: {
     gap: spacing.md,
     paddingBottom: spacing.md,
+  },
+  field: {
+    gap: spacing.xs,
+  },
+  fieldLabel: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  footer: {
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
   switchRow: {
     flexDirection: 'row',
