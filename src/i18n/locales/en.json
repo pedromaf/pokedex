@@ -202,7 +202,12 @@
       "unboxed": "Not in a box",
       "sendToHome": "Send to HOME",
       "delete": "Delete",
-      "confirmDelete": "Confirm deletion"
+      "confirmDelete": "Confirm deletion",
+      "discard": {
+        "title": "Discard changes?",
+        "message": "The changes to this Pokémon have not been saved.",
+        "confirm": "Discard"
+      }
     },
     "openOverview": "Shows all boxes",
     "backToBox": "Back to the box",
