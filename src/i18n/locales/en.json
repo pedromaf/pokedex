@@ -156,7 +156,11 @@
       "female": "Female"
     },
     "search": "Search by name or number",
-    "catchAll": "Mark all as caught"
+    "catchAll": "Mark all as caught",
+    "emptyHint": {
+      "pointer": "Click a Pokémon to mark it seen, again for caught and once more to clear it. Hold the click to open its forms and shiny.",
+      "touch": "Tap a Pokémon to mark it seen, again for caught and once more to clear it. Hold to open its forms and shiny."
+    }
   },
   "boxes": {
     "home": "Pokémon HOME",

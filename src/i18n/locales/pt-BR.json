@@ -156,7 +156,11 @@
       "female": "Fêmea"
     },
     "search": "Buscar por nome ou número",
-    "catchAll": "Marcar todas como capturadas"
+    "catchAll": "Marcar todas como capturadas",
+    "emptyHint": {
+      "pointer": "Clique num Pokémon para marcar como visto, de novo para capturado e mais uma vez para limpar. Segure o clique para abrir as formas e o shiny.",
+      "touch": "Toque num Pokémon para marcar como visto, de novo para capturado e mais uma vez para limpar. Segure para abrir as formas e o shiny."
+    }
   },
   "boxes": {
     "home": "Pokémon HOME",
