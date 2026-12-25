@@ -516,7 +516,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         canCloseTabs={tabCount(workspace) > 1}
         focused={split && workspace.activeGroup === groupIndex}
         keyboard={workspace.activeGroup === groupIndex}
-        fillHeight={desktop}
+        fillHeight
         storage={storage}
         sandbox={drafting}
         changedSlots={sandbox.diff?.changedSlots ?? null}
@@ -563,7 +563,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         </Text>
       ) : null}
       <DragProvider onDrop={handleDrop}>
-        <View style={[styles.panes, desktop && styles.panesFill, split && styles.panesSplit]}>{panes}</View>
+        <View style={[styles.panes, styles.panesFill, split && styles.panesSplit]}>{panes}</View>
         {drafting ? null : <TrashZone desktop={desktop} />}
       </DragProvider>
       <AddPokemonSheet
