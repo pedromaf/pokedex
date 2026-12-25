@@ -12,6 +12,7 @@ export type SelectOption<T extends string | number> = {
   value: T;
   label: string;
   detail?: string;
+  icon?: ReactNode;
 };
 
 type SelectFieldProps<T extends string | number> = {
@@ -56,9 +57,12 @@ export function SelectField<T extends string | number>({
         onPress={() => setOpen(true)}
         style={styles.input}
         testID={testID}>
-        <Text style={selected ? styles.value : styles.placeholder} numberOfLines={1}>
-          {selected?.label ?? placeholder}
-        </Text>
+        <View style={styles.inputContent}>
+          {selected?.icon}
+          <Text style={[selected ? styles.value : styles.placeholder, styles.inputText]} numberOfLines={1}>
+            {selected?.label ?? placeholder}
+          </Text>
+        </View>
         <Text style={styles.chevron}>▾</Text>
       </Pressable>
       <ModalCard visible={open} onRequestClose={() => setOpen(false)} size="sm">
@@ -86,8 +90,13 @@ export function SelectField<T extends string | number>({
           }
           renderItem={({ item }) => (
             <Option selected={item.value === value} onPress={() => choose(item.value)}>
-              <Text style={styles.value}>{item.label}</Text>
-              {item.detail ? <Text style={styles.detail}>{item.detail}</Text> : null}
+              <View style={styles.optionContent}>
+                {item.icon}
+                <View style={styles.optionText}>
+                  <Text style={styles.value}>{item.label}</Text>
+                  {item.detail ? <Text style={styles.detail}>{item.detail}</Text> : null}
+                </View>
+              </View>
             </Option>
           )}
         />
@@ -146,6 +155,23 @@ const styles = StyleSheet.create({
   placeholder: {
     color: colors.textMuted,
     fontSize: 16,
+  },
+  inputContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  inputText: {
+    flexShrink: 1,
+  },
+  optionContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  optionText: {
+    flex: 1,
   },
   chevron: {
     color: colors.textMuted,

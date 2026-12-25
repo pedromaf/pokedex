@@ -13,6 +13,7 @@ export type AssetManifest = {
   generatedAt: string;
   sources: { sprites: string; cries: string };
   forms: Record<string, FormAssets>;
+  balls?: Record<string, string>;
   files: Record<string, string>;
 };
 
