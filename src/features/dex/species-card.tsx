@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useWebContextMenu } from '@/components/use-web-context-menu';
 import { type DexEntry, type EntryStatus } from '@/domain/dex';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { colors, radius, spacing } from '@/theme';
@@ -33,9 +34,11 @@ function SpeciesCardView({
   const formsTotal = entry.formIds.length;
   const multiForm = formsTotal > 1;
   const partial = multiForm && status === 'caught' && formsDone < formsTotal;
+  const menuRef = useWebContextMenu(() => onLongPress(entry));
 
   return (
     <Pressable
+      ref={menuRef}
       accessibilityRole="button"
       accessibilityLabel={status === 'none' ? name : `${name}, ${t(`dex.status.${status}`)}`}
       onPress={() => onPress(entry)}
