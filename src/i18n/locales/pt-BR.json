@@ -9,7 +9,6 @@
     "loading": "Carregando…",
     "loadError": "Não foi possível carregar. Verifique a conexão e tente de novo.",
     "saveError": "Não foi possível salvar. Tente de novo.",
-    "notFound": "Não encontrado.",
     "cancel": "Cancelar",
     "save": "Salvar",
     "search": "Buscar",
@@ -129,7 +128,9 @@
     "update": "Salvar alterações",
     "delete": "Excluir save",
     "confirmDelete": "Confirmar exclusão (apaga o progresso)",
-    "pickGame": "Escolha o jogo do novo save."
+    "pickGame": "Escolha o jogo do novo save.",
+    "missing": "Este save não existe mais ou não é da sua conta.",
+    "backToGames": "Ver jogos"
   },
   "dex": {
     "combined": "Combinada",

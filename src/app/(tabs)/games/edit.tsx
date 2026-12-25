@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
+import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { useDeleteSave, useSaves, useUpdateSave } from '@/data/saves';
@@ -31,7 +32,9 @@ export default function EditSaveScreen() {
           submitLabel={t('saveForm.update')}
           submitting={updateSave.isPending}
           error={updateSave.error || deleteSave.error ? t('common.saveError') : null}
-          onSubmit={(input) => updateSave.mutate({ id: save.id, ...input }, { onSuccess: () => router.back() })}
+          onSubmit={(input) =>
+            updateSave.mutate({ id: save.id, ...input }, { onSuccess: () => router.back() })
+          }
           footer={
             confirmingDelete ? (
               <Button
@@ -50,8 +53,19 @@ export default function EditSaveScreen() {
             )
           }
         />
+      ) : saves.isError || catalog.isError ? (
+        <LoadError />
+      ) : saves.isLoading || catalog.isLoading ? (
+        <EmptyState message={t('common.loading')} />
       ) : (
-        <EmptyState message={saves.isLoading || catalog.isLoading ? t('common.loading') : t('common.notFound')} />
+        <EmptyState
+          message={t('saveForm.missing')}
+          action={{
+            label: t('saveForm.backToGames'),
+            onPress: () => router.replace('/games'),
+            testID: 'save-missing-back',
+          }}
+        />
       )}
     </Screen>
   );

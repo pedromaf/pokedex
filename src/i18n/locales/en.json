@@ -9,7 +9,6 @@
     "loading": "Loading…",
     "loadError": "Could not load. Check your connection and try again.",
     "saveError": "Could not save. Try again.",
-    "notFound": "Not found.",
     "cancel": "Cancel",
     "save": "Save",
     "search": "Search",
@@ -129,7 +128,9 @@
     "update": "Save changes",
     "delete": "Delete save",
     "confirmDelete": "Confirm deletion (erases progress)",
-    "pickGame": "Choose the game for the new save."
+    "pickGame": "Choose the game for the new save.",
+    "missing": "This save no longer exists or belongs to another account.",
+    "backToGames": "See games"
   },
   "dex": {
     "combined": "Combined",
