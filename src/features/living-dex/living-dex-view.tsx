@@ -145,7 +145,7 @@ export function LivingDexView() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={styles.chipRow}
+          style={[styles.chipRow, desktop && styles.chipRowDesktop]}
           contentContainerStyle={styles.filters}>
           {filters.map((value) => (
             <Chip
@@ -237,6 +237,9 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 1,
   },
+  chipRowDesktop: {
+    flexShrink: 0,
+  },
   generationRow: {
     flexGrow: 0,
     flexShrink: 0,
@@ -250,6 +253,7 @@ const styles = StyleSheet.create({
   },
   controlsDesktop: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.lg,
   },
