@@ -1,10 +1,11 @@
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
+import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { useSaves } from '@/data/saves';
@@ -28,7 +29,20 @@ export default function SaveScreen() {
     const loading = saves.isLoading || catalog.isLoading;
     return (
       <Screen backTo="/games">
-        <EmptyState message={loading ? t('common.loading') : t('common.notFound')} />
+        {saves.isError || catalog.isError ? (
+          <LoadError />
+        ) : loading ? (
+          <EmptyState message={t('common.loading')} />
+        ) : (
+          <EmptyState
+            message={t('saveForm.missing')}
+            action={{
+              label: t('saveForm.backToGames'),
+              onPress: () => router.replace('/games'),
+              testID: 'save-missing-back',
+            }}
+          />
+        )}
       </Screen>
     );
   }

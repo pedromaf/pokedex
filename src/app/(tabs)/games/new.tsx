@@ -31,13 +31,13 @@ export default function NewSaveScreen() {
             })
           }
         />
-      ) : catalog.data && !groupParam ? (
+      ) : catalog.data ? (
         <GroupPicker
           groups={catalog.data}
           onPick={(picked) => router.setParams({ group: String(picked.id) })}
         />
       ) : (
-        <EmptyState message={catalog.isLoading ? t('common.loading') : t('common.notFound')} />
+        <EmptyState message={catalog.isError ? t('common.loadError') : t('common.loading')} />
       )}
     </Screen>
   );
