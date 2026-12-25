@@ -22,6 +22,8 @@ Universal Expo app (Android + web) backed by Supabase.
 | ← / → | Boxes | Previous or next box (or overview page) in the active pane |
 | / | Game dex, living dex | Focus search |
 | Esc | Search, sheets, dialogs | Clear search, close |
+| Enter | Add Pokémon search | Pick the first match |
+| Right-click | Game dex, living dex card | Open the forms and shiny sheet |
 
 ## Requirements
 
