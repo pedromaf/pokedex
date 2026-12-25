@@ -16,7 +16,9 @@ const SPRITES_COMMIT = 'd7b009d97244ac1454f6ef44ed808ad5b9f8edab';
 const CRIES_COMMIT = 'b3a9044bb839b5e3152aaa536c7b463a0fcf0140';
 const SPRITES_ROOT = 'sprites/pokemon/other/home';
 const CRIES_ROOT = 'cries/pokemon';
+const ITEMS_ROOT = 'sprites/items';
 const SPRITE_SIZE = 256;
+const ICON_SIZE = 64;
 const CONCURRENCY = 8;
 
 const run = promisify(execFile);
@@ -26,6 +28,7 @@ type Manifest = {
   generatedAt: string;
   sources: { sprites: string; cries: string };
   forms: Record<number, Record<string, string>>;
+  balls: Record<string, string>;
   files: Record<string, string>;
 };
 
@@ -90,6 +93,20 @@ async function loadForms(client: SupabaseClient): Promise<PlannedForm[]> {
   return forms;
 }
 
+async function loadBallJobs(client: SupabaseClient, itemFiles: ReadonlySet<string>) {
+  const { data, error } = await client.from('balls').select('slug').order('sort_order');
+  if (error) throw error;
+  const balls: Record<string, string> = {};
+  const jobs: AssetJob[] = [];
+  for (const { slug } of data) {
+    if (!itemFiles.has(`${slug}.png`)) continue;
+    const target = `balls/${slug}.webp`;
+    jobs.push({ type: 'icon', source: `${ITEMS_ROOT}/${slug}.png`, bucket: 'sprites', target });
+    balls[slug] = target;
+  }
+  return { jobs, balls };
+}
+
 async function mapLimit<T>(items: T[], limit: number, task: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
@@ -102,12 +119,14 @@ async function mapLimit<T>(items: T[], limit: number, task: (item: T) => Promise
 }
 
 function sourceUrl(job: AssetJob): string {
+  if (job.type === 'icon') return `https://raw.githubusercontent.com/PokeAPI/sprites/${SPRITES_COMMIT}/${job.source}`;
   return job.type === 'sprite'
     ? `https://raw.githubusercontent.com/PokeAPI/sprites/${SPRITES_COMMIT}/${SPRITES_ROOT}/${job.source}`
     : `https://raw.githubusercontent.com/PokeAPI/cries/${CRIES_COMMIT}/${CRIES_ROOT}/${job.source}`;
 }
 
 function rawCachePath(job: AssetJob): string {
+  if (job.type === 'icon') return `assets/raw/sprites-${SPRITES_COMMIT}/${job.source}`;
   return job.type === 'sprite'
     ? `assets/raw/sprites-${SPRITES_COMMIT}/${job.source}`
     : `assets/raw/cries-${CRIES_COMMIT}/${job.source}`;
@@ -115,6 +134,15 @@ function rawCachePath(job: AssetJob): string {
 
 async function convert(job: AssetJob, rawPath: string, outputPath: string): Promise<void> {
   await mkdir(dirname(outputPath), { recursive: true });
+  if (job.type === 'icon') {
+    const trimmed = await sharp(rawPath).trim().png().toBuffer({ resolveWithObject: true });
+    const scale = Math.max(1, Math.floor(ICON_SIZE / Math.max(trimmed.info.width, trimmed.info.height)));
+    await sharp(trimmed.data)
+      .resize(trimmed.info.width * scale, trimmed.info.height * scale, { kernel: 'nearest' })
+      .webp({ lossless: true })
+      .toFile(outputPath);
+    return;
+  }
   if (job.type === 'sprite') {
     await sharp(rawPath)
       .resize(SPRITE_SIZE, SPRITE_SIZE, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
@@ -143,12 +171,15 @@ async function main() {
   const forms = await loadForms(client);
   const spriteFiles = await listTree('PokeAPI/sprites', SPRITES_COMMIT, SPRITES_ROOT);
   const cryFiles = await listTree('PokeAPI/cries', CRIES_COMMIT, CRIES_ROOT);
+  const itemFiles = await listTree('PokeAPI/sprites', SPRITES_COMMIT, ITEMS_ROOT);
   const plan = planAssets(forms, spriteFiles, cryFiles);
-  console.log(`${forms.length} storable forms, ${plan.jobs.length} files to produce`);
+  const ballPlan = await loadBallJobs(client, itemFiles);
+  const jobs = [...plan.jobs, ...ballPlan.jobs];
+  console.log(`${forms.length} storable forms, ${jobs.length} files to produce`);
 
   let done = 0;
   const files: Record<string, string> = {};
-  await mapLimit(plan.jobs, CONCURRENCY, async (job) => {
+  await mapLimit(jobs, CONCURRENCY, async (job) => {
     const outputPath = join(distRoot, job.bucket, job.target);
     if (!existsSync(outputPath)) {
       const rawPath = await cachedFile(rawCachePath(job), sourceUrl(job));
@@ -156,18 +187,19 @@ async function main() {
     }
     files[`${job.bucket}/${job.target}`] = hashOf(await readFile(outputPath));
     done++;
-    if (done % 250 === 0) console.log(`  prepared ${done}/${plan.jobs.length}`);
+    if (done % 250 === 0) console.log(`  prepared ${done}/${jobs.length}`);
   });
 
   const manifest: Manifest = {
     generatedAt: new Date().toISOString(),
     sources: { sprites: SPRITES_COMMIT, cries: CRIES_COMMIT },
     forms: plan.forms as Manifest['forms'],
+    balls: ballPlan.balls,
     files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))),
   };
 
   const previous = await remoteManifest(client);
-  const changed = plan.jobs.filter((job) => {
+  const changed = jobs.filter((job) => {
     const key = `${job.bucket}/${job.target}`;
     return previous?.files[key] !== manifest.files[key];
   });
@@ -178,7 +210,7 @@ async function main() {
     const content = await readFile(join(distRoot, job.bucket, job.target));
     const { error } = await client.storage.from(job.bucket).upload(job.target, content, {
       upsert: true,
-      contentType: job.type === 'sprite' ? 'image/webp' : 'audio/mp4',
+      contentType: job.type === 'cry' ? 'audio/mp4' : 'image/webp',
       cacheControl: '86400',
     });
     if (error) throw new Error(`Upload of ${job.bucket}/${job.target} failed: ${error.message}`);

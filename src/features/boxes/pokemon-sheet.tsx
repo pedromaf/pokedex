@@ -19,6 +19,7 @@ import {
   TRAINER_NAME_MAX_LENGTH,
 } from '@/domain/game-limits';
 import { originDexOptions, type OriginPokedex } from '@/domain/origin';
+import { BallIcon } from '@/features/assets/ball-icon';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
 import { formLabel } from '@/features/dex/form-label';
@@ -122,6 +123,7 @@ function PokemonDetailsForm({
   const [notes, setNotes] = useState(pokemon.notes ?? '');
   const [countsForLivingDex, setCountsForLivingDex] = useState(pokemon.countsForLivingDex);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const ball = reference.balls.find((candidate) => candidate.id === ballId);
 
   const dirty =
     nickname !== (pokemon.nickname ?? '') ||
@@ -235,6 +237,7 @@ function PokemonDetailsForm({
           options={reference.balls.map((ball) => ({
             value: ball.id,
             label: ball.isHisuian ? t('boxes.pokemon.hisuianBall', { name: ball.name }) : ball.name,
+            icon: <BallIcon slug={ball.slug} size={22} />,
           }))}
           onChange={setBallId}
           testID="pokemon-ball"
@@ -321,6 +324,11 @@ function PokemonDetailsForm({
             accessibilityLabel={t('settings.assets.playCry')}
             onPress={play}>
             <PokemonSprite formId={pokemon.formId} shiny={isShiny} size={88} />
+            {ball ? (
+              <View style={styles.headerBall}>
+                <BallIcon slug={ball.slug} size={28} />
+              </View>
+            ) : null}
           </Pressable>
         }
         onClose={onClose}
@@ -383,6 +391,11 @@ function PokemonDetailsForm({
 }
 
 const styles = StyleSheet.create({
+  headerBall: {
+    position: 'absolute',
+    right: -4,
+    bottom: -2,
+  },
   subtitle: {
     color: colors.textMuted,
   },

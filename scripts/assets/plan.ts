@@ -3,7 +3,7 @@ import { type AssetForm, type CryVariant, resolveCrySource, resolveSpriteSource,
 export type PlannedForm = AssetForm & { slug: string };
 
 export type AssetJob = {
-  type: 'sprite' | 'cry';
+  type: 'sprite' | 'cry' | 'icon';
   source: string;
   bucket: 'sprites' | 'cries';
   target: string;
