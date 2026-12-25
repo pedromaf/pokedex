@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { LoadingState } from '@/components/loading-state';
@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { type Save, useSaves } from '@/data/saves';
 import { type CatalogGroup } from '@/domain/catalog';
+import { GENERATION_NUMERALS } from '@/domain/generations';
 import { useHover } from '@/components/use-hover';
 import { GameCovers } from '@/features/assets/game-cover';
 import { useSaveSummary } from '@/features/dex/use-save-summary';
@@ -39,28 +40,35 @@ export default function GamesScreen() {
     );
 
   const savesByGame = saves.data;
+  const gap = desktop ? spacing.lg : spacing.md;
+  const cardWidth = columns > 1 ? (contentWidth - gap * (columns - 1)) / columns : undefined;
+  const generations = [...new Set(catalog.data.map((group) => group.generationId))];
 
   return (
     <Screen title={t('tabs.games')}>
-      <FlatList
-        key={columns}
-        data={catalog.data}
-        numColumns={columns}
-        columnWrapperStyle={columns > 1 ? styles.row : undefined}
-        keyExtractor={(group) => String(group.id)}
-        contentContainerStyle={[styles.list, desktop && styles.listDesktop]}
-        renderItem={({ item }) => (
-          <View
-            style={
-              columns > 1 ? { width: (contentWidth - spacing.lg * (columns - 1)) / columns } : undefined
-            }>
-            <GroupCard
-              group={item}
-              saves={savesByGame.filter((save) => item.games.some((game) => game.id === save.gameId))}
-            />
+      <ScrollView contentContainerStyle={styles.list}>
+        {generations.map((generation) => (
+          <View key={generation} style={styles.section} testID={`games-generation-${generation}`}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              {t('games.generation', { number: GENERATION_NUMERALS[generation - 1] ?? generation })}
+            </Text>
+            <View style={[styles.grid, { gap }]}>
+              {catalog.data
+                .filter((group) => group.generationId === generation)
+                .map((group) => (
+                  <View key={group.id} style={cardWidth ? { width: cardWidth } : styles.fullWidth}>
+                    <GroupCard
+                      group={group}
+                      saves={savesByGame.filter((save) =>
+                        group.games.some((game) => game.id === save.gameId),
+                      )}
+                    />
+                  </View>
+                ))}
+            </View>
           </View>
-        )}
-      />
+        ))}
+      </ScrollView>
     </Screen>
   );
 }
@@ -150,11 +158,22 @@ function SaveRow({ save, group, gameName }: { save: Save; group: CatalogGroup; g
 }
 
 const styles = StyleSheet.create({
-  row: {
-    gap: spacing.lg,
+  section: {
+    gap: spacing.sm,
   },
-  listDesktop: {
-    gap: spacing.lg,
+  sectionTitle: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  fullWidth: {
+    width: '100%',
   },
   spacer: {
     flexGrow: 1,
@@ -163,7 +182,7 @@ const styles = StyleSheet.create({
     borderColor: colors.textMuted,
   },
   list: {
-    gap: spacing.md,
+    gap: spacing.xl,
     paddingBottom: spacing.xxl,
   },
   card: {

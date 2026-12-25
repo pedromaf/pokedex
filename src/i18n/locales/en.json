@@ -114,7 +114,8 @@
   },
   "games": {
     "newSave": "New save",
-    "noSaves": "No saves yet."
+    "noSaves": "No saves yet.",
+    "generation": "Generation {{number}}"
   },
   "saveForm": {
     "titleNew": "New save",
