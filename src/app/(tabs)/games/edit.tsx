@@ -20,9 +20,10 @@ export default function EditSaveScreen() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const save = saves.data?.find((candidate) => candidate.id === id);
   const group = save && catalog.data ? findGroupByGame(catalog.data, save.gameId) : undefined;
+  const gameName = group?.games.find((game) => game.id === save?.gameId)?.name ?? group?.name;
 
   return (
-    <Screen title={t('saveForm.titleEdit')} subtitle={group?.name} backTo="/games" size="narrow">
+    <Screen title={t('saveForm.titleEdit')} subtitle={gameName} backTo="/games" size="narrow">
       {save && group ? (
         <SaveForm
           games={group.games}
