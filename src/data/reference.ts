@@ -6,6 +6,8 @@ import { type Enums } from './database.types';
 import { fetchAll } from './fetch-all';
 import { supabase } from './supabase';
 
+const ALPHA_VERSION_GROUPS = new Set(['legends-arceus', 'legends-za', 'mega-dimension']);
+
 export type FormKind = Enums<'form_kind'>;
 export type FormGender = Enums<'form_gender'>;
 
@@ -57,6 +59,8 @@ export type ReferenceData = {
   versionGroups: ReadonlyMap<number, OriginVersionGroup>;
   pokedexes: readonly OriginPokedex[];
   dexNumbers: DexNumbers;
+  alphaSpecies: ReadonlySet<number>;
+  gigantamaxSpecies: ReadonlySet<number>;
   formOrder: (formId: number) => number;
 };
 
@@ -82,7 +86,7 @@ async function fetchReferenceData(): Promise<ReferenceData> {
       fetchAll((from, to) =>
         supabase
           .from('version_groups')
-          .select('id, name, short_name, generation_id, bank_compatible')
+          .select('id, slug, name, short_name, generation_id, bank_compatible')
           .order('id')
           .range(from, to),
       ),
@@ -180,6 +184,15 @@ async function fetchReferenceData(): Promise<ReferenceData> {
     dexNumbers.set(row.pokedex_id, numbers);
   }
 
+  const alphaDexes = new Set(
+    pokedexRows
+      .filter((row) => ALPHA_VERSION_GROUPS.has(versionGroups.get(row.version_group_id)?.slug ?? ''))
+      .map((row) => row.id),
+  );
+  const alphaSpecies = new Set(
+    entryRows.filter((row) => alphaDexes.has(row.pokedex_id)).map((row) => row.species_id),
+  );
+
   return {
     species,
     forms,
@@ -200,6 +213,10 @@ async function fetchReferenceData(): Promise<ReferenceData> {
       sortOrder: row.sort_order,
     })),
     dexNumbers,
+    alphaSpecies,
+    gigantamaxSpecies: new Set(
+      formRows.filter((row) => row.kind === 'gigantamax').map((row) => row.species_id),
+    ),
     formOrder: (formId) => forms.get(formId)?.sortOrder ?? Number.MAX_SAFE_INTEGER,
   };
 }

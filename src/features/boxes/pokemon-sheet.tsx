@@ -11,10 +11,13 @@ import { SelectField } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
 import { Toggle } from '@/components/toggle';
 import { ShinyLabel } from '@/components/shiny-icon';
+import { AlphaIcon, GigantamaxIcon } from '@/components/special-marks';
 import { type FormGender, type ReferenceData } from '@/data/reference';
 import { type OwnedPokemon, type PokemonDetails } from '@/data/storage';
 import {
   digitsOnly,
+  levelInput,
+  parseLevel,
   NICKNAME_MAX_LENGTH,
   TRAINER_ID_MAX_LENGTH,
   TRAINER_NAME_MAX_LENGTH,
@@ -138,6 +141,9 @@ function PokemonDetailsForm({
   const { play } = useCry(pokemon.formId);
   const [nickname, setNickname] = useState(pokemon.nickname ?? '');
   const [isShiny, setIsShiny] = useState(pokemon.isShiny);
+  const [level, setLevel] = useState(pokemon.level === null ? '' : String(pokemon.level));
+  const [isAlpha, setIsAlpha] = useState(pokemon.isAlpha);
+  const [hasGigantamax, setHasGigantamax] = useState(pokemon.hasGigantamax);
   const [gender, setGender] = useState<FormGender | null>(pokemon.gender);
   const [ballId, setBallId] = useState(pokemon.ballId);
   const [originGameId, setOriginGameId] = useState(pokemon.originGameId);
@@ -152,6 +158,9 @@ function PokemonDetailsForm({
   const dirty =
     nickname !== (pokemon.nickname ?? '') ||
     isShiny !== pokemon.isShiny ||
+    parseLevel(level) !== pokemon.level ||
+    isAlpha !== pokemon.isAlpha ||
+    hasGigantamax !== pokemon.hasGigantamax ||
     gender !== pokemon.gender ||
     ballId !== pokemon.ballId ||
     originGameId !== pokemon.originGameId ||
@@ -167,6 +176,8 @@ function PokemonDetailsForm({
 
   const genderRate = species?.genderRate ?? -1;
   const chooseGender = form?.gender === null && genderRate > 0 && genderRate < 8;
+  const canAlpha = pokemon.isAlpha || (form !== undefined && reference.alphaSpecies.has(form.speciesId));
+  const canGigantamax = form !== undefined && reference.gigantamaxSpecies.has(form.speciesId);
   const originGame = reference.games.find((game) => game.id === originGameId);
   const dexOptions =
     originGame && form
@@ -182,6 +193,9 @@ function PokemonDetailsForm({
     onSave({
       nickname: nickname.trim() || null,
       isShiny,
+      level: parseLevel(level),
+      isAlpha,
+      hasGigantamax: canGigantamax && hasGigantamax,
       gender,
       ballId,
       originGameId,
@@ -227,6 +241,20 @@ function PokemonDetailsForm({
           value={nickname}
           onChangeText={setNickname}
           maxLength={NICKNAME_MAX_LENGTH}
+        />
+      ),
+    },
+    {
+      key: 'level',
+      node: (
+        <TextField
+          label={t('boxes.pokemon.level')}
+          value={level}
+          onChangeText={(value) => setLevel(levelInput(value))}
+          inputMode="numeric"
+          maxLength={3}
+          placeholder={t('boxes.pokemon.levelPlaceholder')}
+          testID="pokemon-level"
         />
       ),
     },
@@ -332,6 +360,76 @@ function PokemonDetailsForm({
     },
   );
 
+  const switches: SheetField[] = [
+    {
+      key: 'shiny',
+      node: (
+        <>
+          <ShinyLabel label={t('boxes.pokemon.shiny')} active={isShiny} />
+          <Toggle
+            value={isShiny}
+            onValueChange={setIsShiny}
+            color={colors.shiny}
+            accessibilityLabel={t('boxes.pokemon.shiny')}
+          />
+        </>
+      ),
+    },
+  ];
+  if (canAlpha) {
+    switches.push({
+      key: 'alpha',
+      node: (
+        <>
+          <View style={styles.markLabel}>
+            <AlphaIcon size={16} />
+            <Text style={styles.switchLabel}>{t('boxes.pokemon.alpha')}</Text>
+          </View>
+          <Toggle
+            value={isAlpha}
+            onValueChange={setIsAlpha}
+            color={colors.alpha}
+            accessibilityLabel={t('boxes.pokemon.alpha')}
+            testID="pokemon-alpha"
+          />
+        </>
+      ),
+    });
+  }
+  if (canGigantamax) {
+    switches.push({
+      key: 'gigantamax',
+      node: (
+        <>
+          <View style={styles.markLabel}>
+            <GigantamaxIcon size={16} />
+            <Text style={styles.switchLabel}>{t('boxes.pokemon.gigantamax')}</Text>
+          </View>
+          <Toggle
+            value={hasGigantamax}
+            onValueChange={setHasGigantamax}
+            color={colors.gigantamax}
+            accessibilityLabel={t('boxes.pokemon.gigantamax')}
+            testID="pokemon-gigantamax"
+          />
+        </>
+      ),
+    });
+  }
+  switches.push({
+    key: 'living-dex',
+    node: (
+      <>
+        <Text style={styles.switchLabel}>{t('boxes.pokemon.countsForLivingDex')}</Text>
+        <Toggle
+          value={countsForLivingDex}
+          onValueChange={setCountsForLivingDex}
+          accessibilityLabel={t('boxes.pokemon.countsForLivingDex')}
+        />
+      </>
+    ),
+  });
+
   return (
     <>
       <ModalHeader
@@ -359,6 +457,12 @@ function PokemonDetailsForm({
                 <BallIcon slug={ball.slug} size={28} />
               </View>
             ) : null}
+            {isAlpha || (canGigantamax && hasGigantamax) ? (
+              <View style={styles.headerMarks}>
+                {isAlpha ? <AlphaIcon size={22} /> : null}
+                {canGigantamax && hasGigantamax ? <GigantamaxIcon size={22} /> : null}
+              </View>
+            ) : null}
           </Pressable>
         }
         onClose={onClose}
@@ -382,25 +486,16 @@ function PokemonDetailsForm({
           multiline
           style={styles.notes}
         />
-        <View style={pair}>
-          <View style={[styles.switchRow, half]}>
-            <ShinyLabel label={t('boxes.pokemon.shiny')} active={isShiny} />
-            <Toggle
-              value={isShiny}
-              onValueChange={setIsShiny}
-              color={colors.shiny}
-              accessibilityLabel={t('boxes.pokemon.shiny')}
-            />
+        {pairUp(switches, wide).map((row) => (
+          <View key={row.map((field) => field.key).join('-')} style={pair}>
+            {row.map((field) => (
+              <View key={field.key} style={[styles.switchRow, half]}>
+                {field.node}
+              </View>
+            ))}
+            {wide && row.length === 1 ? <View style={half} /> : null}
           </View>
-          <View style={[styles.switchRow, half]}>
-            <Text style={styles.switchLabel}>{t('boxes.pokemon.countsForLivingDex')}</Text>
-            <Toggle
-              value={countsForLivingDex}
-              onValueChange={setCountsForLivingDex}
-              accessibilityLabel={t('boxes.pokemon.countsForLivingDex')}
-            />
-          </View>
-        </View>
+        ))}
         {wide ? null : sideActions}
       </ModalBody>
       <ModalFooter>
@@ -425,6 +520,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -4,
     bottom: -2,
+  },
+  headerMarks: {
+    position: 'absolute',
+    right: -4,
+    top: 0,
+    gap: 2,
   },
   subtitle: {
     color: colors.textMuted,
@@ -462,6 +563,11 @@ const styles = StyleSheet.create({
   },
   switchLabel: {
     color: colors.text,
+  },
+  markLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   notes: {
     minHeight: 80,

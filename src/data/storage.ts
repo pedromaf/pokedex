@@ -31,6 +31,9 @@ export type OwnedPokemon = {
   formId: number;
   gender: FormGender | null;
   isShiny: boolean;
+  level: number | null;
+  isAlpha: boolean;
+  hasGigantamax: boolean;
   ballId: number | null;
   originGameId: number | null;
   originPokedexId: number | null;
@@ -69,7 +72,12 @@ async function fetchStorages(): Promise<Storage[]> {
       layoutVersion: row.layout_version,
       boxes: boxes
         .filter((box) => box.storage_id === row.id)
-        .map((box) => ({ id: box.id, position: box.position, defaultNumber: box.default_number, name: box.name })),
+        .map((box) => ({
+          id: box.id,
+          position: box.position,
+          defaultNumber: box.default_number,
+          name: box.name,
+        })),
     }))
     .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'home' ? -1 : 1));
 }
@@ -79,13 +87,16 @@ export function useStorages() {
 }
 
 const pokemonColumns =
-  'id, form_id, gender, is_shiny, ball_id, origin_game_id, origin_pokedex_id, ot_name, ot_id, nickname, notes, counts_for_living_dex, reached_home, box_id, slot_index';
+  'id, form_id, gender, is_shiny, level, is_alpha, has_gigantamax, ball_id, origin_game_id, origin_pokedex_id, ot_name, ot_id, nickname, notes, counts_for_living_dex, reached_home, box_id, slot_index';
 
 type PokemonRow = {
   id: string;
   form_id: number;
   gender: FormGender | null;
   is_shiny: boolean;
+  level: number | null;
+  is_alpha: boolean;
+  has_gigantamax: boolean;
   ball_id: number | null;
   origin_game_id: number | null;
   origin_pokedex_id: number | null;
@@ -105,6 +116,9 @@ function toPokemon(row: PokemonRow): OwnedPokemon {
     formId: row.form_id,
     gender: row.gender,
     isShiny: row.is_shiny,
+    level: row.level,
+    isAlpha: row.is_alpha,
+    hasGigantamax: row.has_gigantamax,
     ballId: row.ball_id,
     originGameId: row.origin_game_id,
     originPokedexId: row.origin_pokedex_id,
@@ -124,6 +138,9 @@ function toDetailColumns(details: Partial<PokemonDetails>): TablesUpdate<'owned_
   if (details.formId !== undefined) columns.form_id = details.formId;
   if (details.gender !== undefined) columns.gender = details.gender;
   if (details.isShiny !== undefined) columns.is_shiny = details.isShiny;
+  if (details.level !== undefined) columns.level = details.level;
+  if (details.isAlpha !== undefined) columns.is_alpha = details.isAlpha;
+  if (details.hasGigantamax !== undefined) columns.has_gigantamax = details.hasGigantamax;
   if (details.ballId !== undefined) columns.ball_id = details.ballId;
   if (details.originGameId !== undefined) columns.origin_game_id = details.originGameId;
   if (details.originPokedexId !== undefined) columns.origin_pokedex_id = details.originPokedexId;
@@ -236,7 +253,10 @@ export function useCreatePokemon() {
       return toPokemon(data);
     },
     onSuccess: (created) => {
-      optimistic.queryClient.setQueryData<OwnedPokemon[]>(pokemonKey, (current) => [...(current ?? []), created]);
+      optimistic.queryClient.setQueryData<OwnedPokemon[]>(pokemonKey, (current) => [
+        ...(current ?? []),
+        created,
+      ]);
       void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey });
     },
   });
@@ -251,7 +271,9 @@ export function useUpdatePokemon() {
       if (error) throw error;
     },
     onMutate: ({ id, ...details }) =>
-      optimistic.snapshot((current) => current.map((entry) => (entry.id === id ? { ...entry, ...details } : entry))),
+      optimistic.snapshot((current) =>
+        current.map((entry) => (entry.id === id ? { ...entry, ...details } : entry)),
+      ),
     onError: (_error, _input, context) => {
       optimistic.rollback(context);
       optimistic.refresh();
@@ -292,7 +314,10 @@ export function useSetBoxOrder() {
   return useMutation({
     scope: { id: 'boxes' },
     mutationFn: async ({ storageId, boxIds }: { storageId: string; boxIds: string[] }) => {
-      const { error } = await supabase.rpc('set_box_order', { target_storage_id: storageId, box_ids: boxIds });
+      const { error } = await supabase.rpc('set_box_order', {
+        target_storage_id: storageId,
+        box_ids: boxIds,
+      });
       if (error) throw error;
     },
     onMutate: async ({ storageId, boxIds }) => {
