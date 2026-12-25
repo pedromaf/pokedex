@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.text,
-    fontSize: 15,
+    fontWeight: '600',
   },
   hint: {
     color: colors.textMuted,
