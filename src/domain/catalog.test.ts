@@ -3,10 +3,39 @@ import { describe, expect, it } from 'vitest';
 import { buildCatalog, findGroupByGame } from './catalog';
 
 const versionGroups = [
-  { id: 20, slug: 'sword-shield', name: 'Sword & Shield', generationId: 8, sortOrder: 20 },
-  { id: 25, slug: 'scarlet-violet', name: 'Scarlet & Violet', generationId: 9, sortOrder: 25 },
-  { id: 26, slug: 'the-teal-mask', name: 'The Teal Mask', generationId: 9, sortOrder: 26 },
-  { id: 5, slug: 'ruby-sapphire', name: 'Ruby & Sapphire', generationId: 3, sortOrder: 5 },
+  {
+    id: 20,
+    slug: 'sword-shield',
+    name: 'Sword & Shield',
+    generationId: 8,
+    sortOrder: 20,
+    supportsSaves: true,
+  },
+  {
+    id: 25,
+    slug: 'scarlet-violet',
+    name: 'Scarlet & Violet',
+    generationId: 9,
+    sortOrder: 25,
+    supportsSaves: true,
+  },
+  {
+    id: 26,
+    slug: 'the-teal-mask',
+    name: 'The Teal Mask',
+    generationId: 9,
+    sortOrder: 26,
+    supportsSaves: false,
+  },
+  {
+    id: 5,
+    slug: 'ruby-sapphire',
+    name: 'Ruby & Sapphire',
+    generationId: 3,
+    sortOrder: 5,
+    supportsSaves: true,
+  },
+  { id: 32, slug: 'champions', name: 'Champions', generationId: 9, sortOrder: 32, supportsSaves: false },
 ];
 
 const games = [
@@ -19,12 +48,20 @@ const pokedexes = [
   { id: 32, slug: 'kitakami', name: 'Kitakami', versionGroupId: 25, dlcVersionGroupId: 26, sortOrder: 2 },
   { id: 31, slug: 'paldea', name: 'Paldea', versionGroupId: 25, dlcVersionGroupId: null, sortOrder: 1 },
   { id: 27, slug: 'galar', name: 'Galar', versionGroupId: 20, dlcVersionGroupId: null, sortOrder: 1 },
+  {
+    id: 99,
+    slug: 'champions-dex',
+    name: 'Champions',
+    versionGroupId: 32,
+    dlcVersionGroupId: null,
+    sortOrder: 1,
+  },
 ];
 
 describe('buildCatalog', () => {
   const catalog = buildCatalog(versionGroups, games, pokedexes);
 
-  it('lists only version groups with dexes, newest first', () => {
+  it('lists only version groups that take saves and have dexes, newest first', () => {
     expect(catalog.map((group) => group.slug)).toEqual(['scarlet-violet', 'sword-shield']);
   });
 

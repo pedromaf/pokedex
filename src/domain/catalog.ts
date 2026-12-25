@@ -4,6 +4,7 @@ export type VersionGroupRow = {
   name: string;
   generationId: number;
   sortOrder: number;
+  supportsSaves: boolean;
 };
 
 export type GameRow = {
@@ -54,7 +55,7 @@ export function buildCatalog(
 ): CatalogGroup[] {
   const groupNames = new Map(versionGroups.map((group) => [group.id, group.name]));
   return versionGroups
-    .filter((group) => pokedexes.some((dex) => dex.versionGroupId === group.id))
+    .filter((group) => group.supportsSaves && pokedexes.some((dex) => dex.versionGroupId === group.id))
     .sort((a, b) => b.sortOrder - a.sortOrder)
     .map((group) => ({
       id: group.id,
