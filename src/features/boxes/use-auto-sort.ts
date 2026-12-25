@@ -3,8 +3,9 @@ import { useCallback } from 'react';
 import { DEFAULT_LIVING_DEX_KINDS, useLivingDexSettings } from '@/data/living-dex-settings';
 import { useReferenceData } from '@/data/reference';
 import { type OwnedPokemon, type Storage } from '@/data/storage';
-import { autoSort, type SortStrategy } from '@/domain/auto-sort';
+import { autoSort, type OriginSortKey, type SortablePokemon, type SortStrategy } from '@/domain/auto-sort';
 import { livingDexEntries } from '@/domain/living-dex';
+import { resolveOrigin } from '@/domain/origin';
 
 export function useAutoSort() {
   const reference = useReferenceData();
@@ -13,7 +14,7 @@ export function useAutoSort() {
   return useCallback(
     (strategy: SortStrategy, storage: Storage, pokemon: readonly OwnedPokemon[]): OwnedPokemon[] | null => {
       if (!reference.data) return null;
-      const { forms, games, formOrder } = reference.data;
+      const { forms, species, games, formOrder, versionGroups, pokedexes, dexNumbers } = reference.data;
       const boxIds = storage.boxes.map((box) => box.id);
       const inStorage = new Set(boxIds);
       const members = pokemon.filter((entry) => entry.boxId !== null && inStorage.has(entry.boxId));
@@ -22,12 +23,39 @@ export function useAutoSort() {
         .flatMap((entry) => entry.formIds)
         .filter((formId) => storage.kind === 'home' || forms.get(formId)?.bankCompatible);
       const gameOrder = new Map(games.map((game) => [game.id, game.sortOrder]));
+      const gameGroup = new Map(games.map((game) => [game.id, game.versionGroupId]));
+      const groupOrder = new Map<number, number>();
+      for (const game of games) {
+        const current = groupOrder.get(game.versionGroupId);
+        if (current === undefined || game.sortOrder < current)
+          groupOrder.set(game.versionGroupId, game.sortOrder);
+      }
+      const originDex = (entry: SortablePokemon): OriginSortKey | null => {
+        const groupId = entry.originGameId !== null ? gameGroup.get(entry.originGameId) : undefined;
+        const versionGroup = groupId !== undefined ? versionGroups.get(groupId) : undefined;
+        const speciesId = forms.get(entry.formId)?.speciesId;
+        if (!versionGroup || speciesId === undefined || !species.has(speciesId)) return null;
+        const origin = resolveOrigin(
+          { versionGroup, pokedexId: entry.originPokedexId },
+          speciesId,
+          pokedexes,
+          dexNumbers,
+        );
+        return {
+          group: groupOrder.get(versionGroup.id) ?? 0,
+          dex: origin.pokedex
+            ? Number(origin.pokedex.isDlc) * 10000 + origin.pokedex.sortOrder
+            : Number.MAX_SAFE_INTEGER,
+          number: origin.number,
+        };
+      };
 
       const placements = autoSort(members, boxIds, storage.slotsPerBox, strategy, {
         speciesOf: (formId) => forms.get(formId)?.speciesId ?? formId,
         formOrder,
         gameOrder: (gameId) => gameOrder.get(gameId) ?? 0,
         livingTargets,
+        originDex,
       });
       if (!placements) return null;
       const byId = new Map(placements.map((placement) => [placement.id, placement]));

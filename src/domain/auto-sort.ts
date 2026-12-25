@@ -1,22 +1,32 @@
 import { type DraftPlacement } from './sandbox';
 
-export type SortStrategy = 'national' | 'livingDex' | 'originGame' | 'shinyApart';
+export type SortStrategy = 'national' | 'livingDex' | 'originGame' | 'originDex' | 'shinyApart';
 
-export const SORT_STRATEGIES: readonly SortStrategy[] = ['national', 'livingDex', 'originGame', 'shinyApart'];
+export const SORT_STRATEGIES: readonly SortStrategy[] = [
+  'national',
+  'livingDex',
+  'originGame',
+  'originDex',
+  'shinyApart',
+];
 
 export type SortablePokemon = {
   id: string;
   formId: number;
   isShiny: boolean;
   originGameId: number | null;
+  originPokedexId: number | null;
   countsForLivingDex: boolean;
 };
+
+export type OriginSortKey = { group: number; dex: number; number: number | null };
 
 export type SortContext = {
   speciesOf: (formId: number) => number;
   formOrder: (formId: number) => number;
   gameOrder: (gameId: number) => number;
   livingTargets: readonly number[];
+  originDex: (pokemon: SortablePokemon) => OriginSortKey | null;
 };
 
 function compareNational(context: SortContext) {
@@ -36,6 +46,28 @@ function groupBy<T, K>(items: readonly T[], key: (item: T) => K, order: (a: K, b
     else groups.set(value, [item]);
   }
   return [...groups.entries()].sort(([a], [b]) => order(a, b)).map(([, group]) => group);
+}
+
+function originDexGroups(sorted: readonly SortablePokemon[], context: SortContext): SortablePokemon[][] {
+  const groups = new Map<
+    string,
+    { key: OriginSortKey | null; members: { entry: SortablePokemon; number: number }[] }
+  >();
+  for (const entry of sorted) {
+    const key = context.originDex(entry);
+    const id = key ? `${key.group}:${key.dex}` : 'none';
+    const group = groups.get(id) ?? { key, members: [] };
+    group.members.push({ entry, number: key?.number ?? Number.MAX_SAFE_INTEGER });
+    groups.set(id, group);
+  }
+  const rank = (key: OriginSortKey | null) => (key ? [key.group, key.dex] : [Number.MAX_SAFE_INTEGER, 0]);
+  return [...groups.values()]
+    .sort((a, b) => {
+      const [groupA, dexA] = rank(a.key);
+      const [groupB, dexB] = rank(b.key);
+      return groupA - groupB || dexA - dexB;
+    })
+    .map((group) => [...group.members].sort((a, b) => a.number - b.number).map(({ entry }) => entry));
 }
 
 type Slotted = { pokemon: SortablePokemon; index: number };
@@ -95,6 +127,8 @@ export function autoSort(
       ),
       slotsPerBox,
     );
+  } else if (strategy === 'originDex') {
+    slotted = pack(originDexGroups(sorted, context), slotsPerBox);
   } else if (strategy === 'shinyApart') {
     slotted = pack(
       [sorted.filter((entry) => !entry.isShiny), sorted.filter((entry) => entry.isShiny)],

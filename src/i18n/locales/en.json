@@ -314,6 +314,10 @@
           "shinyApart": {
             "title": "Shinies apart",
             "hint": "National order, with shinies starting on a new box."
+          },
+          "originDex": {
+            "title": "By game and dex number",
+            "hint": "Every game and every dex (DLC apart) starts a new box, in regional number order. No origin last."
           }
         }
       }

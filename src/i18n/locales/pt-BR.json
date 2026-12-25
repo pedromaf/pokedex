@@ -314,6 +314,10 @@
           "shinyApart": {
             "title": "Shinies separados",
             "hint": "Ordem nacional, com os shinies começando numa caixa nova."
+          },
+          "originDex": {
+            "title": "Por jogo e número da dex",
+            "hint": "Cada jogo e cada dex (DLC à parte) começa numa caixa nova, em ordem do número regional. Sem origem por último."
           }
         }
       }
