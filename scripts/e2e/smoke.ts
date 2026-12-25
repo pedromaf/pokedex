@@ -10,7 +10,7 @@ const root = join(import.meta.dirname, '..', '..');
 const outputDir = join(root, 'dist', 'e2e-web');
 const port = 8095;
 const baseUrl = `http://localhost:${port}`;
-const routes = ['/', '/games', '/living-dex', '/pokedex', '/storage', '/settings'];
+const routes = ['/', '/games', '/living-dex', '/home-dex', '/pokedex', '/storage', '/settings'];
 const forbiddenHosts = ['pokeapi.co', 'raw.githubusercontent.com', 'github.com', 'api.github.com'];
 const darkBackground = 'rgb(14, 16, 20)';
 const email = `e2e-${Date.now()}@example.com`;
@@ -371,6 +371,25 @@ try {
   await page.waitForURL((url) => url.pathname === '/pokedex/detail' && url.searchParams.get('id') === '1');
   await expectText(page.getByTestId('pokedex-panel-data'), '#0001');
   console.log('checked living dex');
+
+  step = 'home dex';
+  await page.goto(`${baseUrl}/home-dex`, { waitUntil: 'networkidle' });
+  await expectText(page.getByTestId('home-dex-national'), '/1025');
+  await page.getByTestId('home-dex-national').click();
+  await page.waitForURL((url) => url.pathname === '/home-dex/view' && url.searchParams.get('id') === 'national');
+  await page.getByTestId('home-dex-filter-registered').click();
+  await page.getByTestId('species-card-2').waitFor({ state: 'detached', timeout: 10000 });
+  await page.getByTestId('species-card-1').click();
+  await expectText(page.getByTestId('home-dex-sheet-status'), 'Registrada');
+  await page.getByTestId('home-dex-search-home').click();
+  await page.waitForURL((url) => url.pathname === '/storage/home');
+  await page.getByTestId('box-search-results-sheet').waitFor({ timeout: 15000 });
+  await expectText(page.getByTestId('box-search-results-sheet'), 'Bulbasaur');
+  await page.getByTestId('box-search-results-close').click();
+  await page.getByTestId('box-search-filters').click();
+  await page.getByTestId('box-filter-clear').click();
+  await page.getByTestId('box-filter-done').click();
+  console.log('checked home dex');
 
   step = 'dashboard';
   await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });

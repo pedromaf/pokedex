@@ -63,7 +63,15 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="living-dex"
-        options={{ title: t('tabs.livingDex'), tabBarIcon: tabIcon('pokeball') }}
+        options={{
+          title: t('tabs.livingDex'),
+          tabBarLabel: t('tabs.livingDexShort'),
+          tabBarIcon: tabIcon('pokeball'),
+        }}
+      />
+      <Tabs.Screen
+        name="home-dex"
+        options={{ title: t('tabs.homeDex'), tabBarIcon: tabIcon('book-check-outline') }}
       />
       <Tabs.Screen
         name="storage"

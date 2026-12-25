@@ -22,7 +22,9 @@
     "settings": "Settings",
     "settingsShort": "Settings",
     "pokedex": "Pokémon Data",
-    "pokedexShort": "Data"
+    "pokedexShort": "Data",
+    "homeDex": "Dex",
+    "livingDexShort": "Living"
   },
   "settings": {
     "assets": {
@@ -630,5 +632,27 @@
     },
     "form": "Form",
     "game": "Game"
+  },
+  "homeDex": {
+    "subtitle": "HOME registrations: one copy of any form, shiny or not, registers the species.",
+    "national": "National",
+    "nationalHint": "Every species from every generation",
+    "dlc": "DLC · {{name}}",
+    "registered": "Registered",
+    "filters": {
+      "all": "All",
+      "missing": "Missing",
+      "registered": "Registered"
+    },
+    "status": {
+      "registered": "Registered",
+      "missing": "Not registered"
+    },
+    "copies_one": "{{count}} copy in HOME",
+    "copies_other": "{{count}} copies in HOME",
+    "notRegistered": "Not registered yet. Deposit a copy of any form in HOME to register it.",
+    "searchHome": "Search HOME",
+    "notFound": "This Pokédex does not exist.",
+    "backToList": "Back to Dex"
   }
 }
