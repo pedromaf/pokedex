@@ -74,7 +74,7 @@ export function DashboardView() {
             <Button
               label={t('dashboard.goToGames')}
               variant="secondary"
-              onPress={() => router.push('/games/new')}
+              onPress={() => router.push('/games/new', { withAnchor: true })}
               testID="dashboard-new-save"
             />
           </View>
@@ -112,7 +112,7 @@ function Card({ title, icon, subtitle, accent, href, testID, children }: CardPro
   return (
     <Pressable
       accessibilityRole="link"
-      onPress={() => router.navigate(href)}
+      onPress={() => router.navigate(href, { withAnchor: true })}
       testID={testID}
       {...hoverProps}
       style={({ pressed }) => [styles.card, hovered && styles.cardHovered, pressed && styles.pressed]}>
