@@ -185,7 +185,8 @@
       "search": "Buscar por nome ou número",
       "chooseForm": "Escolha a forma",
       "confirm": "Adicionar",
-      "notInBank": "Não vai para o Bank"
+      "notInBank": "Não vai para o Bank",
+      "noResults": "Nenhum Pokémon com esse nome ou número."
     },
     "pokemon": {
       "nickname": "Apelido",
