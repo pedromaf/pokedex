@@ -6,6 +6,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 
 import { useArrowKeys } from '@/components/use-arrow-keys';
 import { useHover } from '@/components/use-hover';
+import { useWebTitle } from '@/components/use-web-title';
 import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
 import { type BoxMoveMode } from '@/domain/box-order';
 import { colors, radius, spacing } from '@/theme';
@@ -71,6 +72,10 @@ export function BoxOverview({
   const nextRef = useRef<ComponentRef<typeof View>>(null);
   const { t } = useTranslation();
   const titleHover = useHover();
+  const previousTitleRef = useWebTitle(t('boxes.previousPage'));
+  const nextTitleRef = useWebTitle(t('boxes.nextPage'));
+  const moveModeTitleRef = useWebTitle(t('boxes.boxMove.label', { mode: t(`boxes.boxMove.${moveMode}`) }));
+  const selectTitleRef = useWebTitle(t('boxes.selectBoxes'));
   const rows = storage.slotsPerBox / BOX_COLUMNS;
   const pageSize = BOX_COLUMNS * rows;
   const pageCount = Math.max(1, Math.ceil(storage.boxes.length / pageSize));
@@ -210,6 +215,7 @@ export function BoxOverview({
       <View style={styles.header}>
         <View ref={previousRef} collapsable={false}>
           <Pressable
+            ref={previousTitleRef}
             accessibilityRole="button"
             accessibilityLabel={t('boxes.previousPage')}
             onPress={() => turn(-1)}
@@ -235,6 +241,7 @@ export function BoxOverview({
           </Text>
         </Pressable>
         <Pressable
+          ref={moveModeTitleRef}
           accessibilityRole="button"
           accessibilityLabel={t('boxes.boxMove.label', { mode: t(`boxes.boxMove.${moveMode}`) })}
           onPress={() => onMoveModeChange(moveMode === 'swap' ? 'reorder' : 'swap')}
@@ -245,6 +252,7 @@ export function BoxOverview({
           </Text>
         </Pressable>
         <Pressable
+          ref={selectTitleRef}
           accessibilityRole="button"
           accessibilityLabel={t('boxes.selectBoxes')}
           accessibilityState={{ selected: selecting }}
@@ -255,6 +263,7 @@ export function BoxOverview({
         </Pressable>
         <View ref={nextRef} collapsable={false}>
           <Pressable
+            ref={nextTitleRef}
             accessibilityRole="button"
             accessibilityLabel={t('boxes.nextPage')}
             onPress={() => turn(1)}
