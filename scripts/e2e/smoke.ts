@@ -70,6 +70,10 @@ async function expectText(locator: Locator, text: string) {
 
 async function addPokemon(slot: string, query: string, speciesId: number) {
   await page.getByTestId(slot).click();
+  await pickSpecies(query, speciesId);
+}
+
+async function pickSpecies(query: string, speciesId: number) {
   await page.getByTestId('add-pokemon-search').fill(query);
   await page.getByTestId(`add-species-${speciesId}`).click();
   const sheet = page.getByTestId('pokemon-sheet');
@@ -463,6 +467,31 @@ try {
   await dragBetween('home-split-overview-box-7', 'home-split-overview-box-14');
   await expectText(page.getByTestId('home-split-overview-title'), '4 selecionadas');
   console.log('checked box area selection');
+
+  step = 'save boxes';
+  await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
+  await page.getByTestId('new-save-scarlet').click();
+  await page.getByTestId('save-name').fill('E2E Boxes');
+  await page.getByTestId('save-submit').click();
+  await page.waitForURL((url) => url.pathname === '/games/save', { timeout: 15000 });
+  const saveUrl = page.url();
+  await page.getByTestId('save-open-boxes').click();
+  await page.waitForURL((url) => url.pathname === '/storage/home', { timeout: 15000 });
+  await page.getByTestId('save-grid').waitFor({ timeout: 15000 });
+  await page.getByTestId('save-slot-0').click();
+  await page.getByTestId('add-pokemon-search').fill('pidgey');
+  await page.waitForTimeout(500);
+  if ((await page.getByTestId('add-species-16').count()) > 0) {
+    failures.push('save boxes: Pidgey is offered for a Scarlet save');
+  }
+  await pickSpecies('pikachu', 25);
+  await expectAttribute(page.getByTestId('save-slot-0'), 'aria-label', 'Pikachu');
+  await page.getByTestId('home-split-select-boxes').click();
+  await dragBetween('save-slot-0', 'home-split-overview-box-1');
+  await expectAttribute(page.getByTestId('save-slot-0'), 'aria-label', 'Espaço 1 vazio');
+  await page.goto(saveUrl, { waitUntil: 'networkidle' });
+  await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
+  console.log('checked save boxes');
 
   step = 'pokedex detail';
   await page.goto(`${baseUrl}/pokedex`, { waitUntil: 'networkidle' });

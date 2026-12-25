@@ -11,7 +11,7 @@ import { useHover } from '@/components/use-hover';
 import { ShinyIcon } from '@/components/shiny-icon';
 import { useCatalog } from '@/data/catalog';
 import { type Save, useSaves } from '@/data/saves';
-import { useOwnedPokemon, useStorages } from '@/data/storage';
+import { isAccountStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import { type CatalogGroup, findGroupByGame } from '@/domain/catalog';
 import { type LivingDexMode, type LivingDexProgress } from '@/domain/living-dex';
 import { storageUsage } from '@/domain/storage-usage';
@@ -46,7 +46,7 @@ export function DashboardView() {
         ))}
       </Group>
       <Group title={t('dashboard.storage')}>
-        {storages.data.map((storage) => {
+        {storages.data.filter(isAccountStorage).map((storage) => {
           const usage = storageUsage(storage, pokemon.data);
           return (
             <Card

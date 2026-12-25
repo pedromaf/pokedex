@@ -145,7 +145,10 @@
     "confirmDelete": "Confirmar exclusão (apaga o progresso)",
     "pickGame": "Escolha o jogo do novo save.",
     "missing": "Este save não existe mais ou não é da sua conta.",
-    "backToGames": "Ver jogos"
+    "backToGames": "Ver jogos",
+    "confirmDeleteWithPokemon_one": "Confirmar exclusão (apaga o progresso e {{count}} Pokémon das caixas)",
+    "confirmDeleteWithPokemon_other": "Confirmar exclusão (apaga o progresso e {{count}} Pokémon das caixas)",
+    "openBoxes": "Abrir caixas"
   },
   "dex": {
     "combined": "Combinada",
@@ -193,12 +196,19 @@
       "home_to_bank": "Pokémon que chegaram ao HOME não voltam para o Bank.",
       "form_not_in_bank": "Essa forma não existe nos jogos compatíveis com o Bank.",
       "origin_not_in_bank": "Pokémon de jogos do Switch não podem ir para o Bank.",
-      "slot_occupied": "Esse espaço está ocupado."
+      "slot_occupied": "Esse espaço está ocupado.",
+      "save_to_save": "Pokémon não passam direto de um save para outro. Leve primeiro para o HOME ou o Bank.",
+      "wrong_connection": "Esse save conecta com o outro serviço: jogos de Switch usam o HOME, os demais usam o Bank.",
+      "game_not_receiving": "Esse jogo não recebe Pokémon de fora.",
+      "form_not_in_game": "Essa forma não existe nesse jogo.",
+      "origin_not_in_game": "Esse jogo só recebe Pokémon vindos de Let's Go ou do GO."
     },
     "oneWay": {
       "title": "Enviar para o HOME?",
       "message": "Pokémon que vão do Bank para o HOME não podem voltar.",
-      "confirm": "Enviar"
+      "confirm": "Enviar",
+      "saveTitle": "Enviar para {{storage}}?",
+      "saveMessage": "{{game}} só envia Pokémon: depois de sair do save, eles não voltam."
     },
     "add": {
       "title": "Adicionar Pokémon",
@@ -211,7 +221,8 @@
       "allGames": "Todos os jogos",
       "noFilterResults": "Nenhum Pokémon com esses filtros.",
       "count_one": "{{count}} Pokémon",
-      "count_other": "{{count}} Pokémon"
+      "count_other": "{{count}} Pokémon",
+      "notInGame": "Não existe neste jogo"
     },
     "pokemon": {
       "nickname": "Apelido",
@@ -255,7 +266,8 @@
       "new": "Nova aba",
       "close": "Fechar {{name}}",
       "split": "Dividir à direita",
-      "moveToOther": "Mover aba para o outro lado"
+      "moveToOther": "Mover aba para o outro lado",
+      "saveBox": "{{save}} · {{box}}"
     },
     "overviewRange": "Caixas {{from}}–{{to}}",
     "overviewPage": "Página {{current}} de {{total}}",
@@ -364,6 +376,17 @@
       "undo": "Desfazer (Ctrl+Z)",
       "redo": "Refazer (Ctrl+Shift+Z)",
       "conflict": "Não foi possível: as caixas mudaram desde essa operação."
+    },
+    "connect": {
+      "button": "Conectar save",
+      "title": "Conectar save",
+      "hint": "As caixas do save abrem numa aba ao lado.",
+      "emptyHome": "Nenhum save de jogo do Switch. Crie um em Jogos.",
+      "emptyBank": "Nenhum save de jogo fora do Switch. Crie um em Jogos.",
+      "boxes_one": "{{count}} caixa",
+      "boxes_other": "{{count}} caixas",
+      "occupied_one": "{{count}} Pokémon",
+      "occupied_other": "{{count}} Pokémon"
     }
   },
   "livingDex": {

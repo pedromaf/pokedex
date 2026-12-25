@@ -2,13 +2,20 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { applyGroupPlacements, type GroupPlacement } from '@/domain/group-move';
 import { applyMove, type SlotRef } from '@/domain/layout';
-import { type StorageKind } from '@/domain/transfer';
+import {
+  type Connection,
+  connectionOf,
+  connectionOfPlatform,
+  type StorageKind,
+  type StorageRef,
+} from '@/domain/transfer';
 import { orderChanges, positionChanges } from '@/domain/undo';
 
 import { type TablesUpdate } from './database.types';
 import { fetchAll } from './fetch-all';
 import { type FormGender } from './reference';
 import { supabase } from './supabase';
+import { saveProgressPrefix } from './saves';
 import { recordHistory } from './undo-history';
 
 export const BOX_NAME_MAX_LENGTH = 16;
@@ -20,12 +27,19 @@ export type Box = {
   name: string | null;
 };
 
-export type Storage = {
+export type StorageSave = {
   id: string;
-  kind: StorageKind;
+  name: string;
+  gameId: number;
+  gameSlug: string;
+  gameName: string;
+};
+
+export type Storage = StorageRef & {
   slotsPerBox: number;
   layoutVersion: number;
   boxes: Box[];
+  save: StorageSave | null;
 };
 
 export type OwnedPokemon = {
@@ -55,9 +69,12 @@ export type PokemonDetails = Omit<OwnedPokemon, 'id' | 'reachedHome' | 'boxId' |
 export const storagesKey = ['storages'] as const;
 export const pokemonKey = ['owned-pokemon'] as const;
 
+const KIND_ORDER: Record<StorageKind, number> = { home: 0, bank: 1, save: 2 };
+
 async function fetchStorages(): Promise<Storage[]> {
-  const [storages, boxes] = await Promise.all([
-    supabase.from('storages').select('id, kind, slots_per_box, layout_version'),
+  const [storages, saves, boxes] = await Promise.all([
+    supabase.from('storages').select('id, kind, slots_per_box, layout_version, save_id'),
+    supabase.from('saves').select('id, name, game_id, games(slug, name, platform, receives_transfers)'),
     fetchAll((from, to) =>
       supabase
         .from('boxes')
@@ -67,27 +84,57 @@ async function fetchStorages(): Promise<Storage[]> {
     ),
   ]);
   if (storages.error) throw storages.error;
+  if (saves.error) throw saves.error;
+  const savesById = new Map(saves.data.map((save) => [save.id, save]));
   return storages.data
-    .flatMap((row) => (row.kind === 'save' ? [] : [{ ...row, kind: row.kind }]))
-    .map((row) => ({
-      id: row.id,
-      kind: row.kind,
-      slotsPerBox: row.slots_per_box,
-      layoutVersion: row.layout_version,
-      boxes: boxes
-        .filter((box) => box.storage_id === row.id)
-        .map((box) => ({
-          id: box.id,
-          position: box.position,
-          defaultNumber: box.default_number,
-          name: box.name,
-        })),
-    }))
-    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'home' ? -1 : 1));
+    .flatMap((row): Storage[] => {
+      const save = row.save_id ? savesById.get(row.save_id) : undefined;
+      if (row.kind === 'save' && !save?.games) return [];
+      return [
+        {
+          id: row.id,
+          kind: row.kind,
+          connection: save?.games ? connectionOfPlatform(save.games.platform) : null,
+          receives: save?.games ? save.games.receives_transfers : true,
+          slotsPerBox: row.slots_per_box,
+          layoutVersion: row.layout_version,
+          save:
+            save && save.games
+              ? {
+                  id: save.id,
+                  name: save.name,
+                  gameId: save.game_id,
+                  gameSlug: save.games.slug,
+                  gameName: save.games.name,
+                }
+              : null,
+          boxes: boxes
+            .filter((box) => box.storage_id === row.id)
+            .map((box) => ({
+              id: box.id,
+              position: box.position,
+              defaultNumber: box.default_number,
+              name: box.name,
+            })),
+        },
+      ];
+    })
+    .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
 }
 
 export function useStorages() {
   return useQuery({ queryKey: storagesKey, queryFn: fetchStorages, staleTime: 60_000 });
+}
+
+export type AccountStorage = Storage & { kind: Connection };
+
+export function isAccountStorage(storage: Storage): storage is AccountStorage {
+  return storage.kind !== 'save';
+}
+
+export function pokemonInStorage(storage: Storage, pokemon: readonly OwnedPokemon[]): OwnedPokemon[] {
+  const boxIds = new Set(storage.boxes.map((box) => box.id));
+  return pokemon.filter((entry) => entry.boxId !== null && boxIds.has(entry.boxId));
 }
 
 export function homeBoxIds(storages: readonly Storage[]): Set<string> {
@@ -181,11 +228,13 @@ export function useOwnedPokemon() {
 export function storageKindOf(
   queryClient: QueryClient,
   boxIds: readonly (string | null)[],
-): StorageKind | null {
-  const kinds = new Set<StorageKind>();
-  for (const storage of queryClient.getQueryData<Storage[]>(storagesKey) ?? []) {
-    if (storage.boxes.some((box) => boxIds.includes(box.id))) kinds.add(storage.kind);
-  }
+): Connection | null {
+  const touched = (queryClient.getQueryData<Storage[]>(storagesKey) ?? []).filter((storage) =>
+    storage.boxes.some((box) => boxIds.includes(box.id)),
+  );
+  if (touched.length > 1 && touched.some((storage) => storage.kind === 'save' && !storage.receives))
+    return null;
+  const kinds = new Set(touched.map(connectionOf));
   return kinds.size === 1 ? [...kinds][0] : null;
 }
 
@@ -220,12 +269,17 @@ function useOptimisticPokemon() {
       if (next) queryClient.setQueryData(pokemonKey, next);
       return { previous, next };
     },
+    settle() {
+      void queryClient.invalidateQueries({ queryKey: storagesKey });
+      void queryClient.invalidateQueries({ queryKey: saveProgressPrefix });
+    },
     rollback(context: { previous?: OwnedPokemon[] } | undefined) {
       if (context?.previous) queryClient.setQueryData(pokemonKey, context.previous);
     },
     refresh() {
       void queryClient.invalidateQueries({ queryKey: pokemonKey });
       void queryClient.invalidateQueries({ queryKey: storagesKey });
+      void queryClient.invalidateQueries({ queryKey: saveProgressPrefix });
     },
   };
 }
@@ -253,7 +307,7 @@ export function useMovePokemon() {
       optimistic.snapshot((current) => applyMove(current, pokemonId, target)),
     onSuccess: (_data, _input, context) => recordPositions(optimistic.queryClient, context),
     onError: (_error, _input, context) => optimistic.rollback(context),
-    onSettled: () => void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey }),
+    onSettled: () => optimistic.settle(),
   });
 }
 
@@ -274,7 +328,7 @@ export function useMovePokemonGroup() {
       optimistic.snapshot((current) => applyGroupPlacements(current, boxId, placements)),
     onSuccess: (_data, _input, context) => recordPositions(optimistic.queryClient, context),
     onError: (_error, _input, context) => optimistic.rollback(context),
-    onSettled: () => void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey }),
+    onSettled: () => optimistic.settle(),
   });
 }
 
@@ -310,7 +364,7 @@ export function useCreatePokemon() {
         type: 'create',
         pokemon: created,
       });
-      void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey });
+      optimistic.settle();
     },
   });
 }
@@ -373,7 +427,7 @@ export function useDeletePokemon() {
       );
     },
     onError: (_error, _id, context) => optimistic.rollback(context),
-    onSettled: () => void optimistic.queryClient.invalidateQueries({ queryKey: storagesKey }),
+    onSettled: () => optimistic.settle(),
   });
 }
 
@@ -438,14 +492,14 @@ export function useSetBoxOrder() {
         storage.boxes.map((box) => box.id),
         boxIds,
       );
-      if (changes.length > 0) recordHistory(storage.kind, { type: 'order', storageId, changes });
+      if (changes.length > 0) recordHistory(connectionOf(storage), { type: 'order', storageId, changes });
     },
     onError: (_error, _variables, context) => queryClient.setQueryData(storagesKey, context?.previous),
     onSettled: () => queryClient.invalidateQueries({ queryKey: storagesKey }),
   });
 }
 
-export async function findFirstFreeSlot(kind: StorageKind): Promise<SlotRef | null> {
+export async function findFirstFreeSlot(kind: Connection): Promise<SlotRef | null> {
   const { data, error } = await supabase.rpc('first_free_slot', { storage: kind });
   if (error) throw error;
   const row = data[0];

@@ -4,7 +4,7 @@ import { setActiveDraftId, useActiveDraftId } from '@/data/active-draft';
 import { type LayoutDraft, useLayoutDrafts, useUpdateDraft } from '@/data/layout-drafts';
 import { type OwnedPokemon, type Storage } from '@/data/storage';
 import { type DraftDiff, diffDraft, draftLayout, orderBoxes, placementsOf } from '@/domain/sandbox';
-import { type StorageKind } from '@/domain/transfer';
+import { type Connection as StorageKind } from '@/domain/transfer';
 
 export type SandboxView = {
   storage: Storage;

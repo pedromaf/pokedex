@@ -7,7 +7,7 @@ import { activateTab, type BoxTab, closeTab, updateTab, type Workspace } from '@
 import { type StorageKind } from '@/domain/transfer';
 import { colors, radius, spacing } from '@/theme';
 
-import { BOX_COLUMNS, BOX_HEADER_HEIGHT, BoxBoard } from './box-board';
+import { BOX_HEADER_HEIGHT, BoxBoard, boxColumns } from './box-board';
 import { BoxOverview } from './box-overview';
 import { type SlotBadge } from './box-slot';
 import { BoxTabStrip, type StripAction, type StripTab } from './box-tab-strip';
@@ -67,7 +67,8 @@ export function BoxPane({
   onSlotPress,
   onRename,
 }: BoxPaneProps) {
-  const rows = storage.slotsPerBox / BOX_COLUMNS;
+  const columns = boxColumns(storage.slotsPerBox);
+  const rows = Math.ceil(storage.slotsPerBox / columns);
   const [space, setSpace] = useState<{ width: number; height: number } | null>(null);
   const [stripHeight, setStripHeight] = useState<number | null>(null);
   const [selecting, setSelecting] = useState(false);
@@ -77,7 +78,7 @@ export function BoxPane({
   const [pokemonSelection, setPokemonSelection] = useState<{ boxId: string; ids: string[] } | null>(null);
   const chrome = 2 * (PANE_PADDING + PANE_BORDER);
   const measured = space !== null && stripHeight !== null;
-  const byWidth = space ? Math.floor((space.width - chrome) / BOX_COLUMNS) : 0;
+  const byWidth = space ? Math.floor((space.width - chrome) / columns) : 0;
   const byHeight =
     space && fillHeight
       ? Math.floor((space.height - (stripHeight ?? 0) - chrome - BOX_HEADER_HEIGHT - spacing.sm) / rows)

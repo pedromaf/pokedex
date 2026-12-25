@@ -17,6 +17,7 @@ import {
   errorHint,
   findFirstFreeSlot,
   type OwnedPokemon,
+  pokemonInStorage,
   type Storage,
   useCreatePokemon,
   useDeletePokemon,
@@ -35,6 +36,8 @@ import {
   canOpenTab,
   canSplit,
   clampWorkspace,
+  closeStorageTabs,
+  connectStorage,
   moveTabToGroup,
   openTab,
   splitRight,
@@ -50,13 +53,16 @@ import {
 } from '@/domain/group-move';
 import { applyMove, findAt, firstFreeSlotInBox, type SlotRef } from '@/domain/layout';
 import {
+  type Connection,
+  gameEntryBlock,
   isOneWayTransfer,
   type MoveBlock,
   moveBlock,
   moveBlockFromHint,
   type PlacementFacts,
-  type StorageKind,
 } from '@/domain/transfer';
+import { type Form, formInGame } from '@/data/reference';
+import { SavePicker } from '@/features/boxes/save-picker';
 import { AddPokemonSheet } from '@/features/boxes/add-pokemon-sheet';
 import { BoxPane } from '@/features/boxes/box-pane';
 import { useSlotBadges } from '@/features/boxes/use-slot-badges';
@@ -64,7 +70,7 @@ import { type StripAction, type StripTab } from '@/features/boxes/box-tab-strip'
 import { boxName } from '@/features/boxes/box-name';
 import { StorageNav } from '@/features/boxes/storage-nav';
 import { parseOverviewZone } from '@/features/boxes/box-overview';
-import { BOX_COLUMNS } from '@/features/boxes/box-board';
+import { boxColumns } from '@/features/boxes/box-board';
 import {
   type BoxDragItem,
   type DragItem,
@@ -88,14 +94,14 @@ import { useBoxHistory } from '@/data/use-box-history';
 import { HistoryButtons } from '@/features/boxes/history-buttons';
 import { colors, spacing, useLayout } from '@/theme';
 
-type AddTarget = { kind: StorageKind; target: SlotRef };
-type PendingMove = { pokemonId: string; target: SlotRef };
+type AddTarget = { storage: Storage; target: SlotRef };
+type PendingMove = { pokemonId: string; target: SlotRef; from: Storage; to: Storage };
 type GroupMove = { boxId: string; placements: GroupPlacement[] };
 type ApplyStep = 'confirm' | 'conflict';
 
 const FOCUS_MS = 2500;
 
-export function StorageScreen({ kind }: { kind: StorageKind }) {
+export function StorageScreen({ kind }: { kind: Connection }) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
   const savedWorkspace = useBoxWorkspace(kind);
@@ -111,7 +117,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   const setBoxOrder = useSetBoxOrder();
   const notice = useNotice();
   const history = useBoxHistory(kind);
-  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const { focus, save: saveParam } = useLocalSearchParams<{ focus?: string; save?: string }>();
   const [adding, setAdding] = useState<AddTarget | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
@@ -119,6 +125,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
   const [renaming, setRenaming] = useState<Box | null>(null);
   const [picking, setPicking] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [applyStep, setApplyStep] = useState<ApplyStep | null>(null);
   const [discarding, setDiscarding] = useState<LayoutDraft | null>(null);
   const [sorting, setSorting] = useState(false);
@@ -160,9 +167,26 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
     });
   }, [notice, runRedo, t]);
   useUndoKeys(!drafting, undo, redo);
+  const storageById = useMemo(
+    () => new Map(storageList.map((storage) => [storage.id, storage] as const)),
+    [storageList],
+  );
+  const storageOfBox = useMemo(
+    () => new Map(storageList.flatMap((storage) => storage.boxes.map((box) => [box.id, storage] as const))),
+    [storageList],
+  );
+  const saveStorages = useMemo(
+    () => storageList.filter((storage) => storage.kind === 'save' && storage.connection === kind),
+    [kind, storageList],
+  );
   const workspace = useMemo(
-    () => clampWorkspace(savedWorkspace, current?.boxes.length ?? 0),
-    [current, savedWorkspace],
+    () =>
+      clampWorkspace(savedWorkspace, (storageId) =>
+        storageId === undefined
+          ? (current?.boxes.length ?? 0)
+          : (storageById.get(storageId)?.boxes.length ?? null),
+      ),
+    [current, savedWorkspace, storageById],
   );
   const update = useCallback(
     (change: (workspace: Workspace) => Workspace) => setBoxWorkspace(kind, change),
@@ -170,11 +194,21 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   );
   const split = desktop && workspace.groups.length > 1;
 
-  const boxKinds = useMemo(
-    () =>
-      new Map(storageList.flatMap((storage) => storage.boxes.map((box) => [box.id, storage.kind] as const))),
-    [storageList],
-  );
+  const loaded = storages.data !== undefined;
+  useEffect(() => {
+    if (!loaded) return;
+    const keep = (storageId: string | undefined) =>
+      storageId === undefined || (!drafting && storageById.has(storageId));
+    const stale = savedWorkspace.groups.some((group) => group.tabs.some((tab) => !keep(tab.storageId)));
+    if (stale) update((workspace) => closeStorageTabs(workspace, keep));
+  }, [drafting, loaded, savedWorkspace, storageById, update]);
+
+  useEffect(() => {
+    if (!saveParam || !loaded) return;
+    const target = saveStorages.find((storage) => storage.save?.id === saveParam);
+    if (target && !drafting) update((workspace) => connectStorage(workspace, target.id, desktop));
+    router.setParams({ save: undefined });
+  }, [desktop, drafting, loaded, saveParam, saveStorages, update]);
 
   const blockMessage = useCallback(
     (block: MoveBlock | null) => (block ? t(`boxes.blocks.${block}`) : t('boxes.moveError')),
@@ -191,10 +225,37 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         formBankCompatible: reference.data?.forms.get(entry.formId)?.bankCompatible ?? false,
         originBankCompatible: entry.originGameId === null ? null : (origin?.bankCompatible ?? false),
         reachedHome: entry.reachedHome,
-        currentKind: entry.boxId ? (boxKinds.get(entry.boxId) ?? null) : null,
+        current: entry.boxId ? (storageOfBox.get(entry.boxId) ?? null) : null,
       };
     },
-    [boxKinds, reference.data],
+    [reference.data, storageOfBox],
+  );
+
+  const gameOf = useCallback(
+    (storage: Storage) =>
+      storage.save ? reference.data?.games.find((game) => game.id === storage.save?.gameId) : undefined,
+    [reference.data],
+  );
+
+  const entryBlock = useCallback(
+    (entry: OwnedPokemon, target: Storage): MoveBlock | null => {
+      const game = gameOf(target);
+      const from = entry.boxId ? storageOfBox.get(entry.boxId) : undefined;
+      if (!game || !reference.data || from?.id === target.id) return null;
+      const origin = reference.data.games.find((candidate) => candidate.id === entry.originGameId);
+      return gameEntryBlock(game.versionGroupSlug, {
+        formInGame: formInGame(reference.data, entry.formId, game.versionGroupId),
+        originGroup: origin?.versionGroupSlug ?? null,
+        fromStorage: from !== undefined,
+      });
+    },
+    [gameOf, reference.data, storageOfBox],
+  );
+
+  const storageLabel = useCallback(
+    (storage: Storage) =>
+      storage.save ? storage.save.name : t(storage.kind === 'bank' ? 'boxes.bank' : 'boxes.home'),
+    [t],
   );
 
   const runMove = useCallback(
@@ -203,19 +264,19 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         commitDraft(applyMove(pokemon, pokemonId, target), undefined, showSaveError);
         return;
       }
-      const targetStorage = storageList.find((candidate) =>
-        candidate.boxes.some((box) => box.id === target.boxId),
-      );
+      const targetStorage = storageOfBox.get(target.boxId);
       const targetBox = targetStorage?.boxes.find((box) => box.id === target.boxId);
+      const from = pokemon.find((entry) => entry.id === pokemonId)?.boxId;
       movePokemon.mutate(
         { pokemonId, target },
         {
           onSuccess: () => {
-            if (!targetStorage || !targetBox || targetStorage.kind === kind) return;
+            if (!targetStorage || !targetBox || (from && storageOfBox.get(from)?.id === targetStorage.id))
+              return;
             notice.show(
               t('boxes.sentTo', {
                 location: t('boxes.pokemon.location', {
-                  storage: t(targetStorage.kind === 'home' ? 'boxes.home' : 'boxes.bank'),
+                  storage: storageLabel(targetStorage),
                   box: boxName(targetBox, t),
                   slot: target.slot + 1,
                 }),
@@ -226,27 +287,42 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         },
       );
     },
-    [blockMessage, commitDraft, drafting, kind, movePokemon, notice, pokemon, showSaveError, storageList, t],
+    [
+      blockMessage,
+      commitDraft,
+      drafting,
+      movePokemon,
+      notice,
+      pokemon,
+      showSaveError,
+      storageLabel,
+      storageOfBox,
+      t,
+    ],
   );
 
   const requestMove = useCallback(
-    (pokemonId: string, target: SlotRef, targetKind: StorageKind) => {
+    (pokemonId: string, target: SlotRef, targetStorage: Storage) => {
       const moving = pokemon.find((entry) => entry.id === pokemonId);
       if (!moving) return;
       const occupant = findAt(pokemon, target);
       if (occupant?.id === pokemonId) return;
-      const block = moveBlock(facts(moving), targetKind, occupant ? facts(occupant) : null);
+      const from = moving.boxId ? storageOfBox.get(moving.boxId) : undefined;
+      const block =
+        moveBlock(facts(moving), targetStorage, occupant ? facts(occupant) : null) ??
+        entryBlock(moving, targetStorage) ??
+        (occupant && from ? entryBlock(occupant, from) : null);
       if (block) {
         notice.show(blockMessage(block));
         return;
       }
-      if (isOneWayTransfer(facts(moving).currentKind, targetKind)) {
-        setPendingMove({ pokemonId, target });
+      if (from && isOneWayTransfer(from, targetStorage)) {
+        setPendingMove({ pokemonId, target, from, to: targetStorage });
         return;
       }
       runMove(pokemonId, target);
     },
-    [blockMessage, facts, notice, pokemon, runMove],
+    [blockMessage, entryBlock, facts, notice, pokemon, runMove, storageOfBox],
   );
 
   const runGroupMove = useCallback(
@@ -283,8 +359,8 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         members: group.members,
         anchorId,
         target,
-        columns: BOX_COLUMNS,
-        rows: storage.slotsPerBox / BOX_COLUMNS,
+        columns: boxColumns(storage.slotsPerBox),
+        rows: Math.ceil(storage.slotsPerBox / boxColumns(storage.slotsPerBox)),
         occupied,
       });
       if (plan.kind === 'noRoom') {
@@ -338,9 +414,10 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
       const overview = parseOverviewZone(drop.zoneId);
       const group =
         getBoxWorkspace(kind).groups[Number((overview?.zoneId ?? drop.zoneId).replace('pane-', ''))];
-      const storage = shown;
-      if (!group || !storage) return;
+      if (!group) return;
       const tab = activeTab(group);
+      const storage = tab.storageId ? storageById.get(tab.storageId) : shown;
+      if (!storage) return;
 
       if (item.type === 'boxes') {
         if (overview) dropBoxes(item, storage, overview.page * storage.slotsPerBox + drop.slot);
@@ -355,7 +432,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
 
       if (!overview) {
         const box = storage.boxes[tab.boxIndex];
-        if (box) requestMove(item.pokemonId, { boxId: box.id, slot: drop.slot }, kind);
+        if (box) requestMove(item.pokemonId, { boxId: box.id, slot: drop.slot }, storage);
         return;
       }
 
@@ -366,9 +443,9 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         notice.show(t('boxes.boxFull'));
         return;
       }
-      requestMove(item.pokemonId, { boxId: box.id, slot }, kind);
+      requestMove(item.pokemonId, { boxId: box.id, slot }, storage);
     },
-    [dropBoxes, dropGroup, kind, notice, pokemon, requestMove, shown, t],
+    [dropBoxes, dropGroup, kind, notice, pokemon, requestMove, shown, storageById, t],
   );
 
   if (reference.error || storages.error || owned.error) {
@@ -388,14 +465,29 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
 
   const referenceData = reference.data;
   const selected = realPokemon.find((entry) => entry.id === selectedId) ?? null;
-  const storageTitle = (target: StorageKind) => t(target === 'home' ? 'boxes.home' : 'boxes.bank');
+  const storageTitle = t(kind === 'home' ? 'boxes.home' : 'boxes.bank');
+  const homeStorage = storageList.find((candidate) => candidate.kind === 'home');
+  const addingGame = adding ? gameOf(adding.storage) : undefined;
+
+  function allowForm(form: Form): boolean {
+    if (addingGame) return formInGame(referenceData, form.id, addingGame.versionGroupId);
+    return adding?.storage.kind !== 'bank' || form.bankCompatible;
+  }
+
+  function occupancy(storage: Storage): number {
+    return pokemonInStorage(storage, realPokemon).length;
+  }
+
+  function paneStorage(tab: BoxTab): Storage {
+    return (tab.storageId ? storageById.get(tab.storageId) : undefined) ?? storage;
+  }
 
   function locationOf(entry: OwnedPokemon): string {
-    const storage = storageList.find((candidate) => candidate.boxes.some((box) => box.id === entry.boxId));
+    const storage = entry.boxId ? storageOfBox.get(entry.boxId) : undefined;
     const box = storage?.boxes.find((candidate) => candidate.id === entry.boxId);
     if (!storage || !box || entry.slot === null) return t('boxes.pokemon.unboxed');
     return t('boxes.pokemon.location', {
-      storage: storageTitle(storage.kind),
+      storage: storageLabel(storage),
       box: boxName(box, t),
       slot: entry.slot + 1,
     });
@@ -411,18 +503,18 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   function onSlotPress(storage: Storage, box: Box, slot: number, entry: OwnedPokemon | null) {
     if (entry) setSelectedId(entry.id);
     else if (drafting) notice.show(t('boxes.sandbox.addDisabled'));
-    else setAdding({ kind: storage.kind, target: { boxId: box.id, slot } });
+    else setAdding({ storage, target: { boxId: box.id, slot } });
   }
 
   async function sendToHome(entry: OwnedPokemon) {
     try {
       const target = await findFirstFreeSlot('home');
-      if (!target) {
+      if (!target || !homeStorage) {
         notice.show(t('boxes.homeFull'));
         return;
       }
       setSelectedId(null);
-      requestMove(entry.id, target, 'home');
+      requestMove(entry.id, target, homeStorage);
     } catch {
       notice.show(t('boxes.moveError'));
     }
@@ -490,9 +582,10 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
   }
 
   function tabLabel(tab: BoxTab): string {
-    if (tab.mode === 'overview') return t('boxes.tabs.overview');
-    const box = storage.boxes[tab.boxIndex];
-    return box ? boxName(box, t) : t('boxes.tabs.overview');
+    const tabStorage = paneStorage(tab);
+    const box = tab.mode === 'overview' ? undefined : tabStorage.boxes[tab.boxIndex];
+    const label = box ? boxName(box, t) : t('boxes.tabs.overview');
+    return tabStorage.save ? t('boxes.tabs.saveBox', { save: tabStorage.save.name, box: label }) : label;
   }
 
   function stripTabsFor(groupIndex: number): StripTab[] {
@@ -522,7 +615,13 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         label: t('boxes.tabs.new'),
         disabled: !canOpenTab(workspace),
         onPress: () =>
-          update((workspace) => openTab(workspace, groupIndex, { mode: 'overview', boxIndex: tab.boxIndex })),
+          update((workspace) =>
+            openTab(workspace, groupIndex, {
+              mode: 'overview',
+              boxIndex: tab.boxIndex,
+              storageId: tab.storageId,
+            }),
+          ),
         testID: `box-tab-new-${groupIndex}`,
       },
     ];
@@ -563,7 +662,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         focused={split && workspace.activeGroup === groupIndex}
         keyboard={workspace.activeGroup === groupIndex}
         fillHeight
-        storage={storage}
+        storage={paneStorage(tab)}
         sandbox={drafting}
         changedSlots={sandbox.diff?.changedSlots ?? null}
         focusedId={focus ?? null}
@@ -577,25 +676,34 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
     );
   });
 
+  const toolbar = drafting ? null : (
+    <View style={[styles.headerActions, !desktop && styles.toolbarCompact]}>
+      <HistoryButtons canUndo={history.canUndo} canRedo={history.canRedo} onUndo={undo} onRedo={redo} />
+      <View style={styles.toolbarButtons}>
+        <Button
+          label={t('boxes.connect.button')}
+          variant="secondary"
+          onPress={() => setConnecting(true)}
+          testID="connect-save"
+        />
+        <Button
+          label={t('boxes.sandbox.start')}
+          variant="secondary"
+          onPress={startSandbox}
+          disabled={createDraft.isPending}
+          testID="sandbox-start"
+        />
+      </View>
+    </View>
+  );
+
   return (
     <Screen
-      title={desktop ? storageTitle(kind) : t('tabs.storage')}
-      documentTitle={storageTitle(kind)}
-      actions={
-        drafting ? null : (
-          <View style={styles.headerActions}>
-            <HistoryButtons canUndo={history.canUndo} canRedo={history.canRedo} onUndo={undo} onRedo={redo} />
-            <Button
-              label={t('boxes.sandbox.start')}
-              variant="secondary"
-              onPress={startSandbox}
-              disabled={createDraft.isPending}
-              testID="sandbox-start"
-            />
-          </View>
-        )
-      }>
+      title={desktop ? storageTitle : t('tabs.storage')}
+      documentTitle={storageTitle}
+      actions={desktop ? toolbar : null}>
       {desktop ? null : <StorageNav kind={kind} />}
+      {desktop ? null : toolbar}
       {sandbox.draft ? (
         <SandboxBar
           name={sandbox.draft.name}
@@ -618,13 +726,20 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
       </DragProvider>
       <AddPokemonSheet
         visible={adding !== null}
-        storageKind={adding?.kind ?? 'home'}
+        allowForm={allowForm}
+        blockedNote={t(addingGame ? 'boxes.add.notInGame' : 'boxes.add.notInBank')}
+        hideBlocked={addingGame !== undefined}
         reference={referenceData}
         submitting={createPokemon.isPending}
         onAdd={(formId, isShiny) => {
           if (!adding) return;
           createPokemon.mutate(
-            { formId, isShiny, target: adding.target },
+            {
+              formId,
+              isShiny,
+              target: adding.target,
+              ...(addingGame ? { originGameId: addingGame.id } : {}),
+            },
             {
               onSuccess: (created) => setSelectedId(created.id),
               onError: (error) => notice.show(blockMessage(moveBlockFromHint(errorHint(error)))),
@@ -638,7 +753,7 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         pokemon={selected}
         location={selected ? locationOf(selected) : ''}
         reference={referenceData}
-        canSendToHome={!drafting && selected !== null && facts(selected).currentKind === 'bank'}
+        canSendToHome={!drafting && selected !== null && facts(selected).current?.kind === 'bank'}
         onSave={(details) => {
           if (!selected) return;
           updatePokemon.mutate(
@@ -659,8 +774,16 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
       />
       <ConfirmDialog
         visible={pendingMove !== null}
-        title={t('boxes.oneWay.title')}
-        message={t('boxes.oneWay.message')}
+        title={
+          pendingMove?.from.save
+            ? t('boxes.oneWay.saveTitle', { storage: storageLabel(pendingMove.to) })
+            : t('boxes.oneWay.title')
+        }
+        message={
+          pendingMove?.from.save
+            ? t('boxes.oneWay.saveMessage', { game: pendingMove.from.save.gameName })
+            : t('boxes.oneWay.message')
+        }
         confirmLabel={t('boxes.oneWay.confirm')}
         onConfirm={() => {
           if (pendingMove) runMove(pendingMove.pokemonId, pendingMove.target);
@@ -730,6 +853,17 @@ export function StorageScreen({ kind }: { kind: StorageKind }) {
         }}
         onClose={() => setPicking(false)}
       />
+      <SavePicker
+        visible={connecting}
+        kind={kind}
+        saves={saveStorages}
+        occupancy={occupancy}
+        onPick={(target) => {
+          setConnecting(false);
+          update((workspace) => connectStorage(workspace, target.id, desktop));
+        }}
+        onClose={() => setConnecting(false)}
+      />
       <AutoSortPicker visible={sorting} onPick={runAutoSort} onClose={() => setSorting(false)} />
       <RenameBoxDialog
         box={renaming}
@@ -745,6 +879,14 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.sm,
+  },
+  toolbarCompact: {
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
+  },
+  toolbarButtons: {
+    flexDirection: 'row',
     gap: spacing.sm,
   },
   panes: {

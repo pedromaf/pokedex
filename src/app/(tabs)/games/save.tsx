@@ -1,8 +1,9 @@
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
@@ -11,6 +12,8 @@ import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { useSaves } from '@/data/saves';
 import { findGroupByGame } from '@/domain/catalog';
+import { connectionOfPlatform } from '@/domain/transfer';
+import { storageHref } from '@/features/boxes/storage-nav';
 import { DexView } from '@/features/dex/dex-view';
 import { colors, spacing } from '@/theme';
 
@@ -59,11 +62,26 @@ export default function SaveScreen() {
       subtitle={game?.name}
       backTo="/games"
       actions={
-        <Link href={{ pathname: '/games/edit', params: { id: save.id } }} asChild>
-          <Pressable accessibilityRole="link" hitSlop={8} testID="save-edit">
-            <Text style={styles.edit}>{t('saveForm.edit')}</Text>
-          </Pressable>
-        </Link>
+        <View style={styles.actions}>
+          {game ? (
+            <Button
+              label={t('saveForm.openBoxes')}
+              variant="secondary"
+              onPress={() =>
+                router.navigate({
+                  pathname: storageHref(connectionOfPlatform(game.platform)),
+                  params: { save: save.id },
+                })
+              }
+              testID="save-open-boxes"
+            />
+          ) : null}
+          <Link href={{ pathname: '/games/edit', params: { id: save.id } }} asChild>
+            <Pressable accessibilityRole="link" hitSlop={8} testID="save-edit">
+              <Text style={styles.edit}>{t('saveForm.edit')}</Text>
+            </Pressable>
+          </Link>
+        </View>
       }>
       {dexes.length > 1 ? (
         <ScrollView
@@ -100,6 +118,11 @@ const styles = StyleSheet.create({
   },
   dexes: {
     gap: spacing.sm,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
   edit: {
     color: colors.textMuted,

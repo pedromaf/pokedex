@@ -11,7 +11,7 @@ import { type Box, type OwnedPokemon, type Storage } from '@/data/storage';
 import { type BoxMoveMode } from '@/domain/box-order';
 import { colors, radius, spacing } from '@/theme';
 
-import { BOX_COLUMNS, BOX_HEADER_HEIGHT } from './box-board';
+import { BOX_HEADER_HEIGHT, boxColumns } from './box-board';
 import { boxName } from './box-name';
 import { useDragApi, useDragState } from './drag-context';
 import { useAreaSelection } from './use-area-selection';
@@ -76,15 +76,16 @@ export function BoxOverview({
   const nextTitleRef = useWebTitle(t('boxes.nextPage'));
   const moveModeTitleRef = useWebTitle(t('boxes.boxMove.label', { mode: t(`boxes.boxMove.${moveMode}`) }));
   const selectTitleRef = useWebTitle(t('boxes.selectBoxes'));
-  const rows = storage.slotsPerBox / BOX_COLUMNS;
-  const pageSize = BOX_COLUMNS * rows;
+  const columns = boxColumns(storage.slotsPerBox);
+  const rows = Math.ceil(storage.slotsPerBox / columns);
+  const pageSize = storage.slotsPerBox;
   const pageCount = Math.max(1, Math.ceil(storage.boxes.length / pageSize));
   const [page, setPage] = useState(() => Math.floor(currentIndex / pageSize));
   const first = page * pageSize;
   const last = Math.min(first + pageSize, storage.boxes.length);
   const cell = Math.max(
     3,
-    Math.min(Math.floor((slotSize - 8) / BOX_COLUMNS), Math.floor((slotSize - 20) / rows)),
+    Math.min(Math.floor((slotSize - 8) / columns), Math.floor((slotSize - 20) / rows)),
   );
   const draggedBoxes = item?.type === 'boxes' ? new Set(item.boxIds) : null;
 
@@ -110,11 +111,11 @@ export function BoxOverview({
     () =>
       drag.registerZone(pageZone, {
         ref: gridRef,
-        columns: BOX_COLUMNS,
+        columns,
         rows,
         accepts: ['pokemon', 'boxes'],
       }),
-    [drag, pageZone, rows],
+    [columns, drag, pageZone, rows],
   );
   useEffect(
     () => drag.registerFlipZone(`${zoneId}-overview-previous`, { ref: previousRef, onFlip: () => turn(-1) }),
@@ -165,7 +166,7 @@ export function BoxOverview({
     move: moveArea,
     end: endArea,
     consumeClick,
-  } = useAreaSelection(gridRef, BOX_COLUMNS, rows, commitArea);
+  } = useAreaSelection(gridRef, columns, rows, commitArea);
 
   const startGesture = useCallback(
     (box: Box | null, offset: number, sourceKey: string, x: number, y: number) => {
@@ -211,7 +212,7 @@ export function BoxOverview({
   );
 
   return (
-    <View style={[styles.container, { width: slotSize * BOX_COLUMNS }]} testID={`${testPrefix}-overview`}>
+    <View style={[styles.container, { width: slotSize * columns }]} testID={`${testPrefix}-overview`}>
       <View style={styles.header}>
         <View ref={previousRef} collapsable={false}>
           <Pressable
@@ -407,7 +408,7 @@ const BoxTile = memo(function BoxTile({
             <Text style={styles.tileName} numberOfLines={1}>
               {name}
             </Text>
-            <View style={[styles.dots, { width: BOX_COLUMNS * cell }]}>
+            <View style={[styles.dots, { width: boxColumns(slotsPerBox) * cell }]}>
               {Array.from({ length: slotsPerBox }, (_value, slot) => (
                 <View
                   key={slot}

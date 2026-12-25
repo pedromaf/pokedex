@@ -1,6 +1,6 @@
 begin;
 
-select plan(21);
+select plan(24);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000d', 'may@example.com');
 
@@ -14,7 +14,9 @@ values
   ('00000000-0000-0000-0000-0000000000a3', (select id from public.games where slug = 'firered-switch'), 'FireRed'),
   ('00000000-0000-0000-0000-0000000000a4', (select id from public.games where slug = 'x'), 'X'),
   ('00000000-0000-0000-0000-0000000000a5', (select id from public.games where slug = 'emerald'), 'Emerald'),
-  ('00000000-0000-0000-0000-0000000000a6', (select id from public.games where slug = 'red'), 'Red');
+  ('00000000-0000-0000-0000-0000000000a6', (select id from public.games where slug = 'red'), 'Red'),
+  ('00000000-0000-0000-0000-0000000000a7', (select id from public.games where slug = 'pokemon-go'), 'GO'),
+  ('00000000-0000-0000-0000-0000000000a8', (select id from public.games where slug = 'colosseum'), 'Colosseum');
 
 create temporary table box_of as
 select s.kind::text || coalesce(':' || g.slug, '') as place, b.id
@@ -110,6 +112,23 @@ select is(
   (select count(*)::int from public.first_free_slot('home') f join box_of on box_of.id = f.box_id where box_of.place = 'home'),
   1,
   'the first free slot ignores save boxes'
+);
+
+insert into public.owned_pokemon (id, form_id, box_id, slot_index)
+values
+  ('00000000-0000-0000-0000-0000000000c3', 16, pg_temp.box('save:pokemon-go'), 0),
+  ('00000000-0000-0000-0000-0000000000c4', 197, pg_temp.box('save:colosseum'), 0);
+
+select lives_ok($$ select pg_temp.put('00000000-0000-0000-0000-0000000000c3', 'home', 4::smallint) $$,
+  'GO sends to HOME');
+
+select throws_ok($$ select pg_temp.put('00000000-0000-0000-0000-0000000000c4', 'home', 5::smallint) $$,
+  'P0001', 'This game does not connect to that storage', 'Colosseum does not reach HOME directly');
+
+select is(
+  (select count(*)::int from public.owned_pokemon where id = '00000000-0000-0000-0000-0000000000c4'),
+  1,
+  'a game without a dex accepts any form'
 );
 
 insert into public.owned_pokemon (form_id, box_id, slot_index) values (25, pg_temp.box('save:violet'), 0);

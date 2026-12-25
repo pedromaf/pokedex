@@ -39,6 +39,7 @@ export type Game = {
   slug: string;
   name: string;
   versionGroupId: number;
+  versionGroupSlug: string;
   generationId: number;
   bankCompatible: boolean;
   sortOrder: number;
@@ -62,73 +63,86 @@ export type ReferenceData = {
   alphaSpecies: ReadonlySet<number>;
   gigantamaxSpecies: ReadonlySet<number>;
   formGroups: ReadonlyMap<number, ReadonlySet<number>>;
+  gameFormGroups: ReadonlyMap<number, ReadonlySet<number>>;
   dexedGroups: ReadonlySet<number>;
   formOrder: (formId: number) => number;
 };
 
 async function fetchReferenceData(): Promise<ReferenceData> {
-  const [speciesRows, formRows, versionGroupRows, gameRows, ballRows, pokedexRows, entryRows, formGroupRows] =
-    await Promise.all([
-      fetchAll((from, to) =>
-        supabase
-          .from('species')
-          .select('id, slug, name, generation_id, gender_rate')
-          .order('id')
-          .range(from, to),
-      ),
-      fetchAll((from, to) =>
-        supabase
-          .from('forms')
-          .select(
-            'id, species_id, slug, name, form_name, kind, gender, is_default, is_storable, shiny_available, introduced_in_version_group_id, sort_order',
-          )
-          .order('id')
-          .range(from, to),
-      ),
-      fetchAll((from, to) =>
-        supabase
-          .from('version_groups')
-          .select('id, slug, name, short_name, generation_id, bank_compatible')
-          .order('id')
-          .range(from, to),
-      ),
-      fetchAll((from, to) =>
-        supabase
-          .from('games')
-          .select('id, slug, name, version_group_id, sort_order')
-          .order('id')
-          .range(from, to),
-      ),
-      fetchAll((from, to) =>
-        supabase
-          .from('balls')
-          .select('id, slug, name, is_hisuian, sort_order')
-          .order('sort_order')
-          .range(from, to),
-      ),
-      fetchAll((from, to) =>
-        supabase
-          .from('pokedexes')
-          .select('id, name, short_name, version_group_id, dlc_version_group_id, sort_order')
-          .order('id')
-          .range(from, to),
-      ),
-      fetchAll((from, to) =>
-        supabase
-          .from('pokedex_entries')
-          .select('pokedex_id, species_id, entry_number')
-          .order('pokedex_id')
-          .order('species_id')
-          .range(from, to),
-      ),
-      fetchAll((from, to) =>
-        supabase
-          .from('form_version_groups')
-          .select('form_id, version_group_ids')
-          .order('form_id')
-          .range(from, to),
-      ),
-    ]);
+  const [
+    speciesRows,
+    formRows,
+    versionGroupRows,
+    gameRows,
+    ballRows,
+    pokedexRows,
+    entryRows,
+    formGroupRows,
+    gameFormGroupRows,
+  ] = await Promise.all([
+    fetchAll((from, to) =>
+      supabase
+        .from('species')
+        .select('id, slug, name, generation_id, gender_rate')
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from('forms')
+        .select(
+          'id, species_id, slug, name, form_name, kind, gender, is_default, is_storable, shiny_available, introduced_in_version_group_id, sort_order',
+        )
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from('version_groups')
+        .select('id, slug, name, short_name, generation_id, bank_compatible')
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from('games')
+        .select('id, slug, name, version_group_id, sort_order, platform')
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from('balls')
+        .select('id, slug, name, is_hisuian, sort_order')
+        .order('sort_order')
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from('pokedexes')
+        .select('id, name, short_name, version_group_id, dlc_version_group_id, sort_order')
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from('pokedex_entries')
+        .select('pokedex_id, species_id, entry_number')
+        .order('pokedex_id')
+        .order('species_id')
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from('form_version_groups')
+        .select('form_id, version_group_ids')
+        .order('form_id')
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase.from('form_game_groups').select('form_id, version_group_ids').order('form_id').range(from, to),
+    ),
+  ]);
 
   const versionGroups = new Map(versionGroupRows.map((row) => [row.id, row]));
 
@@ -172,8 +186,10 @@ async function fetchReferenceData(): Promise<ReferenceData> {
         slug: row.slug,
         name: row.name,
         versionGroupId: row.version_group_id,
+        versionGroupSlug: versionGroup?.slug ?? '',
         generationId: versionGroup?.generation_id ?? 0,
-        bankCompatible: versionGroup?.bank_compatible ?? false,
+        bankCompatible:
+          (versionGroup?.bank_compatible ?? false) && row.platform !== 'switch' && row.platform !== 'mobile',
         sortOrder: row.sort_order,
       };
     })
@@ -228,12 +244,22 @@ async function fetchReferenceData(): Promise<ReferenceData> {
         .filter((row) => row.form_id !== null)
         .map((row) => [row.form_id as number, new Set(row.version_group_ids ?? [])]),
     ),
+    gameFormGroups: new Map(
+      gameFormGroupRows
+        .filter((row) => row.form_id !== null)
+        .map((row) => [row.form_id as number, new Set(row.version_group_ids ?? [])]),
+    ),
     dexedGroups: new Set(pokedexRows.map((row) => row.version_group_id)),
     gigantamaxSpecies: new Set(
       formRows.filter((row) => row.kind === 'gigantamax').map((row) => row.species_id),
     ),
     formOrder: (formId) => forms.get(formId)?.sortOrder ?? Number.MAX_SAFE_INTEGER,
   };
+}
+
+export function formInGame(reference: ReferenceData, formId: number, versionGroupId: number): boolean {
+  if (!reference.dexedGroups.has(versionGroupId)) return true;
+  return reference.gameFormGroups.get(formId)?.has(versionGroupId) ?? false;
 }
 
 export function useReferenceData() {

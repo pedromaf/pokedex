@@ -2,7 +2,7 @@ import './local-storage';
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { type StorageKind } from '@/domain/transfer';
+import { type Connection as StorageKind } from '@/domain/transfer';
 
 const STORAGE_KEY = 'pokedex.activeDraft';
 

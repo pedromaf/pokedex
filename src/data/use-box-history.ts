@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
-import { type StorageKind } from '@/domain/transfer';
+import { type Connection as StorageKind } from '@/domain/transfer';
 import { positionsAt, replayOrder, revertOrder, slotsFree } from '@/domain/undo';
 
 import {

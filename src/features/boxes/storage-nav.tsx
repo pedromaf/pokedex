@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { type StorageKind } from '@/domain/transfer';
+import { type Connection as StorageKind } from '@/domain/transfer';
 import { colors, radius, spacing } from '@/theme';
 
 export const STORAGE_KINDS: readonly StorageKind[] = ['home', 'bank'];

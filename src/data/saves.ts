@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { type FormProgress, type ProgressMap } from '@/domain/dex';
 
 import { fetchAll } from './fetch-all';
+import { pokemonKey, storagesKey } from './storage';
 import { supabase } from './supabase';
 
 export type Save = {
@@ -24,7 +25,14 @@ export type SaveInput = {
 };
 
 const savesKey = ['saves'] as const;
-const progressKey = (saveId: string) => ['save-progress', saveId] as const;
+export const saveProgressPrefix = ['save-progress'] as const;
+const progressKey = (saveId: string) => [...saveProgressPrefix, saveId] as const;
+
+function refreshSaves(queryClient: QueryClient, removedPokemon = false) {
+  void queryClient.invalidateQueries({ queryKey: storagesKey });
+  if (removedPokemon) void queryClient.invalidateQueries({ queryKey: pokemonKey });
+  return queryClient.invalidateQueries({ queryKey: savesKey });
+}
 
 async function fetchSaves(): Promise<Save[]> {
   const { data, error } = await supabase
@@ -65,7 +73,7 @@ export function useCreateSave() {
       if (error) throw error;
       return data.id;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: savesKey }),
+    onSettled: () => refreshSaves(queryClient),
   });
 }
 
@@ -84,7 +92,7 @@ export function useUpdateSave() {
         .eq('id', id);
       if (error) throw error;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: savesKey }),
+    onSettled: () => refreshSaves(queryClient),
   });
 }
 
@@ -96,7 +104,7 @@ export function useDeleteSave() {
       if (error) throw error;
     },
     onSuccess: (_data, id) => queryClient.removeQueries({ queryKey: progressKey(id) }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: savesKey }),
+    onSettled: () => refreshSaves(queryClient, true),
   });
 }
 
@@ -131,9 +139,12 @@ export function useSetFormProgress(saveId: string) {
     scope: { id: `save-progress-${saveId}` },
     mutationFn: async ({ formId, progress }: ProgressChange) => {
       const { error } = progress
-        ? await supabase
-            .from('save_form_progress')
-            .upsert({ save_id: saveId, form_id: formId, status: progress.status, shiny_caught: progress.shinyCaught })
+        ? await supabase.from('save_form_progress').upsert({
+            save_id: saveId,
+            form_id: formId,
+            status: progress.status,
+            shiny_caught: progress.shinyCaught,
+          })
         : await supabase.from('save_form_progress').delete().eq('save_id', saveId).eq('form_id', formId);
       if (error) throw error;
     },
