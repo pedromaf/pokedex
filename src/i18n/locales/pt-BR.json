@@ -191,7 +191,12 @@
       "chooseForm": "Escolha a forma",
       "confirm": "Adicionar",
       "notInBank": "Não vai para o Bank",
-      "noResults": "Nenhum Pokémon com esse nome ou número."
+      "noResults": "Nenhum Pokémon com esse nome ou número.",
+      "game": "Jogo e dex",
+      "allGames": "Todos os jogos",
+      "noFilterResults": "Nenhum Pokémon com esses filtros.",
+      "count_one": "{{count}} Pokémon",
+      "count_other": "{{count}} Pokémon"
     },
     "pokemon": {
       "nickname": "Apelido",

@@ -25,6 +25,7 @@ import {
   livingEntryCount,
   obtainedForms,
 } from '@/domain/living-dex';
+import { GENERATION_NUMERALS } from '@/domain/generations';
 import { matchesSearch } from '@/domain/search';
 import { storageHref } from '@/features/boxes/storage-nav';
 import { SpeciesCard } from '@/features/dex/species-card';
@@ -35,7 +36,6 @@ import { LivingFormsSheet, type PokemonLocation } from './living-forms-sheet';
 const CARD_MIN_WIDTH = 104;
 const CARD_MIN_WIDTH_DESKTOP = 128;
 const filters: LivingDexFilter[] = ['all', 'missing', 'incomplete'];
-const GENERATIONS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 
 export function LivingDexView() {
   const { t } = useTranslation();
@@ -179,7 +179,7 @@ export function LivingDexView() {
           onPress={() => setGeneration(null)}
           testID="living-generation-all"
         />
-        {GENERATIONS.map((label, index) => (
+        {GENERATION_NUMERALS.map((label, index) => (
           <Chip
             key={label}
             label={label}
