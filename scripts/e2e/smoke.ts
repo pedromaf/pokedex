@@ -497,6 +497,20 @@ try {
   await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
   console.log('checked save boxes');
 
+  step = 'box search';
+  await page.goto(`${baseUrl}/storage/home`, { waitUntil: 'networkidle' });
+  await page.getByTestId('box-search-input').fill('pikachu');
+  await page.getByTestId('box-search-results').click();
+  await page.getByTestId('box-search-results-sheet').waitFor({ timeout: 15000 });
+  const results = page.locator('[data-testid^="box-search-result-"]');
+  if ((await results.count()) === 0) failures.push('box search: no result for Pikachu in HOME');
+  else {
+    await results.first().click();
+    await page.getByTestId('box-search-results-sheet').waitFor({ state: 'detached', timeout: 15000 });
+  }
+  await page.getByTestId('box-search-input').fill('');
+  console.log('checked box search');
+
   step = 'pokedex detail';
   await page.goto(`${baseUrl}/pokedex`, { waitUntil: 'networkidle' });
   await page.getByTestId('pokedex-species-25').click();

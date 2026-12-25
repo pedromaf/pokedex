@@ -8,6 +8,7 @@ import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Notice, useNotice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { setBoxFilter, setShowResults, useBoxFilter } from '@/data/box-filter';
 import { getBoxWorkspace, setBoxWorkspace, useBoxWorkspace } from '@/data/box-workspace';
 import { type LayoutDraft, useApplyDraft, useCreateDraft, useDeleteDraft } from '@/data/layout-drafts';
 import { setPreferences } from '@/data/preferences';
@@ -44,11 +45,13 @@ import {
   disconnectSave,
   moveTabToGroup,
   openTab,
+  revealBox,
   scopeStorageId,
   splitRight,
   tabCount,
 } from '@/domain/box-workspace';
 import { moveBoxes } from '@/domain/box-order';
+import { isFilterActive, searchStorage } from '@/domain/box-search';
 import {
   applyGroupPlacements,
   freeSlotPlacements,
@@ -69,6 +72,9 @@ import {
 import { type Form, formInGame } from '@/data/reference';
 import { SavePicker } from '@/features/boxes/save-picker';
 import { SideSwitch } from '@/features/boxes/side-switch';
+import { BoxFilterSheet } from '@/features/boxes/box-filter-sheet';
+import { BoxSearchBar } from '@/features/boxes/box-search-bar';
+import { BoxSearchResults } from '@/features/boxes/box-search-results';
 import { AddPokemonSheet } from '@/features/boxes/add-pokemon-sheet';
 import { BoxPane } from '@/features/boxes/box-pane';
 import { useSlotBadges } from '@/features/boxes/use-slot-badges';
@@ -134,6 +140,9 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
   const [renaming, setRenaming] = useState<Box | null>(null);
   const [picking, setPicking] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [filtering, setFiltering] = useState(false);
+  const filterState = useBoxFilter(scope);
+  const searching = isFilterActive(filterState.filter);
   const [applyStep, setApplyStep] = useState<ApplyStep | null>(null);
   const [discarding, setDiscarding] = useState<LayoutDraft | null>(null);
   const [sorting, setSorting] = useState(false);
@@ -170,6 +179,18 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
   const pokemon = sandbox.view?.pokemon ?? realPokemon;
   const shown = sandbox.view?.storage ?? current;
   const drafting = sandbox.draft !== null;
+  const search = useMemo(() => {
+    if (!searching || !shown || !reference.data) return null;
+    const { forms, species } = reference.data;
+    return searchStorage(shown.boxes, pokemon, filterState.filter, {
+      speciesOf: (formId) => forms.get(formId)?.speciesId,
+      nameOf: (formId) => {
+        const form = forms.get(formId);
+        if (!form) return '';
+        return [species.get(form.speciesId)?.name, form.formName].filter(Boolean).join(' ');
+      },
+    });
+  }, [filterState.filter, pokemon, reference.data, searching, shown]);
   const { showOriginBadges, slotBadge } = useSlotBadges(pokemon, reference.data);
   const storageEmpty = useMemo(() => {
     if (!current) return false;
@@ -700,6 +721,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         sandbox={drafting}
         changedSlots={sandbox.diff?.changedSlots ?? null}
         focusedId={focus ?? null}
+        matches={search && paneStorage(tab).id === storage.id ? search.matches : null}
         pokemon={pokemon}
         update={update}
         slotLabel={slotLabel}
@@ -768,6 +790,14 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           {t(desktop ? 'boxes.emptyHint.pointer' : 'boxes.emptyHint.touch')}
         </Text>
       ) : null}
+      <BoxSearchBar
+        filter={filterState.filter}
+        searching={searching}
+        resultCount={search?.results.length ?? 0}
+        onChange={(filter) => setBoxFilter(scope, filter)}
+        onOpenFilters={() => setFiltering(true)}
+        onOpenResults={() => setShowResults(scope, true)}
+      />
       <DragProvider onDrop={handleDrop}>
         {!desktop && connectedId !== undefined && !drafting ? (
           <SideSwitch
@@ -923,6 +953,26 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           update((workspace) => connectSave(workspace, target.id));
         }}
         onClose={() => setConnecting(false)}
+      />
+      <BoxFilterSheet
+        visible={filtering}
+        filter={filterState.filter}
+        reference={referenceData}
+        onChange={(filter) => setBoxFilter(scope, filter)}
+        onClose={() => setFiltering(false)}
+      />
+      <BoxSearchResults
+        visible={filterState.showResults}
+        storage={storage}
+        storageLabel={storageTitle}
+        results={search?.results ?? []}
+        reference={referenceData}
+        onPick={(result) => {
+          setShowResults(scope, false);
+          update((workspace) => revealBox(workspace, result.boxIndex));
+          router.setParams({ focus: result.pokemon.id });
+        }}
+        onClose={() => setShowResults(scope, false)}
       />
       <AutoSortPicker visible={sorting} onPick={runAutoSort} onClose={() => setSorting(false)} />
       <RenameBoxDialog

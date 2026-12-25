@@ -393,6 +393,32 @@
       "connected": "Connected",
       "disconnect": "Disconnect save",
       "sides": "Side shown"
+    },
+    "search": {
+      "placeholder": "Search by name, number, nickname or OT",
+      "clear": "Clear search",
+      "filters": "Filters",
+      "filtersCount": "Filters ({{count}})",
+      "results": "Results ({{count}})",
+      "resultsShort": "See {{count}}",
+      "resultsTitle": "Search results",
+      "resultsCount_one": "{{count}} Pokémon match",
+      "resultsCount_other": "{{count}} Pokémon match",
+      "empty": "No Pokémon in these boxes matches the search.",
+      "title": "Search filters",
+      "clearFilters": "Clear filters",
+      "done": "See results",
+      "any": "Any",
+      "shinyAll": "All",
+      "shinyOnly": "Shiny",
+      "shinyNot": "Regular",
+      "species": "Species",
+      "form": "Form",
+      "alphaOnly": "Alpha only",
+      "gmaxOnly": "Gigantamax only",
+      "levelMin": "Minimum level",
+      "levelMax": "Maximum level",
+      "level": "Lv. {{level}}"
     }
   },
   "livingDex": {
