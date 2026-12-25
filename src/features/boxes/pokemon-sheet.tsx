@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { genderGlyph } from '@/components/gender-symbol';
 import { ModalBody, ModalCard, ModalFooter, ModalHeader, useModalLayout } from '@/components/modal-card';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SelectField } from '@/components/select-field';
@@ -215,8 +216,8 @@ function PokemonDetailsForm({
           <Text style={styles.fieldLabel}>{t('boxes.pokemon.gender')}</Text>
           <SegmentedControl<GenderOption>
             options={[
-              { value: 'male', label: `♂ ${t('dex.forms.male')}` },
-              { value: 'female', label: `♀ ${t('dex.forms.female')}` },
+              { value: 'male', label: `${genderGlyph('male')} ${t('dex.forms.male')}` },
+              { value: 'female', label: `${genderGlyph('female')} ${t('dex.forms.female')}` },
               { value: 'unknown', label: t('boxes.pokemon.genderUnknown') },
             ]}
             value={gender ?? 'unknown'}

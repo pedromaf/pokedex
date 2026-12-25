@@ -9,6 +9,7 @@ import { colors, radius, spacing } from '@/theme';
 
 import { BOX_COLUMNS, BOX_HEADER_HEIGHT, BoxBoard } from './box-board';
 import { BoxOverview } from './box-overview';
+import { type SlotBadge } from './box-slot';
 import { BoxTabStrip, type StripAction, type StripTab } from './box-tab-strip';
 
 export const PANE_PADDING = spacing.md;
@@ -33,6 +34,7 @@ type BoxPaneProps = {
   pokemon: OwnedPokemon[];
   update: (change: (workspace: Workspace) => Workspace) => void;
   slotLabel: (pokemon: OwnedPokemon | null, slot: number) => string;
+  slotBadge: (pokemon: OwnedPokemon | null) => SlotBadge | null;
   onSlotPress: (storage: Storage, box: Box, slot: number, pokemon: OwnedPokemon | null) => void;
   onRename: (box: Box) => void;
 };
@@ -61,6 +63,7 @@ export function BoxPane({
   pokemon,
   update,
   slotLabel,
+  slotBadge,
   onSlotPress,
   onRename,
 }: BoxPaneProps) {
@@ -191,6 +194,7 @@ export function BoxPane({
                     keyboard={keyboard && !overview}
                     testPrefix={testPrefix}
                     slotLabel={slotLabel}
+                    slotBadge={slotBadge}
                     onSlotPress={(box, slot, entry) => onSlotPress(storage, box, slot, entry)}
                     onOpenOverview={openOverview}
                     onRename={onRename}

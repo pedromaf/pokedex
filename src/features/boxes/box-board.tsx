@@ -12,7 +12,7 @@ import { slotKey } from '@/domain/sandbox';
 import { colors, radius, spacing } from '@/theme';
 
 import { boxName } from './box-name';
-import { BoxSlot } from './box-slot';
+import { BoxSlot, type SlotBadge } from './box-slot';
 import { type PokemonGroup, useDragApi, useDragState } from './drag-context';
 import { useAreaSelection } from './use-area-selection';
 
@@ -30,6 +30,7 @@ type BoxBoardProps = {
   keyboard: boolean;
   testPrefix: string;
   slotLabel: (pokemon: OwnedPokemon | null, slot: number) => string;
+  slotBadge: (pokemon: OwnedPokemon | null) => SlotBadge | null;
   onSlotPress: (box: Box, slot: number, pokemon: OwnedPokemon | null) => void;
   onOpenOverview: () => void;
   onRename: (box: Box) => void;
@@ -52,6 +53,7 @@ export function BoxBoard({
   keyboard,
   testPrefix,
   slotLabel,
+  slotBadge,
   onSlotPress,
   onOpenOverview,
   onRename,
@@ -287,6 +289,7 @@ export function BoxBoard({
             pokemon={occupant}
             size={slotSize}
             label={slotLabel(occupant, slot)}
+            badge={slotBadge(occupant)}
             hovered={
               preview ? preview.has(slot) : hover !== null && hover.zoneId === zoneId && hover.slot === slot
             }

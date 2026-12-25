@@ -331,7 +331,11 @@
       "touch": "Suas caixas estão vazias. Toque num espaço vazio para adicionar um Pokémon; depois arraste para organizar."
     },
     "sentTo": "Enviado para {{location}}.",
-    "shinyName": "{{name}} (shiny)"
+    "shinyName": "{{name}} (shiny)",
+    "originBadges": {
+      "show": "Mostrar origem e número da dex",
+      "hide": "Ocultar origem e número da dex"
+    }
   },
   "livingDex": {
     "modes": {
