@@ -230,7 +230,9 @@
       "level": "Nível",
       "levelPlaceholder": "1–100",
       "alpha": "Alfa",
-      "gigantamax": "Fator Gigantamax"
+      "gigantamax": "Fator Gigantamax",
+      "nationalDex": "Nacional",
+      "nationalDexNumber": "Nacional · #{{number}}"
     },
     "openOverview": "Mostra todas as caixas",
     "backToBox": "Voltar para a caixa",

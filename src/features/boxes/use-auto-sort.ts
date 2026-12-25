@@ -36,7 +36,7 @@ export function useAutoSort() {
         const speciesId = forms.get(entry.formId)?.speciesId;
         if (!versionGroup || speciesId === undefined || !species.has(speciesId)) return null;
         const origin = resolveOrigin(
-          { versionGroup, pokedexId: entry.originPokedexId },
+          { versionGroup, pokedexId: entry.originPokedexId, national: entry.originDexNational },
           speciesId,
           pokedexes,
           dexNumbers,

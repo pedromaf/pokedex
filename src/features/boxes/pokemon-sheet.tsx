@@ -104,6 +104,8 @@ export function PokemonSheet(props: PokemonSheetProps) {
   );
 }
 
+const NATIONAL_DEX = -1;
+
 type GenderOption = FormGender | 'unknown';
 
 type SheetField = {
@@ -148,6 +150,7 @@ function PokemonDetailsForm({
   const [ballId, setBallId] = useState(pokemon.ballId);
   const [originGameId, setOriginGameId] = useState(pokemon.originGameId);
   const [originPokedexId, setOriginPokedexId] = useState(pokemon.originPokedexId);
+  const [originDexNational, setOriginDexNational] = useState(pokemon.originDexNational);
   const [otName, setOtName] = useState(pokemon.otName ?? '');
   const [otId, setOtId] = useState(pokemon.otId ?? '');
   const [notes, setNotes] = useState(pokemon.notes ?? '');
@@ -165,6 +168,7 @@ function PokemonDetailsForm({
     ballId !== pokemon.ballId ||
     originGameId !== pokemon.originGameId ||
     originPokedexId !== pokemon.originPokedexId ||
+    originDexNational !== pokemon.originDexNational ||
     otName !== (pokemon.otName ?? '') ||
     otId !== (pokemon.otId ?? '') ||
     notes !== (pokemon.notes ?? '') ||
@@ -183,6 +187,7 @@ function PokemonDetailsForm({
     originGame && form
       ? originDexOptions(reference.pokedexes, reference.dexNumbers, originGame.versionGroupId, form.speciesId)
       : [];
+  const useNational = dexOptions.length > 0 && originDexNational;
 
   function dexLabel(dex: OriginPokedex) {
     const number = form ? reference.dexNumbers.get(dex.id)?.get(form.speciesId) : undefined;
@@ -199,7 +204,9 @@ function PokemonDetailsForm({
       gender,
       ballId,
       originGameId,
-      originPokedexId: dexOptions.some((dex) => dex.id === originPokedexId) ? originPokedexId : null,
+      originPokedexId:
+        !useNational && dexOptions.some((dex) => dex.id === originPokedexId) ? originPokedexId : null,
+      originDexNational: useNational,
       otName: otName.trim() || null,
       otId: otId.trim() || null,
       notes: notes.trim() || null,
@@ -311,24 +318,36 @@ function PokemonDetailsForm({
           onChange={(value) => {
             setOriginGameId(value);
             setOriginPokedexId(null);
+            setOriginDexNational(false);
           }}
           testID="pokemon-origin"
         />
       ),
     },
   );
-  if (dexOptions.length > 1) {
+  if (dexOptions.length > 0) {
     fields.push({
       key: 'origin-dex',
       node: (
         <SelectField
           label={t('boxes.pokemon.originDex')}
-          value={originPokedexId}
+          value={useNational ? NATIONAL_DEX : originPokedexId}
           placeholder={t('boxes.pokemon.originDexAuto', {
             dex: dexLabel(dexOptions[0]),
           })}
-          options={dexOptions.map((dex) => ({ value: dex.id, label: dexLabel(dex) }))}
-          onChange={setOriginPokedexId}
+          options={[
+            ...dexOptions.map((dex) => ({ value: dex.id, label: dexLabel(dex) })),
+            {
+              value: NATIONAL_DEX,
+              label: form
+                ? t('boxes.pokemon.nationalDexNumber', { number: String(form.speciesId).padStart(4, '0') })
+                : t('boxes.pokemon.nationalDex'),
+            },
+          ]}
+          onChange={(value) => {
+            setOriginDexNational(value === NATIONAL_DEX);
+            setOriginPokedexId(value === NATIONAL_DEX ? null : value);
+          }}
           testID="pokemon-origin-dex"
         />
       ),

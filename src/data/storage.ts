@@ -37,6 +37,7 @@ export type OwnedPokemon = {
   ballId: number | null;
   originGameId: number | null;
   originPokedexId: number | null;
+  originDexNational: boolean;
   otName: string | null;
   otId: string | null;
   nickname: string | null;
@@ -87,7 +88,7 @@ export function useStorages() {
 }
 
 const pokemonColumns =
-  'id, form_id, gender, is_shiny, level, is_alpha, has_gigantamax, ball_id, origin_game_id, origin_pokedex_id, ot_name, ot_id, nickname, notes, counts_for_living_dex, reached_home, box_id, slot_index';
+  'id, form_id, gender, is_shiny, level, is_alpha, has_gigantamax, ball_id, origin_game_id, origin_pokedex_id, origin_dex_national, ot_name, ot_id, nickname, notes, counts_for_living_dex, reached_home, box_id, slot_index';
 
 type PokemonRow = {
   id: string;
@@ -100,6 +101,7 @@ type PokemonRow = {
   ball_id: number | null;
   origin_game_id: number | null;
   origin_pokedex_id: number | null;
+  origin_dex_national: boolean;
   ot_name: string | null;
   ot_id: string | null;
   nickname: string | null;
@@ -122,6 +124,7 @@ function toPokemon(row: PokemonRow): OwnedPokemon {
     ballId: row.ball_id,
     originGameId: row.origin_game_id,
     originPokedexId: row.origin_pokedex_id,
+    originDexNational: row.origin_dex_national,
     otName: row.ot_name,
     otId: row.ot_id,
     nickname: row.nickname,
@@ -144,6 +147,7 @@ function toDetailColumns(details: Partial<PokemonDetails>): TablesUpdate<'owned_
   if (details.ballId !== undefined) columns.ball_id = details.ballId;
   if (details.originGameId !== undefined) columns.origin_game_id = details.originGameId;
   if (details.originPokedexId !== undefined) columns.origin_pokedex_id = details.originPokedexId;
+  if (details.originDexNational !== undefined) columns.origin_dex_national = details.originDexNational;
   if (details.otName !== undefined) columns.ot_name = details.otName;
   if (details.otId !== undefined) columns.ot_id = details.otId;
   if (details.nickname !== undefined) columns.nickname = details.nickname;
