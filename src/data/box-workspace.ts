@@ -2,43 +2,42 @@ import './local-storage';
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { initialWorkspace, parseWorkspace, type Workspace } from '@/domain/box-workspace';
-import { type Connection as StorageKind } from '@/domain/transfer';
+import { type BoxScope, initialWorkspace, parseWorkspace, type Workspace } from '@/domain/box-workspace';
 
 const STORAGE_KEY = 'pokedex.boxWorkspace';
 
 const listeners = new Set<() => void>();
 const fallback = initialWorkspace();
-const cached = new Map<StorageKind, Workspace>();
+const cached = new Map<BoxScope, Workspace>();
 
 function storage(): Storage | null {
   return typeof localStorage === 'undefined' ? null : localStorage;
 }
 
-function keyFor(kind: StorageKind): string {
-  return `${STORAGE_KEY}.${kind}`;
+function keyFor(scope: BoxScope): string {
+  return `${STORAGE_KEY}.${scope}`;
 }
 
-export function getBoxWorkspace(kind: StorageKind): Workspace {
-  const current = cached.get(kind);
+export function getBoxWorkspace(scope: BoxScope): Workspace {
+  const current = cached.get(scope);
   if (current) return current;
   let loaded = fallback;
   try {
-    const raw = storage()?.getItem(keyFor(kind));
+    const raw = storage()?.getItem(keyFor(scope));
     loaded = (raw ? parseWorkspace(JSON.parse(raw)) : null) ?? fallback;
   } catch {
     loaded = fallback;
   }
-  cached.set(kind, loaded);
+  cached.set(scope, loaded);
   return loaded;
 }
 
-export function setBoxWorkspace(kind: StorageKind, update: (current: Workspace) => Workspace): void {
-  const previous = getBoxWorkspace(kind);
+export function setBoxWorkspace(scope: BoxScope, update: (current: Workspace) => Workspace): void {
+  const previous = getBoxWorkspace(scope);
   const next = update(previous);
   if (next === previous) return;
-  cached.set(kind, next);
-  storage()?.setItem(keyFor(kind), JSON.stringify(next));
+  cached.set(scope, next);
+  storage()?.setItem(keyFor(scope), JSON.stringify(next));
   for (const listener of listeners) listener();
 }
 
@@ -47,7 +46,13 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function useBoxWorkspace(kind: StorageKind): Workspace {
-  const read = useCallback(() => getBoxWorkspace(kind), [kind]);
+export function useBoxWorkspace(scope: BoxScope): Workspace {
+  const read = useCallback(() => getBoxWorkspace(scope), [scope]);
   return useSyncExternalStore(subscribe, read, () => fallback);
+}
+
+export function forgetBoxWorkspace(scope: BoxScope): void {
+  cached.delete(scope);
+  storage()?.removeItem(keyFor(scope));
+  for (const listener of listeners) listener();
 }

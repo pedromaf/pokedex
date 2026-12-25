@@ -1,9 +1,13 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { saveScope } from '@/domain/box-workspace';
 import { type FormProgress, type ProgressMap } from '@/domain/dex';
 
+import { setActiveDraftId } from './active-draft';
+import { forgetBoxWorkspace } from './box-workspace';
 import { fetchAll } from './fetch-all';
-import { pokemonKey, storagesKey } from './storage';
+import { pokemonKey, type Storage, storagesKey } from './storage';
+import { clearHistory } from './undo-history';
 import { supabase } from './supabase';
 
 export type Save = {
@@ -103,7 +107,18 @@ export function useDeleteSave() {
       const { error } = await supabase.from('saves').delete().eq('id', id);
       if (error) throw error;
     },
-    onSuccess: (_data, id) => queryClient.removeQueries({ queryKey: progressKey(id) }),
+    onMutate: (id) => ({
+      storageId: queryClient.getQueryData<Storage[]>(storagesKey)?.find((storage) => storage.save?.id === id)
+        ?.id,
+    }),
+    onSuccess: (_data, id, context) => {
+      queryClient.removeQueries({ queryKey: progressKey(id) });
+      if (!context?.storageId) return;
+      const scope = saveScope(context.storageId);
+      forgetBoxWorkspace(scope);
+      setActiveDraftId(scope, null);
+      clearHistory(scope);
+    },
     onSettled: () => refreshSaves(queryClient, true),
   });
 }

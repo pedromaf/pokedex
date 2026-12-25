@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { type Connection as StorageKind } from '@/domain/transfer';
+import { type BoxScope } from '@/domain/box-workspace';
 import { type OrderChange, type PositionChange, pushBounded } from '@/domain/undo';
 
 import { type OwnedPokemon, type PokemonDetails } from './storage';
@@ -17,7 +17,8 @@ export type HistoryStacks = { undo: readonly HistoryEntry[]; redo: readonly Hist
 
 const EMPTY: HistoryStacks = { undo: [], redo: [] };
 
-let stacks: Record<StorageKind, HistoryStacks> = { home: EMPTY, bank: EMPTY };
+let stacks: Partial<Record<BoxScope, HistoryStacks>> = {};
+let focusedScope: BoxScope | null = null;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -29,39 +30,49 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function recordHistory(kind: StorageKind | null, entry: HistoryEntry) {
-  if (kind === null) return;
-  stacks = { ...stacks, [kind]: { undo: pushBounded(stacks[kind].undo, entry), redo: [] } };
+function stacksOf(scope: BoxScope): HistoryStacks {
+  return stacks[scope] ?? EMPTY;
+}
+
+export function setFocusedScope(scope: BoxScope | null) {
+  focusedScope = scope;
+}
+
+export function getFocusedScope(): BoxScope | null {
+  return focusedScope;
+}
+
+export function recordHistory(scope: BoxScope | null, entry: HistoryEntry) {
+  if (scope === null) return;
+  stacks = { ...stacks, [scope]: { undo: pushBounded(stacksOf(scope).undo, entry), redo: [] } };
   emit();
 }
 
-export function takeHistory(kind: StorageKind, direction: 'undo' | 'redo'): HistoryEntry | null {
-  const stack = stacks[kind][direction];
-  const entry = stack.at(-1) ?? null;
+export function takeHistory(scope: BoxScope, direction: 'undo' | 'redo'): HistoryEntry | null {
+  const current = stacksOf(scope);
+  const entry = current[direction].at(-1) ?? null;
   if (entry) {
-    stacks = { ...stacks, [kind]: { ...stacks[kind], [direction]: stack.slice(0, -1) } };
+    stacks = { ...stacks, [scope]: { ...current, [direction]: current[direction].slice(0, -1) } };
     emit();
   }
   return entry;
 }
 
-export function returnHistory(kind: StorageKind, direction: 'undo' | 'redo', entry: HistoryEntry) {
-  stacks = {
-    ...stacks,
-    [kind]: { ...stacks[kind], [direction]: pushBounded(stacks[kind][direction], entry) },
-  };
+export function returnHistory(scope: BoxScope, direction: 'undo' | 'redo', entry: HistoryEntry) {
+  const current = stacksOf(scope);
+  stacks = { ...stacks, [scope]: { ...current, [direction]: pushBounded(current[direction], entry) } };
   emit();
 }
 
-export function clearHistory(kind?: StorageKind) {
-  stacks = kind ? { ...stacks, [kind]: EMPTY } : { home: EMPTY, bank: EMPTY };
+export function clearHistory(scope?: BoxScope) {
+  stacks = scope ? { ...stacks, [scope]: EMPTY } : {};
   emit();
 }
 
-export function useHistoryStacks(kind: StorageKind): HistoryStacks {
+export function useHistoryStacks(scope: BoxScope): HistoryStacks {
   return useSyncExternalStore(
     subscribe,
-    () => stacks[kind],
-    () => stacks[kind],
+    () => stacksOf(scope),
+    () => stacksOf(scope),
   );
 }

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -31,6 +31,7 @@ import {
 } from '@/data/storage';
 import {
   activeTab,
+  type BoxScope,
   type BoxTab,
   type Workspace,
   canOpenTab,
@@ -40,6 +41,7 @@ import {
   connectStorage,
   moveTabToGroup,
   openTab,
+  scopeStorageId,
   splitRight,
   tabCount,
 } from '@/domain/box-workspace';
@@ -68,7 +70,7 @@ import { BoxPane } from '@/features/boxes/box-pane';
 import { useSlotBadges } from '@/features/boxes/use-slot-badges';
 import { type StripAction, type StripTab } from '@/features/boxes/box-tab-strip';
 import { boxName } from '@/features/boxes/box-name';
-import { StorageNav } from '@/features/boxes/storage-nav';
+import { StorageNav, storageHref } from '@/features/boxes/storage-nav';
 import { parseOverviewZone } from '@/features/boxes/box-overview';
 import { boxColumns } from '@/features/boxes/box-board';
 import {
@@ -89,7 +91,7 @@ import { type SortStrategy } from '@/domain/auto-sort';
 import { RenameBoxDialog } from '@/features/boxes/rename-box-dialog';
 import { Button } from '@/components/button';
 import { useUndoKeys } from '@/components/use-undo-keys';
-import { clearHistory } from '@/data/undo-history';
+import { clearHistory, getFocusedScope, setFocusedScope } from '@/data/undo-history';
 import { useBoxHistory } from '@/data/use-box-history';
 import { HistoryButtons } from '@/features/boxes/history-buttons';
 import { colors, spacing, useLayout } from '@/theme';
@@ -101,10 +103,12 @@ type ApplyStep = 'confirm' | 'conflict';
 
 const FOCUS_MS = 2500;
 
-export function StorageScreen({ kind }: { kind: Connection }) {
+export function StorageScreen({ scope }: { scope: BoxScope }) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
-  const savedWorkspace = useBoxWorkspace(kind);
+  const ownStorageId = scopeStorageId(scope);
+  const kind: Connection | null = ownStorageId === null ? (scope as Connection) : null;
+  const savedWorkspace = useBoxWorkspace(scope);
   const reference = useReferenceData();
   const storages = useStorages();
   const owned = useOwnedPokemon();
@@ -116,8 +120,8 @@ export function StorageScreen({ kind }: { kind: Connection }) {
   const renameBox = useRenameBox();
   const setBoxOrder = useSetBoxOrder();
   const notice = useNotice();
-  const history = useBoxHistory(kind);
-  const { focus, save: saveParam } = useLocalSearchParams<{ focus?: string; save?: string }>();
+  const history = useBoxHistory(scope);
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
   const [adding, setAdding] = useState<AddTarget | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
@@ -134,6 +138,15 @@ export function StorageScreen({ kind }: { kind: Connection }) {
   const deleteDraft = useDeleteDraft();
   const applyDraft = useApplyDraft();
 
+  useFocusEffect(
+    useCallback(() => {
+      setFocusedScope(scope);
+      return () => {
+        if (getFocusedScope() === scope) setFocusedScope(null);
+      };
+    }, [scope]),
+  );
+
   useEffect(() => {
     if (!focus) return;
     const timer = setTimeout(() => router.setParams({ focus: undefined }), FOCUS_MS);
@@ -142,8 +155,14 @@ export function StorageScreen({ kind }: { kind: Connection }) {
 
   const realPokemon = useMemo(() => owned.data ?? [], [owned.data]);
   const storageList = useMemo(() => storages.data ?? [], [storages.data]);
-  const current = useMemo(() => storageList.find((storage) => storage.kind === kind), [kind, storageList]);
-  const sandbox = useSandbox(kind, current, realPokemon);
+  const current = useMemo(
+    () =>
+      storageList.find((storage) =>
+        ownStorageId === null ? storage.kind === kind : storage.id === ownStorageId,
+      ),
+    [kind, ownStorageId, storageList],
+  );
+  const sandbox = useSandbox(scope, current, realPokemon);
   const pokemon = sandbox.view?.pokemon ?? realPokemon;
   const shown = sandbox.view?.storage ?? current;
   const drafting = sandbox.draft !== null;
@@ -176,7 +195,10 @@ export function StorageScreen({ kind }: { kind: Connection }) {
     [storageList],
   );
   const saveStorages = useMemo(
-    () => storageList.filter((storage) => storage.kind === 'save' && storage.connection === kind),
+    () =>
+      kind === null
+        ? []
+        : storageList.filter((storage) => storage.kind === 'save' && storage.connection === kind),
     [kind, storageList],
   );
   const workspace = useMemo(
@@ -189,8 +211,8 @@ export function StorageScreen({ kind }: { kind: Connection }) {
     [current, savedWorkspace, storageById],
   );
   const update = useCallback(
-    (change: (workspace: Workspace) => Workspace) => setBoxWorkspace(kind, change),
-    [kind],
+    (change: (workspace: Workspace) => Workspace) => setBoxWorkspace(scope, change),
+    [scope],
   );
   const split = desktop && workspace.groups.length > 1;
 
@@ -202,13 +224,6 @@ export function StorageScreen({ kind }: { kind: Connection }) {
     const stale = savedWorkspace.groups.some((group) => group.tabs.some((tab) => !keep(tab.storageId)));
     if (stale) update((workspace) => closeStorageTabs(workspace, keep));
   }, [drafting, loaded, savedWorkspace, storageById, update]);
-
-  useEffect(() => {
-    if (!saveParam || !loaded) return;
-    const target = saveStorages.find((storage) => storage.save?.id === saveParam);
-    if (target && !drafting) update((workspace) => connectStorage(workspace, target.id, desktop));
-    router.setParams({ save: undefined });
-  }, [desktop, drafting, loaded, saveParam, saveStorages, update]);
 
   const blockMessage = useCallback(
     (block: MoveBlock | null) => (block ? t(`boxes.blocks.${block}`) : t('boxes.moveError')),
@@ -413,7 +428,7 @@ export function StorageScreen({ kind }: { kind: Connection }) {
       }
       const overview = parseOverviewZone(drop.zoneId);
       const group =
-        getBoxWorkspace(kind).groups[Number((overview?.zoneId ?? drop.zoneId).replace('pane-', ''))];
+        getBoxWorkspace(scope).groups[Number((overview?.zoneId ?? drop.zoneId).replace('pane-', ''))];
       if (!group) return;
       const tab = activeTab(group);
       const storage = tab.storageId ? storageById.get(tab.storageId) : shown;
@@ -445,7 +460,7 @@ export function StorageScreen({ kind }: { kind: Connection }) {
       }
       requestMove(item.pokemonId, { boxId: box.id, slot }, storage);
     },
-    [dropBoxes, dropGroup, kind, notice, pokemon, requestMove, shown, storageById, t],
+    [dropBoxes, dropGroup, notice, pokemon, requestMove, scope, shown, storageById, t],
   );
 
   if (reference.error || storages.error || owned.error) {
@@ -465,7 +480,8 @@ export function StorageScreen({ kind }: { kind: Connection }) {
 
   const referenceData = reference.data;
   const selected = realPokemon.find((entry) => entry.id === selectedId) ?? null;
-  const storageTitle = t(kind === 'home' ? 'boxes.home' : 'boxes.bank');
+  const storageTitle = current.save?.name ?? t(kind === 'bank' ? 'boxes.bank' : 'boxes.home');
+  const connection = current.connection ?? kind ?? 'home';
   const homeStorage = storageList.find((candidate) => candidate.kind === 'home');
   const addingGame = adding ? gameOf(adding.storage) : undefined;
 
@@ -557,7 +573,7 @@ export function StorageScreen({ kind }: { kind: Connection }) {
           }
           setApplyStep(null);
           sandbox.activate(null);
-          clearHistory(kind);
+          clearHistory(scope);
           notice.show(t('boxes.sandbox.applied'));
         },
         onError: () => {
@@ -585,7 +601,9 @@ export function StorageScreen({ kind }: { kind: Connection }) {
     const tabStorage = paneStorage(tab);
     const box = tab.mode === 'overview' ? undefined : tabStorage.boxes[tab.boxIndex];
     const label = box ? boxName(box, t) : t('boxes.tabs.overview');
-    return tabStorage.save ? t('boxes.tabs.saveBox', { save: tabStorage.save.name, box: label }) : label;
+    return tabStorage.save && tabStorage.id !== realStorage.id
+      ? t('boxes.tabs.saveBox', { save: tabStorage.save.name, box: label })
+      : label;
   }
 
   function stripTabsFor(groupIndex: number): StripTab[] {
@@ -680,12 +698,24 @@ export function StorageScreen({ kind }: { kind: Connection }) {
     <View style={[styles.headerActions, !desktop && styles.toolbarCompact]}>
       <HistoryButtons canUndo={history.canUndo} canRedo={history.canRedo} onUndo={undo} onRedo={redo} />
       <View style={styles.toolbarButtons}>
-        <Button
-          label={t('boxes.connect.button')}
-          variant="secondary"
-          onPress={() => setConnecting(true)}
-          testID="connect-save"
-        />
+        {current.save ? (
+          <Button
+            label={t(connection === 'bank' ? 'boxes.connect.toBank' : 'boxes.connect.toHome')}
+            variant="secondary"
+            onPress={() => {
+              setBoxWorkspace(connection, (workspace) => connectStorage(workspace, realStorage.id, desktop));
+              router.navigate(storageHref(connection));
+            }}
+            testID="connect-to-storage"
+          />
+        ) : (
+          <Button
+            label={t('boxes.connect.button')}
+            variant="secondary"
+            onPress={() => setConnecting(true)}
+            testID="connect-save"
+          />
+        )}
         <Button
           label={t(desktop ? 'boxes.sandbox.start' : 'boxes.sandbox.startShort')}
           variant="secondary"
@@ -699,10 +729,12 @@ export function StorageScreen({ kind }: { kind: Connection }) {
 
   return (
     <Screen
-      title={desktop ? storageTitle : t('tabs.storage')}
+      title={desktop || current.save ? storageTitle : t('tabs.storage')}
+      subtitle={current.save?.gameName}
       documentTitle={storageTitle}
+      backTo={current.save ? `/games/save?id=${current.save.id}` : undefined}
       actions={desktop ? toolbar : null}>
-      {desktop ? null : <StorageNav kind={kind} />}
+      {desktop || kind === null ? null : <StorageNav kind={kind} />}
       {desktop ? null : toolbar}
       {sandbox.draft ? (
         <SandboxBar
@@ -855,7 +887,7 @@ export function StorageScreen({ kind }: { kind: Connection }) {
       />
       <SavePicker
         visible={connecting}
-        kind={kind}
+        kind={connection}
         saves={saveStorages}
         occupancy={occupancy}
         onPick={(target) => {

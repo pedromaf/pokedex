@@ -387,7 +387,9 @@
       "boxes_one": "{{count}} caixa",
       "boxes_other": "{{count}} caixas",
       "occupied_one": "{{count}} Pokémon",
-      "occupied_other": "{{count}} Pokémon"
+      "occupied_other": "{{count}} Pokémon",
+      "toHome": "Conectar ao HOME",
+      "toBank": "Conectar ao Bank"
     }
   },
   "livingDex": {

@@ -476,7 +476,7 @@ try {
   await page.waitForURL((url) => url.pathname === '/games/save', { timeout: 15000 });
   const saveUrl = page.url();
   await page.getByTestId('save-open-boxes').click();
-  await page.waitForURL((url) => url.pathname === '/storage/home', { timeout: 15000 });
+  await page.waitForURL((url) => url.pathname === '/games/boxes', { timeout: 15000 });
   await page.getByTestId('save-grid').waitFor({ timeout: 15000 });
   await page.getByTestId('save-slot-0').click();
   await page.getByTestId('add-pokemon-search').fill('pidgey');
@@ -486,6 +486,9 @@ try {
   }
   await pickSpecies('pikachu', 25);
   await expectAttribute(page.getByTestId('save-slot-0'), 'aria-label', 'Pikachu');
+  await page.getByTestId('connect-to-storage').click();
+  await page.waitForURL((url) => url.pathname === '/storage/home', { timeout: 15000 });
+  await page.reload({ waitUntil: 'networkidle' });
   await page.getByTestId('home-split-select-boxes').click();
   await dragBetween('save-slot-0', 'home-split-overview-box-1');
   await expectAttribute(page.getByTestId('save-slot-0'), 'aria-label', 'Espaço 1 vazio');

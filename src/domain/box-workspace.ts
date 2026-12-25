@@ -1,4 +1,32 @@
+import { type Connection, connectionOf, type StorageRef } from './transfer';
+
 export const MAX_TABS = 12;
+
+export type BoxScope = Connection | `save:${string}`;
+
+export function saveScope(storageId: string): BoxScope {
+  return `save:${storageId}`;
+}
+
+export function scopeStorageId(scope: BoxScope): string | null {
+  return scope.startsWith('save:') ? scope.slice('save:'.length) : null;
+}
+
+export function scopeOfStorage(storage: StorageRef): BoxScope {
+  return storage.kind === 'save' ? saveScope(storage.id) : storage.kind;
+}
+
+export function historyScopeFor(touched: readonly StorageRef[], focused: BoxScope | null): BoxScope | null {
+  if (touched.length === 0) return null;
+  if (touched.length > 1 && touched.some((storage) => storage.kind === 'save' && !storage.receives))
+    return null;
+  const connections = new Set(touched.map(connectionOf));
+  if (connections.size > 1) return null;
+  const [connection] = connections;
+  if (touched.length > 1 || touched[0].kind !== 'save') return connection;
+  return focused === connection ? connection : saveScope(touched[0].id);
+}
+
 export const MAX_GROUPS = 2;
 
 export type BoxViewMode = 'box' | 'overview';
