@@ -15,6 +15,10 @@ import { useCry } from '@/features/assets/use-cry';
 import { formLabel } from '@/features/dex/form-label';
 import { colors, radius, spacing } from '@/theme';
 
+const NICKNAME_MAX_LENGTH = 12;
+const OT_NAME_MAX_LENGTH = 12;
+const OT_ID_MAX_LENGTH = 6;
+
 type PokemonSheetProps = {
   pokemon: OwnedPokemon | null;
   location: string;
@@ -150,7 +154,12 @@ function PokemonDetailsForm({
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={styles.fields} keyboardShouldPersistTaps="handled">
-        <TextField label={t('boxes.pokemon.nickname')} value={nickname} onChangeText={setNickname} />
+        <TextField
+          label={t('boxes.pokemon.nickname')}
+          value={nickname}
+          onChangeText={setNickname}
+          maxLength={NICKNAME_MAX_LENGTH}
+        />
         <View style={styles.switchRow}>
           <Text style={[styles.switchLabel, isShiny && styles.shinyOn]}>★ {t('boxes.pokemon.shiny')}</Text>
           <Toggle
@@ -194,8 +203,19 @@ function PokemonDetailsForm({
           onChange={setOriginGameId}
           testID="pokemon-origin"
         />
-        <TextField label={t('boxes.pokemon.otName')} value={otName} onChangeText={setOtName} />
-        <TextField label={t('boxes.pokemon.otId')} value={otId} onChangeText={setOtId} inputMode="numeric" />
+        <TextField
+          label={t('boxes.pokemon.otName')}
+          value={otName}
+          onChangeText={setOtName}
+          maxLength={OT_NAME_MAX_LENGTH}
+        />
+        <TextField
+          label={t('boxes.pokemon.otId')}
+          value={otId}
+          onChangeText={(value) => setOtId(value.replace(/\D/g, ''))}
+          inputMode="numeric"
+          maxLength={OT_ID_MAX_LENGTH}
+        />
         <TextField
           label={t('boxes.pokemon.notes')}
           value={notes}
