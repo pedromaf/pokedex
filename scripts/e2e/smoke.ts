@@ -168,7 +168,7 @@ try {
 
   step = 'create save';
   await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
-  await page.getByTestId('new-save-scarlet-violet').click();
+  await page.getByTestId('new-save-scarlet').click();
   await page.getByTestId('save-name').fill('E2E Scarlet');
   await page.getByTestId('save-submit').click();
   await page.waitForURL((url) => url.pathname === '/games/save', { timeout: 15000 });
@@ -211,7 +211,7 @@ try {
   await page.getByTestId('save-delete').click();
   await page.getByTestId('save-confirm-delete').click();
   await page.waitForURL((url) => url.pathname === '/games', { timeout: 15000 });
-  await page.getByTestId('new-save-scarlet-violet').waitFor();
+  await page.getByTestId('new-save-scarlet').waitFor();
   if ((await page.getByText('E2E Scarlet').count()) > 0) failures.push('delete save: save still listed');
   console.log('checked delete save');
 

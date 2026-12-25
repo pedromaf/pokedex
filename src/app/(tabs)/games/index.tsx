@@ -8,10 +8,10 @@ import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { type Save, useSaves } from '@/data/saves';
-import { type CatalogGroup } from '@/domain/catalog';
+import { type CatalogGame, type CatalogGroup } from '@/domain/catalog';
 import { GENERATION_NUMERALS } from '@/domain/generations';
 import { useHover } from '@/components/use-hover';
-import { GameCovers } from '@/features/assets/game-cover';
+import { GameCover } from '@/features/assets/game-cover';
 import { useSaveSummary } from '@/features/dex/use-save-summary';
 import { colors, radius, spacing, useLayout } from '@/theme';
 
@@ -55,13 +55,13 @@ export default function GamesScreen() {
             <View style={[styles.grid, { gap }]}>
               {catalog.data
                 .filter((group) => group.generationId === generation)
-                .map((group) => (
-                  <View key={group.id} style={cardWidth ? { width: cardWidth } : styles.fullWidth}>
-                    <GroupCard
+                .flatMap((group) => group.games.map((game) => ({ group, game })))
+                .map(({ group, game }) => (
+                  <View key={game.id} style={cardWidth ? { width: cardWidth } : styles.fullWidth}>
+                    <GameCard
                       group={group}
-                      saves={savesByGame.filter((save) =>
-                        group.games.some((game) => game.id === save.gameId),
-                      )}
+                      game={game}
+                      saves={savesByGame.filter((save) => save.gameId === game.id)}
                     />
                   </View>
                 ))}
@@ -73,29 +73,30 @@ export default function GamesScreen() {
   );
 }
 
-function GroupCard({ group, saves }: { group: CatalogGroup; saves: Save[] }) {
+function GameCard({ group, game, saves }: { group: CatalogGroup; game: CatalogGame; saves: Save[] }) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
-  const covers = <GameCovers games={group.games} size={desktop ? 72 : 60} />;
-  const gameName = (gameId: number) => group.games.find((game) => game.id === gameId)?.name ?? '';
+  const covers = <GameCover slug={game.slug} name={game.name} size={desktop ? 72 : 60} />;
   const newSave = (
     <Button
       label={t('games.newSave')}
       variant="secondary"
-      onPress={() => router.push({ pathname: '/games/new', params: { group: String(group.id) } })}
-      testID={`new-save-${group.slug}`}
+      onPress={() =>
+        router.push({ pathname: '/games/new', params: { group: String(group.id), game: String(game.id) } })
+      }
+      testID={`new-save-${game.slug}`}
     />
   );
   const header = (
     <View style={[styles.cardHeader, styles.headerText]}>
-      <Text style={styles.groupName}>{group.name}</Text>
+      <Text style={styles.groupName}>{game.name}</Text>
       <Text style={styles.dexes}>{group.pokedexes.map((dex) => dex.name).join(' · ')}</Text>
     </View>
   );
 
   if (saves.length === 0) {
     return (
-      <View style={[styles.card, styles.cardCompact]} testID={`group-${group.slug}`}>
+      <View style={[styles.card, styles.cardCompact]} testID={`game-${game.slug}`}>
         {covers}
         <View style={styles.compactText}>
           {header}
@@ -107,13 +108,13 @@ function GroupCard({ group, saves }: { group: CatalogGroup; saves: Save[] }) {
   }
 
   return (
-    <View style={styles.card} testID={`group-${group.slug}`}>
+    <View style={styles.card} testID={`game-${game.slug}`}>
       <View style={styles.cardTop}>
         {covers}
         {header}
       </View>
       {saves.map((save) => (
-        <SaveRow key={save.id} save={save} group={group} gameName={gameName(save.gameId)} />
+        <SaveRow key={save.id} save={save} group={group} />
       ))}
       <View style={styles.spacer} />
       {newSave}
@@ -121,7 +122,7 @@ function GroupCard({ group, saves }: { group: CatalogGroup; saves: Save[] }) {
   );
 }
 
-function SaveRow({ save, group, gameName }: { save: Save; group: CatalogGroup; gameName: string }) {
+function SaveRow({ save, group }: { save: Save; group: CatalogGroup }) {
   const { hovered, hoverProps } = useHover();
   const summary = useSaveSummary(save, group);
   const caught = summary?.caught;
@@ -145,9 +146,11 @@ function SaveRow({ save, group, gameName }: { save: Save; group: CatalogGroup; g
             </Text>
           ) : null}
         </View>
-        <Text style={styles.saveGame} numberOfLines={1}>
-          {save.trainerName ? `${gameName} · ${save.trainerName}` : gameName}
-        </Text>
+        {save.trainerName ? (
+          <Text style={styles.saveGame} numberOfLines={1}>
+            {save.trainerName}
+          </Text>
+        ) : null}
         <View style={styles.saveTrack}>
           <View style={[styles.saveFill, { width: `${ratio * 100}%` }]} />
         </View>
