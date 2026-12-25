@@ -92,6 +92,10 @@ export function AddPokemonSheet({
                 autoCorrect={false}
                 autoCapitalize="none"
                 autoFocus={desktop}
+                returnKeyType="search"
+                onSubmitEditing={() => {
+                  if (species.length > 0) chooseSpecies(species[0].id);
+                }}
                 testID="add-pokemon-search"
               />
               <FlatList
@@ -99,6 +103,7 @@ export function AddPokemonSheet({
                 keyExtractor={(entry) => String(entry.id)}
                 keyboardShouldPersistTaps="handled"
                 initialNumToRender={12}
+                ListEmptyComponent={<Text style={styles.empty}>{t('boxes.add.noResults')}</Text>}
                 renderItem={({ item }) => (
                   <Pressable
                     accessibilityRole="button"
@@ -230,6 +235,11 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: colors.textMuted,
+  },
+  empty: {
+    color: colors.textMuted,
+    textAlign: 'center',
+    paddingVertical: spacing.lg,
   },
   form: {
     flex: 1,

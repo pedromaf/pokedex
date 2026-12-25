@@ -185,7 +185,8 @@
       "search": "Search by name or number",
       "chooseForm": "Choose the form",
       "confirm": "Add",
-      "notInBank": "Cannot go to Bank"
+      "notInBank": "Cannot go to Bank",
+      "noResults": "No Pokémon matches that name or number."
     },
     "pokemon": {
       "nickname": "Nickname",
