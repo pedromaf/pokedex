@@ -437,7 +437,7 @@
       "weight": "Peso",
       "abilities": "Habilidades",
       "hidden": "{{name}} (oculta)",
-      "localNumbers": "Números locais",
+      "localNumbers": "Nº nas dex dos jogos",
       "evYield": "EVs",
       "catchRate": "Taxa de captura",
       "friendship": "Amizade base",
@@ -458,6 +458,56 @@
       "speed": "Velocidade",
       "total": "Total"
     },
-    "defensesHint": "Multiplicador do dano recebido de cada tipo de golpe."
+    "defensesHint": "Multiplicador do dano recebido de cada tipo de golpe.",
+    "evolution": {
+      "none": "Este Pokémon não evolui.",
+      "triggers": {
+        "levelUp": "Subir de nível",
+        "level": "Nível {{level}}",
+        "inBattleLevel": "Nível {{level}} em batalha",
+        "trade": "Troca",
+        "useItem": "Usar {{item}}",
+        "shed": "Nível 20 com espaço na equipe e uma Poké Ball na bolsa",
+        "spin": "Girar segurando um doce",
+        "towerOfDarkness": "Treinar na Torre da Escuridão",
+        "towerOfWaters": "Treinar na Torre da Água",
+        "threeCriticalHits": "3 acertos críticos na mesma batalha",
+        "takeDamage": "Receber pelo menos {{damage}} de dano e passar pelo arco de pedra",
+        "agileStyle": "Usar {{move}} no estilo ágil {{count}} vezes",
+        "strongStyle": "Usar {{move}} no estilo forte {{count}} vezes",
+        "recoilDamage": "Perder {{damage}} PS por recuo sem desmaiar",
+        "useMove": "Usar {{move}} {{count}} vezes",
+        "threeDefeatedBisharp": "Derrotar 3 Bisharp que seguram o Leader's Crest",
+        "gimmighoulCoins": "Juntar 999 Gimmighoul Coins",
+        "meltanCandies": "400 doces de Meltan (Pokémon GO)",
+        "other": "Condição especial"
+      },
+      "modifiers": {
+        "heldItem": "segurando {{item}}",
+        "day": "de dia",
+        "night": "à noite",
+        "dusk": "ao anoitecer",
+        "fullMoon": "na lua cheia",
+        "knownMove": "sabendo {{move}}",
+        "knownMoveType": "sabendo um golpe do tipo {{type}}",
+        "happiness": "com amizade alta",
+        "beauty": "com beleza alta",
+        "affection": "com afeição alta",
+        "location": "em {{location}}",
+        "female": "fêmea",
+        "male": "macho",
+        "rain": "com chuva",
+        "upsideDown": "com o console de cabeça para baixo",
+        "tradeSpecies": "trocando por {{species}}",
+        "partySpecies": "com {{species}} na equipe",
+        "partyType": "com um Pokémon do tipo {{type}} na equipe",
+        "attackHigher": "Ataque maior que Defesa",
+        "attackLower": "Ataque menor que Defesa",
+        "attackEqual": "Ataque igual à Defesa",
+        "steps": "após andar {{steps}} passos com ele"
+      },
+      "more_one": "+{{count}} variação",
+      "more_other": "+{{count}} variações"
+    }
   }
 }

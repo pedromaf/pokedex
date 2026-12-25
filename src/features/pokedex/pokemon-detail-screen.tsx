@@ -28,6 +28,7 @@ import {
   StatsPanel,
   TrainingPanel,
 } from './detail-panels';
+import { EvolutionPanel } from './evolution-panel';
 import { nationalLabel } from './pokedex-screen';
 import { TypeBadge } from './type-badge';
 
@@ -188,6 +189,7 @@ export function PokemonDetailScreen({ speciesId, pokemonId }: Props) {
             <NoData />
           </Panel>
         )}
+        <EvolutionPanel species={data} common={common.data} reference={reference.data} horizontal={desktop} />
         <EntriesPanel species={data} common={common.data} />
       </ScrollView>
     </Screen>
