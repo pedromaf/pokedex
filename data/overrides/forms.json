@@ -70,5 +70,9 @@
     "pikachu-alola-cap",
     "pikachu-partner-cap",
     "pikachu-world-cap"
-  ]
+  ],
+  "formNames": {
+    "zygarde-10-power-construct": "10% Forme (Power Construct)",
+    "zygarde-50-power-construct": "50% Forme (Power Construct)"
+  }
 }
