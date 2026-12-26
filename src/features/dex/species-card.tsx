@@ -8,7 +8,6 @@ import { useWebContextMenu } from '@/components/use-web-context-menu';
 import { useWebTitle } from '@/components/use-web-title';
 import { ShinyIcon } from '@/components/shiny-icon';
 import { type DexEntry, type DexStatus, type EntryStatus } from '@/domain/dex';
-import { BallIcon } from '@/features/assets/ball-icon';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { colors, radius, spacing } from '@/theme';
 
@@ -141,7 +140,7 @@ function StatusToggle({ status, active, name, onPress, testID }: StatusTogglePro
           color={active ? colors.text : colors.textMuted}
         />
       ) : active ? (
-        <BallIcon slug="poke-ball" size={22} />
+        <MaterialCommunityIcons name="pokeball" size={17} color={colors.text} />
       ) : (
         <PokeballSilhouette size={14} color={colors.textMuted} />
       )}
