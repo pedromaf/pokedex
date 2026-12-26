@@ -13,7 +13,8 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { ShinyIcon } from '@/components/shiny-icon';
 import { useDexEntries } from '@/data/dex-entries';
 import { useReferenceData } from '@/data/reference';
-import { useSaveProgress, useSetFormProgress, useSetFormsProgress } from '@/data/saves';
+import { useMegaDex } from '@/data/mega-dex';
+import { useSaveProgress, useSetFormsProgress } from '@/data/saves';
 import {
   caughtForms,
   type DexEntry,
@@ -34,26 +35,32 @@ import { matchesSearch } from '@/domain/search';
 import { colors, spacing, useLayout } from '@/theme';
 
 import { DexBulkActions } from './dex-bulk-actions';
+import { MegaStoneBadge } from './mega-stone-badge';
 import { SpeciesCard } from './species-card';
 import { SpeciesFormsSheet } from './species-forms-sheet';
 
 const CARD_MIN_WIDTH = 104;
 const CARD_MIN_WIDTH_DESKTOP = 128;
-const filters: DexFilter[] = ['all', 'missing', 'incompleteForms'];
+const dexFilters: DexFilter[] = ['all', 'missing', 'incompleteForms'];
+const megaFilters: DexFilter[] = ['all', 'missing'];
+const NO_DEXES: number[] = [];
+
+export type DexSource = { kind: 'dex'; pokedexIds: number[] } | { kind: 'mega' };
 
 type DexViewProps = {
   saveId: string;
-  pokedexIds: number[];
+  source: DexSource;
 };
 
-export function DexView({ saveId, pokedexIds }: DexViewProps) {
+export function DexView({ saveId, source }: DexViewProps) {
   const { t } = useTranslation();
   const { desktop, contentWidth } = useLayout();
   const reference = useReferenceData();
-  const dex = useDexEntries(pokedexIds);
-  const progressQuery = useSaveProgress(saveId);
-  const setFormProgress = useSetFormProgress(saveId);
-  const setFormsProgress = useSetFormsProgress(saveId);
+  const mega = source.kind === 'mega';
+  const dex = useDexEntries(source.kind === 'dex' ? source.pokedexIds : NO_DEXES);
+  const megaDex = useMegaDex(mega);
+  const progressQuery = useSaveProgress(saveId, source.kind);
+  const setFormsProgress = useSetFormsProgress(saveId, source.kind);
   const [filter, setFilter] = useState<DexFilter>('all');
   const [query, setQuery] = useState('');
   const [openSpeciesId, setOpenSpeciesId] = useState<number | null>(null);
@@ -63,31 +70,37 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
 
   const progress = progressQuery.data;
   const referenceForms = reference.data?.forms;
+  const baseEntries = mega ? megaDex.data?.entries : dex.entries;
   const entries = useMemo(() => {
-    if (!dex.entries || mode === 'normal') return dex.entries;
+    if (!baseEntries || mode === 'normal') return baseEntries;
     if (!referenceForms) return undefined;
-    return shinyEntries(dex.entries, (formId) => referenceForms.get(formId)?.shinyAvailable !== false);
-  }, [dex.entries, mode, referenceForms]);
+    return shinyEntries(baseEntries, (formId) => referenceForms.get(formId)?.shinyAvailable !== false);
+  }, [baseEntries, mode, referenceForms]);
   const columns = Math.max(3, Math.floor(contentWidth / (desktop ? CARD_MIN_WIDTH_DESKTOP : CARD_MIN_WIDTH)));
 
   const speciesNames = reference.data?.species;
+  const nameOf = useCallback(
+    (entry: DexEntry) => {
+      if (!mega) return speciesNames?.get(entry.speciesId)?.name ?? '';
+      const form = referenceForms?.get(entry.formIds[0]);
+      return form?.formName ?? form?.name ?? '';
+    },
+    [mega, speciesNames, referenceForms],
+  );
   const visible = useMemo(() => {
     if (!entries || !progress) return [];
     return filterEntries(entries, progress, filter, mode).filter((entry) =>
-      matchesSearch(query, speciesNames?.get(entry.speciesId)?.name ?? '', [
-        entry.entryNumber,
-        entry.speciesId,
-      ]),
+      matchesSearch(query, nameOf(entry), mega ? [] : [entry.entryNumber, entry.speciesId]),
     );
-  }, [entries, progress, filter, query, speciesNames, mode]);
+  }, [entries, progress, filter, query, nameOf, mode, mega]);
   const summary = useMemo(
     () => (entries && progress ? dexProgress(entries, progress, mode) : null),
     [entries, progress, mode],
   );
 
   const change = useCallback(
-    (formId: number, next: FormProgress | null) => setFormProgress.mutate({ formId, progress: next }),
-    [setFormProgress],
+    (formId: number, next: FormProgress | null) => setFormsProgress.mutate([{ formId, progress: next }]),
+    [setFormsProgress],
   );
 
   const catchAll = useCallback(
@@ -113,7 +126,12 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
     [change, progress, mode],
   );
 
-  const onLongPress = useCallback((entry: DexEntry) => setOpenSpeciesId(entry.speciesId), []);
+  const onLongPress = useCallback(
+    (entry: DexEntry) => {
+      if (!mega) setOpenSpeciesId(entry.speciesId);
+    },
+    [mega],
+  );
 
   const onToggle = useCallback(
     (entry: DexEntry, status: DexStatus) => {
@@ -128,10 +146,12 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
     [change, progress, mode],
   );
 
-  if (dex.error || reference.error || progressQuery.error) return <LoadError />;
+  if (dex.error || megaDex.error || reference.error || progressQuery.error) return <LoadError />;
   if (!entries || !progress || !reference.data || !summary) return <LoadingState />;
 
-  const { species, forms } = reference.data;
+  const { forms } = reference.data;
+  const stones = megaDex.data?.stones;
+  const filters = mega ? megaFilters : dexFilters;
   const openEntry = entries.find((entry) => entry.speciesId === openSpeciesId) ?? null;
   const bulkActions = (
     <DexBulkActions
@@ -153,14 +173,16 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
             color={mode === 'shiny' ? colors.shiny : undefined}
           />
         </View>
-        <View style={desktop && styles.summaryItem}>
-          <ProgressBar
-            label={t('dex.progress.forms')}
-            done={summary.forms.done}
-            total={summary.forms.total}
-            color={colors.partial}
-          />
-        </View>
+        {mega ? null : (
+          <View style={desktop && styles.summaryItem}>
+            <ProgressBar
+              label={t('dex.progress.forms')}
+              done={summary.forms.done}
+              total={summary.forms.total}
+              color={colors.partial}
+            />
+          </View>
+        )}
       </View>
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
         <View style={desktop ? styles.mode : styles.modeRow}>
@@ -212,7 +234,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
       </View>
       {progress.size === 0 ? (
         <Text style={styles.hint} testID="dex-empty-hint">
-          {t(desktop ? 'dex.emptyHint.pointer' : 'dex.emptyHint.touch')}
+          {mega ? t('dex.mega.hint') : t(desktop ? 'dex.emptyHint.pointer' : 'dex.emptyHint.touch')}
         </Text>
       ) : null}
       <FlatList
@@ -229,16 +251,22 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
           const firstCaught = item.formIds.find(
             (formId) => modeStatus(progress.get(formId), mode) === 'caught',
           );
+          const status = entryStatus(item, progress, mode);
           return (
             <View style={{ width: `${100 / columns}%` }}>
               <SpeciesCard
                 entry={item}
-                name={species.get(item.speciesId)?.name ?? ''}
-                status={entryStatus(item, progress, mode)}
+                name={nameOf(item)}
+                status={status}
                 spriteFormId={firstCaught ?? item.formIds[0]}
                 formsDone={forms.done}
                 shiny={false}
                 spriteShiny={mode === 'shiny'}
+                corner={
+                  mega ? (
+                    <MegaStoneBadge slug={stones?.get(item.formIds[0])} caught={status === 'caught'} />
+                  ) : undefined
+                }
                 onPress={onPress}
                 onLongPress={onLongPress}
                 onToggle={onToggle}
@@ -249,7 +277,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
       />
       <SpeciesFormsSheet
         entry={openEntry}
-        speciesName={openEntry ? (species.get(openEntry.speciesId)?.name ?? '') : ''}
+        speciesName={openEntry ? nameOf(openEntry) : ''}
         forms={forms}
         progress={progress}
         mode={mode}

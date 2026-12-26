@@ -1,0 +1,392 @@
+{
+  "entries": [
+    {
+      "form": "meganium-mega",
+      "stone": "meganiumite"
+    },
+    {
+      "form": "emboar-mega",
+      "stone": "emboarite"
+    },
+    {
+      "form": "feraligatr-mega",
+      "stone": "feraligite"
+    },
+    {
+      "form": "beedrill-mega",
+      "stone": "beedrillite"
+    },
+    {
+      "form": "pidgeot-mega",
+      "stone": "pidgeotite"
+    },
+    {
+      "form": "ampharos-mega",
+      "stone": "ampharosite"
+    },
+    {
+      "form": "gyarados-mega",
+      "stone": "gyaradosite"
+    },
+    {
+      "form": "barbaracle-mega",
+      "stone": "barbaracite"
+    },
+    {
+      "form": "starmie-mega",
+      "stone": "starminite"
+    },
+    {
+      "form": "floette-mega",
+      "stone": "floettite"
+    },
+    {
+      "form": "meowstic-male-mega",
+      "stone": "meowsticite"
+    },
+    {
+      "form": "meowstic-female-mega",
+      "stone": "meowsticite"
+    },
+    {
+      "form": "pyroar-mega",
+      "stone": "pyroarite"
+    },
+    {
+      "form": "raichu-mega-x",
+      "stone": "raichunite-x"
+    },
+    {
+      "form": "raichu-mega-y",
+      "stone": "raichunite-y"
+    },
+    {
+      "form": "clefable-mega",
+      "stone": "clefablite"
+    },
+    {
+      "form": "alakazam-mega",
+      "stone": "alakazite"
+    },
+    {
+      "form": "gengar-mega",
+      "stone": "gengarite"
+    },
+    {
+      "form": "scolipede-mega",
+      "stone": "scolipite"
+    },
+    {
+      "form": "victreebel-mega",
+      "stone": "victreebelite"
+    },
+    {
+      "form": "medicham-mega",
+      "stone": "medichamite"
+    },
+    {
+      "form": "manectric-mega",
+      "stone": "manectite"
+    },
+    {
+      "form": "gardevoir-mega",
+      "stone": "gardevoirite"
+    },
+    {
+      "form": "gallade-mega",
+      "stone": "galladite"
+    },
+    {
+      "form": "houndoom-mega",
+      "stone": "houndoominite"
+    },
+    {
+      "form": "altaria-mega",
+      "stone": "altarianite"
+    },
+    {
+      "form": "audino-mega",
+      "stone": "audinite"
+    },
+    {
+      "form": "lopunny-mega",
+      "stone": "lopunnite"
+    },
+    {
+      "form": "banette-mega",
+      "stone": "banettite"
+    },
+    {
+      "form": "camerupt-mega",
+      "stone": "cameruptite"
+    },
+    {
+      "form": "excadrill-mega",
+      "stone": "excadrite"
+    },
+    {
+      "form": "garchomp-mega",
+      "stone": "garchompite"
+    },
+    {
+      "form": "garchomp-mega-z",
+      "stone": "garchompite-z"
+    },
+    {
+      "form": "sableye-mega",
+      "stone": "sablenite"
+    },
+    {
+      "form": "mawile-mega",
+      "stone": "mawilite"
+    },
+    {
+      "form": "absol-mega",
+      "stone": "absolite"
+    },
+    {
+      "form": "absol-mega-z",
+      "stone": "absolite-z"
+    },
+    {
+      "form": "lucario-mega",
+      "stone": "lucarionite"
+    },
+    {
+      "form": "lucario-mega-z",
+      "stone": "lucarionite-z"
+    },
+    {
+      "form": "slowbro-mega",
+      "stone": "slowbronite"
+    },
+    {
+      "form": "sharpedo-mega",
+      "stone": "sharpedonite"
+    },
+    {
+      "form": "eelektross-mega",
+      "stone": "eelektrossite"
+    },
+    {
+      "form": "dragonite-mega",
+      "stone": "dragoninite"
+    },
+    {
+      "form": "venusaur-mega",
+      "stone": "venusaurite"
+    },
+    {
+      "form": "charizard-mega-x",
+      "stone": "charizardite-x"
+    },
+    {
+      "form": "charizard-mega-y",
+      "stone": "charizardite-y"
+    },
+    {
+      "form": "blastoise-mega",
+      "stone": "blastoisinite"
+    },
+    {
+      "form": "malamar-mega",
+      "stone": "malamarite"
+    },
+    {
+      "form": "dragalge-mega",
+      "stone": "dragalgite"
+    },
+    {
+      "form": "glalie-mega",
+      "stone": "glalitite"
+    },
+    {
+      "form": "froslass-mega",
+      "stone": "froslassite"
+    },
+    {
+      "form": "abomasnow-mega",
+      "stone": "abomasite"
+    },
+    {
+      "form": "scizor-mega",
+      "stone": "scizorite"
+    },
+    {
+      "form": "pinsir-mega",
+      "stone": "pinsirite"
+    },
+    {
+      "form": "heracross-mega",
+      "stone": "heracronite"
+    },
+    {
+      "form": "hawlucha-mega",
+      "stone": "hawluchanite"
+    },
+    {
+      "form": "scrafty-mega",
+      "stone": "scraftinite"
+    },
+    {
+      "form": "chandelure-mega",
+      "stone": "chandelurite"
+    },
+    {
+      "form": "aerodactyl-mega",
+      "stone": "aerodactylite"
+    },
+    {
+      "form": "steelix-mega",
+      "stone": "steelixite"
+    },
+    {
+      "form": "aggron-mega",
+      "stone": "aggronite"
+    },
+    {
+      "form": "tyranitar-mega",
+      "stone": "tyranitarite"
+    },
+    {
+      "form": "greninja-mega",
+      "stone": "greninjite"
+    },
+    {
+      "form": "falinks-mega",
+      "stone": "falinksite"
+    },
+    {
+      "form": "chesnaught-mega",
+      "stone": "chesnaughtite"
+    },
+    {
+      "form": "skarmory-mega",
+      "stone": "skarmorite"
+    },
+    {
+      "form": "delphox-mega",
+      "stone": "delphoxite"
+    },
+    {
+      "form": "salamence-mega",
+      "stone": "salamencite"
+    },
+    {
+      "form": "kangaskhan-mega",
+      "stone": "kangaskhanite"
+    },
+    {
+      "form": "drampa-mega",
+      "stone": "drampanite"
+    },
+    {
+      "form": "metagross-mega",
+      "stone": "metagrossite"
+    },
+    {
+      "form": "zygarde-mega",
+      "stone": "zygardite"
+    },
+    {
+      "form": "diancie-mega",
+      "stone": "diancite"
+    },
+    {
+      "form": "mewtwo-mega-x",
+      "stone": "mewtwonite-x"
+    },
+    {
+      "form": "mewtwo-mega-y",
+      "stone": "mewtwonite-y"
+    },
+    {
+      "form": "scovillain-mega",
+      "stone": "scovillainite"
+    },
+    {
+      "form": "glimmora-mega",
+      "stone": "glimmoranite"
+    },
+    {
+      "form": "tatsugiri-curly-mega",
+      "stone": "tatsugirinite"
+    },
+    {
+      "form": "tatsugiri-droopy-mega",
+      "stone": "tatsugirinite"
+    },
+    {
+      "form": "tatsugiri-stretchy-mega",
+      "stone": "tatsugirinite"
+    },
+    {
+      "form": "baxcalibur-mega",
+      "stone": "baxcalibrite"
+    },
+    {
+      "form": "sceptile-mega",
+      "stone": "sceptilite"
+    },
+    {
+      "form": "blaziken-mega",
+      "stone": "blazikenite"
+    },
+    {
+      "form": "swampert-mega",
+      "stone": "swampertite"
+    },
+    {
+      "form": "chimecho-mega",
+      "stone": "chimechite"
+    },
+    {
+      "form": "golisopod-mega",
+      "stone": "golisopite"
+    },
+    {
+      "form": "golurk-mega",
+      "stone": "golurkite"
+    },
+    {
+      "form": "staraptor-mega",
+      "stone": "staraptite"
+    },
+    {
+      "form": "crabominable-mega",
+      "stone": "crabominite"
+    },
+    {
+      "form": "heatran-mega",
+      "stone": "heatranite"
+    },
+    {
+      "form": "darkrai-mega",
+      "stone": "darkranite"
+    },
+    {
+      "form": "latias-mega",
+      "stone": "latiasite"
+    },
+    {
+      "form": "latios-mega",
+      "stone": "latiosite"
+    },
+    {
+      "form": "rayquaza-mega",
+      "stone": null
+    },
+    {
+      "form": "magearna-mega",
+      "stone": "magearnite"
+    },
+    {
+      "form": "magearna-original-mega",
+      "stone": "magearnite"
+    },
+    {
+      "form": "zeraora-mega",
+      "stone": "zeraorite"
+    }
+  ]
+}

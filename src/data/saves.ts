@@ -28,7 +28,8 @@ export type SaveInput = {
 
 const savesKey = ['saves'] as const;
 export const saveProgressPrefix = ['save-progress'] as const;
-const progressKey = (saveId: string) => [...saveProgressPrefix, saveId] as const;
+const progressKey = (saveId: string, list: ProgressList = 'dex') =>
+  [...saveProgressPrefix, saveId, list] as const;
 
 function refreshSaves(queryClient: QueryClient, removedPokemon = false) {
   void queryClient.invalidateQueries({ queryKey: storagesKey });
@@ -105,7 +106,7 @@ export function useDeleteSave() {
         ?.id,
     }),
     onSuccess: (_data, id, context) => {
-      queryClient.removeQueries({ queryKey: progressKey(id) });
+      queryClient.removeQueries({ queryKey: [...saveProgressPrefix, id] });
       if (!context?.storageId) return;
       const scope = saveScope(context.storageId);
       forgetBoxWorkspace(scope);
@@ -116,10 +117,17 @@ export function useDeleteSave() {
   });
 }
 
-async function fetchProgress(saveId: string): Promise<ProgressMap> {
+export type ProgressList = 'dex' | 'mega';
+
+const progressTables = {
+  dex: 'save_form_progress',
+  mega: 'save_mega_progress',
+} as const;
+
+async function fetchProgress(saveId: string, list: ProgressList): Promise<ProgressMap> {
   const rows = await fetchAll((from, to) =>
     supabase
-      .from('save_form_progress')
+      .from(progressTables[list])
       .select('form_id, status, shiny_status')
       .eq('save_id', saveId)
       .order('form_id')
@@ -128,57 +136,28 @@ async function fetchProgress(saveId: string): Promise<ProgressMap> {
   return new Map(rows.map((row) => [row.form_id, { status: row.status, shinyStatus: row.shiny_status }]));
 }
 
-export function useSaveProgress(saveId: string) {
+export function useSaveProgress(saveId: string, list: ProgressList = 'dex') {
   return useQuery({
-    queryKey: progressKey(saveId),
-    queryFn: () => fetchProgress(saveId),
+    queryKey: progressKey(saveId, list),
+    queryFn: () => fetchProgress(saveId, list),
     structuralSharing: false,
   });
 }
 
 const DELETE_CHUNK = 200;
 
-type ProgressChange = {
+export type ProgressChange = {
   formId: number;
   progress: FormProgress | null;
 };
 
-export function useSetFormProgress(saveId: string) {
+export function useSetFormsProgress(saveId: string, list: ProgressList = 'dex') {
   const queryClient = useQueryClient();
+  const key = progressKey(saveId, list);
   return useMutation({
-    scope: { id: `save-progress-${saveId}` },
-    mutationFn: async ({ formId, progress }: ProgressChange) => {
-      const { error } = progress
-        ? await supabase.from('save_form_progress').upsert({
-            save_id: saveId,
-            form_id: formId,
-            status: progress.status,
-            shiny_status: progress.shinyStatus,
-          })
-        : await supabase.from('save_form_progress').delete().eq('save_id', saveId).eq('form_id', formId);
-      if (error) throw error;
-    },
-    onMutate: async ({ formId, progress }: ProgressChange) => {
-      await queryClient.cancelQueries({ queryKey: progressKey(saveId) });
-      const previous = queryClient.getQueryData<ProgressMap>(progressKey(saveId));
-      const next = new Map(previous);
-      if (progress) next.set(formId, progress);
-      else next.delete(formId);
-      queryClient.setQueryData(progressKey(saveId), next);
-      return { previous };
-    },
-    onError: (_error, _change, context) => {
-      if (context?.previous) queryClient.setQueryData(progressKey(saveId), context.previous);
-      void queryClient.invalidateQueries({ queryKey: progressKey(saveId) });
-    },
-  });
-}
-
-export function useSetFormsProgress(saveId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: { id: `save-progress-${saveId}` },
+    scope: { id: `save-progress-${saveId}-${list}` },
     mutationFn: async (changes: ProgressChange[]) => {
+      const table = progressTables[list];
       const upserts = changes.flatMap(({ formId, progress }) =>
         progress
           ? [
@@ -193,12 +172,12 @@ export function useSetFormsProgress(saveId: string) {
       );
       const removed = changes.filter(({ progress }) => !progress).map(({ formId }) => formId);
       if (upserts.length > 0) {
-        const { error } = await supabase.from('save_form_progress').upsert(upserts);
+        const { error } = await supabase.from(table).upsert(upserts);
         if (error) throw error;
       }
       for (let start = 0; start < removed.length; start += DELETE_CHUNK) {
         const { error } = await supabase
-          .from('save_form_progress')
+          .from(table)
           .delete()
           .eq('save_id', saveId)
           .in('form_id', removed.slice(start, start + DELETE_CHUNK));
@@ -206,19 +185,19 @@ export function useSetFormsProgress(saveId: string) {
       }
     },
     onMutate: async (changes) => {
-      await queryClient.cancelQueries({ queryKey: progressKey(saveId) });
-      const previous = queryClient.getQueryData<ProgressMap>(progressKey(saveId));
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<ProgressMap>(key);
       const next = new Map(previous);
       for (const { formId, progress } of changes) {
         if (progress) next.set(formId, progress);
         else next.delete(formId);
       }
-      queryClient.setQueryData(progressKey(saveId), next);
+      queryClient.setQueryData(key, next);
       return { previous };
     },
     onError: (_error, _changes, context) => {
-      if (context?.previous) queryClient.setQueryData(progressKey(saveId), context.previous);
-      void queryClient.invalidateQueries({ queryKey: progressKey(saveId) });
+      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      void queryClient.invalidateQueries({ queryKey: key });
     },
   });
 }

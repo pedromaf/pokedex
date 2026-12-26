@@ -189,6 +189,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"mega_dex_entries": {
+                  Row: {
+                    "form_id": number,"sort_order": number,"stone_slug": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "form_id": number,"sort_order": number,"stone_slug"?: string | null
+                  }
+                  Update: {
+                    "form_id"?: number,"sort_order"?: number,"stone_slug"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mega_dex_entries_form_id_fkey"
+      columns: ["form_id"]
+isOneToOne: true
+      referencedRelation: "forms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"owned_pokemon": {
                   Row: {
                     "ball_id": number | null,"box_id": string | null,"counts_for_living_dex": boolean,"created_at": string,"form_id": number,"gender": Database["public"]['Enums']["form_gender"] | null,"has_gigantamax": boolean,"id": string,"is_alpha": boolean,"is_shiny": boolean,"level": number | null,"nickname": string | null,"notes": string | null,"origin_dex_national": boolean,"origin_game_id": number | null,"origin_pokedex_id": number | null,"ot_id": string | null,"ot_name": string | null,"reached_home": boolean,"slot_index": number | null,"updated_at": string,"user_id": string
@@ -345,6 +365,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "save_form_progress_save_id_user_id_fkey"
+      columns: ["save_id","user_id"]
+isOneToOne: false
+      referencedRelation: "saves"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"save_mega_progress": {
+                  Row: {
+                    "form_id": number,"save_id": string,"shiny_status": Database["public"]['Enums']["dex_status"] | null,"status": Database["public"]['Enums']["dex_status"] | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "form_id": number,"save_id": string,"shiny_status"?: Database["public"]['Enums']["dex_status"] | null,"status"?: Database["public"]['Enums']["dex_status"] | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "form_id"?: number,"save_id"?: string,"shiny_status"?: Database["public"]['Enums']["dex_status"] | null,"status"?: Database["public"]['Enums']["dex_status"] | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "save_mega_progress_form_id_fkey"
+      columns: ["form_id"]
+isOneToOne: false
+      referencedRelation: "mega_dex_entries"
+      referencedColumns: ["form_id"]
+    },{
+      foreignKeyName: "save_mega_progress_save_id_user_id_fkey"
       columns: ["save_id","user_id"]
 isOneToOne: false
       referencedRelation: "saves"

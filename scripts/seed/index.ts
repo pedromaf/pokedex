@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { buildBalls } from './build-balls.ts';
 import { buildCore, type VersionGroupOverrides } from './build-core.ts';
 import { buildGameForms } from './build-game-forms.ts';
+import { buildMegaDex, type MegaDexConfig } from './build-mega-dex.ts';
 import { buildPokedexes, type PokedexConfig } from './build-pokedexes.ts';
 import { type FormOverrides } from './classify.ts';
 import { loadPokeApi, POKEAPI_COMMIT } from './pokeapi.ts';
@@ -68,6 +69,11 @@ async function main() {
     join(seedsDir, '03_reference_game_forms.sql'),
     insertStatements('public.game_forms', gameForms),
   );
+  const megaDex = buildMegaDex(await readJson<MegaDexConfig>('data/overrides/za-mega-dex.json'), core.forms);
+  await writeFile(
+    join(seedsDir, '04_reference_mega_dex.sql'),
+    insertStatements('public.mega_dex_entries', megaDex),
+  );
 
   console.log(`PokeAPI ${POKEAPI_COMMIT.slice(0, 7)}, Showdown ${SHOWDOWN_COMMIT.slice(0, 7)}`);
   for (const [table, rows] of Object.entries(core)) console.log(`${table}: ${rows.length}`);
@@ -76,6 +82,7 @@ async function main() {
     `pokedexes: ${dexes.pokedexes.length}, entries: ${dexes.entries.length}, entry forms: ${dexes.entryForms.length}`,
   );
   console.log(`game forms: ${gameForms.length}`);
+  console.log(`mega dex: ${megaDex.length}`);
   for (const warning of dexes.warnings) console.warn(`warning: ${warning}`);
 }
 

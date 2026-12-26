@@ -1,6 +1,6 @@
 begin;
 
-select plan(11);
+select plan(12);
 
 insert into auth.users (id, email)
 values
@@ -45,6 +45,14 @@ values
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', 25, 'seen', 'caught'),
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', 26, null, 'seen');
 
+insert into public.saves (id, user_id, game_id, trainer_name, trainer_id, created_at)
+values ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-00000000000a',
+  (select id from public.games where slug = 'legends-za'), 'Ash', '654321', now() + interval '1 minute');
+
+insert into public.save_mega_progress (save_id, user_id, form_id, status, shiny_status)
+values ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-00000000000a',
+  (select id from public.forms where slug = 'charizard-mega-x'), 'caught', 'seen');
+
 insert into public.owned_pokemon (user_id, form_id, box_id, slot_index)
 select '00000000-0000-0000-0000-00000000000a', 906, b.id, 3
 from public.storages s
@@ -88,6 +96,12 @@ select is(
 );
 
 select is(
+  (select entry -> 'megaProgress' from snapshot, jsonb_array_elements(backup -> 'saves') as s (entry) where entry ->> 'trainerId' = '654321'),
+  '[{"form": 10134, "status": "caught", "shinyStatus": "seen"}]'::jsonb,
+  'the backup keeps the Mega Evolution Pokédex'
+);
+
+select is(
   (select backup -> 'storages' -> 0 -> 'boxes' -> 0 from snapshot),
   '{"number": 2, "name": "Favoritos"}'::jsonb,
   'the backup keeps box order and names'
@@ -100,7 +114,7 @@ update public.living_dex_settings set normal_kinds = '{default}';
 
 select is(
   (select public.import_backup(backup) from snapshot),
-  '{"saves": 1, "pokemon": 4}'::jsonb,
+  '{"saves": 2, "pokemon": 4}'::jsonb,
   'importing reports what came back'
 );
 
@@ -112,7 +126,7 @@ select is(
 
 select is(
   (select public.import_backup(backup) - 'x' from snapshot),
-  '{"saves": 1, "pokemon": 4}'::jsonb,
+  '{"saves": 2, "pokemon": 4}'::jsonb,
   'importing again replaces the data instead of duplicating it'
 );
 
