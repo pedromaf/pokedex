@@ -60,6 +60,25 @@ async function expectAttribute(locator: Locator, name: string, value: string) {
   failures.push(`${step}: expected ${name}="${value}", got "${await locator.getAttribute(name)}"`);
 }
 
+async function userId() {
+  const { data } = await admin.auth.admin.listUsers();
+  const user = data.users.find((candidate) => candidate.email === email);
+  if (!user) throw new Error('cannot find the e2e user');
+  return user.id;
+}
+
+async function pokemonStorage(formId: number) {
+  const { data } = await admin
+    .from('owned_pokemon')
+    .select('ot_name, ot_id, box_id')
+    .eq('user_id', await userId())
+    .eq('form_id', formId)
+    .single();
+  const { data: box } = await admin.from('boxes').select('storage_id').eq('id', data?.box_id).single();
+  const { data: storage } = await admin.from('storages').select('kind').eq('id', box?.storage_id).single();
+  return { otName: data?.ot_name, otId: data?.ot_id, kind: storage?.kind };
+}
+
 async function expectText(locator: Locator, text: string) {
   for (let attempt = 0; attempt < 30; attempt += 1) {
     if ((await locator.textContent())?.includes(text)) return;
@@ -533,16 +552,73 @@ try {
   }
   await pickSpecies('pikachu', 25);
   await expectAttribute(page.getByTestId('save-slot-0'), 'aria-label', 'Pikachu');
+  const created = await pokemonStorage(25);
+  if (created.otName !== 'Boxes' || created.otId !== '54321') {
+    failures.push(`save boxes: OT not filled from the save (${created.otName} / ${created.otId})`);
+  }
+  await page.goto(saveUrl, { waitUntil: 'networkidle' });
+  await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
+  console.log('checked save boxes');
+
+  step = 'transfer session';
+  await page.getByTestId('save-open-boxes').click();
   await page.getByTestId('connect-to-storage').click();
   await page.waitForURL((url) => url.pathname === '/storage/home', { timeout: 15000 });
   await expectAttribute(page.getByTestId('save-split-slot-0'), 'aria-label', 'Pikachu');
   await page.reload({ waitUntil: 'networkidle' });
+  await expectAttribute(page.getByTestId('save-split-slot-0'), 'aria-label', 'Pikachu');
   await page.getByTestId('box-tab-new-0').click();
   await dragBetween('save-split-slot-0', 'home-overview-box-1');
   await expectAttribute(page.getByTestId('save-split-slot-0'), 'aria-label', 'Espaço 1 vazio');
+  if ((await pokemonStorage(25))?.kind !== 'save') {
+    failures.push('transfer session: Pikachu left the save before saving');
+  }
+  const { data: homeBoxes } = await admin
+    .from('boxes')
+    .select('id, position, storages!inner(kind), owned_pokemon(id)')
+    .eq('user_id', await userId())
+    .eq('storages.kind', 'home')
+    .gte('position', 2)
+    .lt('position', 30)
+    .order('position');
+  const emptyBox = homeBoxes?.find((box) => box.owned_pokemon.length === 0);
+  if (!emptyBox) throw new Error('no empty HOME box on the first page');
+  await admin.from('owned_pokemon').insert({ user_id: await userId(), form_id: 906, box_id: emptyBox.id, slot_index: 0 });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByTestId(`home-overview-box-${emptyBox.position}`).waitFor({ timeout: 15000 });
+  await page.getByTestId('save-split-box-title').click();
+  await dragBetween(`home-overview-box-${emptyBox.position}`, 'save-split-overview-box-1');
+  await expectAttribute(page.getByTestId('save-split-overview-box-1'), 'aria-label', 'Caixa 2, 1/30');
   await page.goto(saveUrl, { waitUntil: 'networkidle' });
-  await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
-  console.log('checked save boxes');
+  await page.getByTestId('species-card-906').waitFor({ timeout: 15000 });
+  if ((await page.getByTestId('species-card-906').getAttribute('aria-label'))?.includes('Capturado')) {
+    failures.push('transfer session: the save dex changed before saving');
+  }
+  await page.getByTestId('save-open-boxes').click();
+  await page.getByTestId('confirm-dialog').waitFor({ timeout: 15000 });
+  await page.getByTestId('confirm-cancel').click();
+  await page.goto(`${baseUrl}/storage/home`, { waitUntil: 'networkidle' });
+  await page.getByTestId('session-save').click();
+  await acceptConfirm();
+  await page.getByTestId('session-save').waitFor({ state: 'detached', timeout: 15000 });
+  if ((await pokemonStorage(25))?.kind !== 'home') {
+    failures.push('transfer session: Pikachu did not reach HOME after saving');
+  }
+  await page.goto(saveUrl, { waitUntil: 'networkidle' });
+  await expectAttribute(page.getByTestId('species-card-906'), 'aria-label', 'Sprigatito, Capturado');
+  await page.getByTestId('save-open-boxes').click();
+  await page.getByTestId('connect-to-storage').click();
+  await page.waitForURL((url) => url.pathname === '/storage/home', { timeout: 15000 });
+  await page.getByTestId('save-split-box-title').click();
+  await dragBetween('save-split-overview-box-1', `home-overview-box-${emptyBox.position}`);
+  await expectAttribute(page.getByTestId('save-split-overview-box-1'), 'aria-label', 'Caixa 2, 0/30');
+  await page.getByTestId('session-cancel').click();
+  await acceptConfirm();
+  await page.getByTestId('session-cancel').waitFor({ state: 'detached', timeout: 15000 });
+  if ((await pokemonStorage(906))?.kind !== 'save') {
+    failures.push('transfer session: canceling did not keep Sprigatito in the save');
+  }
+  console.log('checked transfer session');
 
   step = 'box search';
   await page.goto(`${baseUrl}/storage/home`, { waitUntil: 'networkidle' });
