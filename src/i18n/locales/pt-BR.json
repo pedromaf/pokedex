@@ -211,6 +211,10 @@
         "unmarkCaught_other": "{{count}} Pokémon deixarão de ser capturados e ficarão como vistos na lista {{list}}."
       },
       "button": "{{action}} · {{count}} Pokémon na lista {{list}}"
+    },
+    "mega": {
+      "chip": "Mega",
+      "hint": "Marcação manual: no jogo, uma Mega conta como capturada quando a espécie já está capturada e você tem a Mega Stone dela."
     }
   },
   "boxes": {

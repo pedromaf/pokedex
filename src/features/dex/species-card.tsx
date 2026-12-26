@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -20,6 +20,7 @@ type SpeciesCardProps = {
   shiny: boolean;
   spriteShiny?: boolean;
   statusLabel?: string;
+  corner?: ReactNode;
   onPress: (entry: DexEntry) => void;
   onLongPress: (entry: DexEntry) => void;
   onToggle?: (entry: DexEntry, status: DexStatus) => void;
@@ -34,6 +35,7 @@ function SpeciesCardView({
   shiny,
   spriteShiny = false,
   statusLabel,
+  corner,
   onPress,
   onLongPress,
   onToggle,
@@ -60,7 +62,7 @@ function SpeciesCardView({
         pressed && styles.pressed,
       ]}>
       <View style={styles.top}>
-        <Text style={styles.number}>{String(entry.entryNumber).padStart(3, '0')}</Text>
+        {corner ?? <Text style={styles.number}>{String(entry.entryNumber).padStart(3, '0')}</Text>}
         {shiny ? <ShinyIcon size={13} /> : null}
       </View>
       <View style={[styles.sprite, status === 'none' && styles.unseen, status === 'seen' && styles.seen]}>

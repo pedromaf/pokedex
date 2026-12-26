@@ -36,6 +36,7 @@ type Manifest = {
   sources: { sprites: string; cries: string };
   forms: Record<number, Record<string, string>>;
   balls: Record<string, string>;
+  megaStones: Record<string, string>;
   covers: Record<string, string>;
   marks: Record<string, string>;
   pokedata: { common: string; species: string; source: string };
@@ -114,6 +115,24 @@ async function loadBallJobs(client: SupabaseClient, itemFiles: ReadonlySet<strin
     balls[slug] = target;
   }
   return { jobs, balls };
+}
+
+async function loadMegaStoneJobs(client: SupabaseClient, itemFiles: ReadonlySet<string>) {
+  const { data, error } = await client.from('mega_dex_entries').select('stone_slug').order('sort_order');
+  if (error) throw error;
+  const megaStones: Record<string, string> = {};
+  const jobs: AssetJob[] = [];
+  for (const { stone_slug: slug } of data) {
+    if (!slug || megaStones[slug]) continue;
+    if (!itemFiles.has(`${slug}.png`)) {
+      console.warn(`  mega stone ${slug} has no sprite`);
+      continue;
+    }
+    const target = `mega-stones/${slug}.webp`;
+    jobs.push({ type: 'icon', source: `${ITEMS_ROOT}/${slug}.png`, bucket: 'sprites', target });
+    megaStones[slug] = target;
+  }
+  return { jobs, megaStones };
 }
 
 type CoverSource = { libretro: string; file: string } | { url: string };
@@ -254,7 +273,8 @@ async function main() {
   const itemFiles = await listTree('PokeAPI/sprites', SPRITES_COMMIT, ITEMS_ROOT);
   const plan = planAssets(forms, spriteFiles, cryFiles);
   const ballPlan = await loadBallJobs(client, itemFiles);
-  const jobs = [...plan.jobs, ...ballPlan.jobs];
+  const megaStonePlan = await loadMegaStoneJobs(client, itemFiles);
+  const jobs = [...plan.jobs, ...ballPlan.jobs, ...megaStonePlan.jobs];
   console.log(`${forms.length} forms, ${jobs.length} files to produce`);
 
   let done = 0;
@@ -301,6 +321,7 @@ async function main() {
     sources: { sprites: SPRITES_COMMIT, cries: CRIES_COMMIT },
     forms: plan.forms as Manifest['forms'],
     balls: ballPlan.balls,
+    megaStones: megaStonePlan.megaStones,
     covers: Object.fromEntries(Object.entries(covers).sort(([a], [b]) => a.localeCompare(b))),
     marks,
     pokedata: { common: POKEDATA_COMMON, species: POKEDATA_SPECIES, source: pokedata.common.source },

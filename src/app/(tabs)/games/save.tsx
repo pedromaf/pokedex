@@ -13,16 +13,20 @@ import { useCatalog } from '@/data/catalog';
 import { useSaves } from '@/data/saves';
 import { pokemonInStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import { findGroupByGame } from '@/domain/catalog';
-import { DexView } from '@/features/dex/dex-view';
+import { type DexSource, DexView } from '@/features/dex/dex-view';
 import { SaveModal } from '@/features/saves/save-modal';
 import { colors, spacing } from '@/theme';
+
+const MEGA_DEX_GROUP = 'legends-za';
+
+type DexSelection = number | 'mega';
 
 export default function SaveScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const catalog = useCatalog();
   const saves = useSaves();
-  const [selection, setSelection] = useState<number | null>(null);
+  const [selection, setSelection] = useState<DexSelection | null>(null);
   const [editing, setEditing] = useState(false);
   const storages = useStorages();
   const owned = useOwnedPokemon();
@@ -56,7 +60,9 @@ export default function SaveScreen() {
   const saveStorage = storages.data?.find((storage) => storage.save?.id === save.id);
   const boxedCount = saveStorage && owned.data ? pokemonInStorage(saveStorage, owned.data).length : 0;
   const dexes = group.pokedexes;
-  const current = selection ?? dexes[0].id;
+  const hasMegaDex = group.slug === MEGA_DEX_GROUP;
+  const current = selection === 'mega' && !hasMegaDex ? dexes[0].id : (selection ?? dexes[0].id);
+  const source: DexSource = current === 'mega' ? { kind: 'mega' } : { kind: 'dex', pokedexIds: [current] };
 
   return (
     <Screen
@@ -97,8 +103,16 @@ export default function SaveScreen() {
             testID={`dex-tab-${dex.slug}`}
           />
         ))}
+        {hasMegaDex ? (
+          <Chip
+            label={t('dex.mega.chip')}
+            selected={current === 'mega'}
+            onPress={() => setSelection('mega')}
+            testID="dex-tab-mega"
+          />
+        ) : null}
       </ScrollView>
-      <DexView key={current} saveId={save.id} pokedexIds={[current]} />
+      <DexView key={current} saveId={save.id} source={source} />
       <SaveModal
         game={editing && game ? game : null}
         save={save}
