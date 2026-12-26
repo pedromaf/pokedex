@@ -13,7 +13,7 @@ import { useHover } from '@/components/use-hover';
 import { useWebTitle } from '@/components/use-web-title';
 import { ShinyIcon } from '@/components/shiny-icon';
 import { AlphaIcon, GigantamaxIcon } from '@/components/special-marks';
-import { type FormGender, type ReferenceData } from '@/data/reference';
+import { type FormGender, type Game, type ReferenceData } from '@/data/reference';
 import { usePokedataCommon } from '@/data/pokedata';
 import { type OwnedPokemon, type PokemonDetails } from '@/data/storage';
 import {
@@ -24,6 +24,7 @@ import {
   TRAINER_ID_MAX_LENGTH,
   TRAINER_NAME_MAX_LENGTH,
 } from '@/domain/game-limits';
+import { ballLabelIsHisuian, ballsForGame } from '@/domain/balls';
 import { originDexOptions, type OriginPokedex } from '@/domain/origin';
 import { ALPHA_ORIGIN_GROUPS, canOriginateIn } from '@/domain/origin-availability';
 import { BallIcon } from '@/features/assets/ball-icon';
@@ -37,6 +38,7 @@ type PokemonSheetProps = {
   pokemon: OwnedPokemon | null;
   location: string;
   reference: ReferenceData;
+  saveGame?: Game;
   canSendToHome: boolean;
   onSave: (details: Partial<PokemonDetails>) => void;
   onSendToHome: () => void;
@@ -127,6 +129,7 @@ function PokemonDetailsForm({
   pokemon,
   location,
   reference,
+  saveGame,
   canSendToHome,
   onSave,
   onSendToHome,
@@ -205,11 +208,30 @@ function PokemonDetailsForm({
           ),
       )
     : reference.games;
-  const dexOptions =
-    originGame && form
-      ? originDexOptions(reference.pokedexes, reference.dexNumbers, originGame.versionGroupId, form.speciesId)
+  const inSave = saveGame !== undefined;
+  const dexOptionsFor = (versionGroupId: number | undefined) =>
+    versionGroupId !== undefined && form
+      ? originDexOptions(reference.pokedexes, reference.dexNumbers, versionGroupId, form.speciesId)
       : [];
-  const useNational = dexOptions.length > 0 && originDexNational;
+  const baseDexOptions = dexOptionsFor(inSave ? saveGame.versionGroupId : originGame?.versionGroupId);
+  const currentDex = reference.pokedexes.find(
+    (dex) =>
+      dex.id === pokemon.originPokedexId &&
+      form !== undefined &&
+      reference.dexNumbers.get(dex.id)?.has(form.speciesId) === true,
+  );
+  const dexOptions =
+    !inSave && currentDex && !baseDexOptions.includes(currentDex)
+      ? [...baseDexOptions, currentDex]
+      : baseDexOptions;
+  const chosenDex = dexOptions.some((dex) => dex.id === originPokedexId) ? originPokedexId : null;
+  const useNational = !inSave && (originDexNational || chosenDex === null);
+  const ballOptions = ballsForGame(
+    reference.balls,
+    reference,
+    saveGame?.versionGroupId ?? null,
+    pokemon.ballId,
+  );
 
   function dexLabel(dex: OriginPokedex) {
     const number = form ? reference.dexNumbers.get(dex.id)?.get(form.speciesId) : undefined;
@@ -226,8 +248,7 @@ function PokemonDetailsForm({
       gender,
       ballId,
       originGameId,
-      originPokedexId:
-        !useNational && dexOptions.some((dex) => dex.id === originPokedexId) ? originPokedexId : null,
+      originPokedexId: useNational ? null : chosenDex,
       originDexNational: useNational,
       otName: otName.trim() || null,
       otId: otId.trim() || null,
@@ -314,9 +335,9 @@ function PokemonDetailsForm({
           label={t('boxes.pokemon.ball')}
           value={ballId}
           placeholder={t('boxes.pokemon.notSet')}
-          options={reference.balls.map((ball) => ({
+          options={ballOptions.map((ball) => ({
             value: ball.id,
-            label: ball.isHisuian ? t('boxes.pokemon.hisuianBall', { name: ball.name }) : ball.name,
+            label: ballLabelIsHisuian(ball) ? t('boxes.pokemon.hisuianBall', { name: ball.name }) : ball.name,
             icon: <BallIcon slug={ball.slug} size={22} />,
           }))}
           onChange={setBallId}
@@ -340,32 +361,36 @@ function PokemonDetailsForm({
             setOriginGameId(value);
             const group = reference.games.find((game) => game.id === value)?.versionGroupId;
             if (group !== undefined && !ALPHA_ORIGIN_GROUPS.has(group)) setIsAlpha(false);
-            setOriginPokedexId(null);
-            setOriginDexNational(false);
+            if (inSave) return;
+            const first = dexOptionsFor(group)[0];
+            setOriginPokedexId(first?.id ?? null);
+            setOriginDexNational(first === undefined);
           }}
           testID="pokemon-origin"
         />
       ),
     },
   );
-  if (dexOptions.length > 0) {
+  if (inSave ? dexOptions.length > 0 : form !== undefined) {
     fields.push({
       key: 'origin-dex',
       node: (
         <SelectField
           label={t('boxes.pokemon.originDex')}
-          value={useNational ? NATIONAL_DEX : originPokedexId}
-          placeholder={t('boxes.pokemon.originDexAuto', {
-            dex: dexLabel(dexOptions[0]),
-          })}
+          value={useNational ? NATIONAL_DEX : chosenDex}
+          placeholder={t('boxes.pokemon.noDex')}
           options={[
             ...dexOptions.map((dex) => ({ value: dex.id, label: dexLabel(dex) })),
-            {
-              value: NATIONAL_DEX,
-              label: form
-                ? t('boxes.pokemon.nationalDexNumber', { number: form.speciesId })
-                : t('boxes.pokemon.nationalDex'),
-            },
+            ...(inSave
+              ? []
+              : [
+                  {
+                    value: NATIONAL_DEX,
+                    label: form
+                      ? t('boxes.pokemon.nationalDexNumber', { number: form.speciesId })
+                      : t('boxes.pokemon.nationalDex'),
+                  },
+                ]),
           ]}
           onChange={(value) => {
             setOriginDexNational(value === NATIONAL_DEX);

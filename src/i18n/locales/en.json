@@ -284,13 +284,13 @@
       },
       "gender": "Gender",
       "originDex": "Origin dex",
-      "originDexAuto": "Automatic ({{dex}})",
       "level": "Level",
       "levelPlaceholder": "1–100",
       "alpha": "Alpha",
       "gigantamax": "Gigantamax Factor",
       "nationalDex": "National",
-      "nationalDexNumber": "National · #{{number}}"
+      "nationalDexNumber": "National · #{{number}}",
+      "noDex": "No dex"
     },
     "openOverview": "Shows all boxes",
     "backToBox": "Back to the box",

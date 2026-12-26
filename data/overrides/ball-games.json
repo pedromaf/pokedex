@@ -1,0 +1,242 @@
+{
+  "sets": {
+    "kanto": [
+      "poke-ball",
+      "great-ball",
+      "ultra-ball",
+      "master-ball",
+      "safari-ball"
+    ],
+    "johto": [
+      "poke-ball",
+      "great-ball",
+      "ultra-ball",
+      "master-ball",
+      "park-ball",
+      "level-ball",
+      "lure-ball",
+      "moon-ball",
+      "friend-ball",
+      "love-ball",
+      "heavy-ball",
+      "fast-ball"
+    ],
+    "hoenn": [
+      "poke-ball",
+      "great-ball",
+      "ultra-ball",
+      "master-ball",
+      "safari-ball",
+      "net-ball",
+      "dive-ball",
+      "nest-ball",
+      "repeat-ball",
+      "timer-ball",
+      "luxury-ball",
+      "premier-ball"
+    ],
+    "sinnoh": [
+      "poke-ball",
+      "great-ball",
+      "ultra-ball",
+      "master-ball",
+      "safari-ball",
+      "net-ball",
+      "dive-ball",
+      "nest-ball",
+      "repeat-ball",
+      "timer-ball",
+      "luxury-ball",
+      "premier-ball",
+      "dusk-ball",
+      "heal-ball",
+      "quick-ball",
+      "cherish-ball",
+      "park-ball"
+    ],
+    "heartgoldSoulsilver": [
+      "poke-ball",
+      "great-ball",
+      "ultra-ball",
+      "master-ball",
+      "safari-ball",
+      "net-ball",
+      "dive-ball",
+      "nest-ball",
+      "repeat-ball",
+      "timer-ball",
+      "luxury-ball",
+      "premier-ball",
+      "dusk-ball",
+      "heal-ball",
+      "quick-ball",
+      "cherish-ball",
+      "park-ball",
+      "sport-ball",
+      "level-ball",
+      "lure-ball",
+      "moon-ball",
+      "friend-ball",
+      "love-ball",
+      "heavy-ball",
+      "fast-ball"
+    ],
+    "unova": [
+      "poke-ball",
+      "great-ball",
+      "ultra-ball",
+      "master-ball",
+      "safari-ball",
+      "net-ball",
+      "dive-ball",
+      "nest-ball",
+      "repeat-ball",
+      "timer-ball",
+      "luxury-ball",
+      "premier-ball",
+      "dusk-ball",
+      "heal-ball",
+      "quick-ball",
+      "cherish-ball",
+      "park-ball",
+      "sport-ball",
+      "level-ball",
+      "lure-ball",
+      "moon-ball",
+      "friend-ball",
+      "love-ball",
+      "heavy-ball",
+      "fast-ball",
+      "dream-ball"
+    ],
+    "alola": [
+      "poke-ball",
+      "great-ball",
+      "ultra-ball",
+      "master-ball",
+      "safari-ball",
+      "net-ball",
+      "dive-ball",
+      "nest-ball",
+      "repeat-ball",
+      "timer-ball",
+      "luxury-ball",
+      "premier-ball",
+      "dusk-ball",
+      "heal-ball",
+      "quick-ball",
+      "cherish-ball",
+      "park-ball",
+      "sport-ball",
+      "level-ball",
+      "lure-ball",
+      "moon-ball",
+      "friend-ball",
+      "love-ball",
+      "heavy-ball",
+      "fast-ball",
+      "dream-ball",
+      "beast-ball"
+    ],
+    "letsGo": [
+      "poke-ball",
+      "great-ball",
+      "ultra-ball",
+      "master-ball",
+      "premier-ball"
+    ],
+    "hisui": [
+      "master-ball",
+      "lapoke-ball",
+      "lagreat-ball",
+      "laultra-ball",
+      "laheavy-ball",
+      "laleaden-ball",
+      "lagigaton-ball",
+      "lafeather-ball",
+      "lawing-ball",
+      "lajet-ball",
+      "laorigin-ball"
+    ]
+  },
+  "versionGroups": {
+    "red-blue": {
+      "balls": "kanto"
+    },
+    "yellow": {
+      "balls": "kanto"
+    },
+    "red-green-japan": {
+      "balls": "kanto"
+    },
+    "blue-japan": {
+      "balls": "kanto"
+    },
+    "gold-silver": {
+      "balls": "johto"
+    },
+    "crystal": {
+      "balls": "johto"
+    },
+    "ruby-sapphire": {
+      "balls": "hoenn"
+    },
+    "emerald": {
+      "balls": "hoenn"
+    },
+    "firered-leafgreen": {
+      "balls": "hoenn"
+    },
+    "diamond-pearl": {
+      "balls": "sinnoh"
+    },
+    "platinum": {
+      "balls": "sinnoh"
+    },
+    "heartgold-soulsilver": {
+      "balls": "heartgoldSoulsilver"
+    },
+    "black-white": {
+      "balls": "unova"
+    },
+    "black-2-white-2": {
+      "balls": "unova"
+    },
+    "x-y": {
+      "balls": "unova"
+    },
+    "omega-ruby-alpha-sapphire": {
+      "balls": "unova"
+    },
+    "sun-moon": {
+      "balls": "alola"
+    },
+    "ultra-sun-ultra-moon": {
+      "balls": "alola"
+    },
+    "lets-go-pikachu-lets-go-eevee": {
+      "balls": "letsGo",
+      "substitute": "poke-ball"
+    },
+    "sword-shield": {
+      "balls": "alola",
+      "substitute": "poke-ball"
+    },
+    "brilliant-diamond-shining-pearl": {
+      "balls": "alola",
+      "substitute": "lastrange-ball"
+    },
+    "legends-arceus": {
+      "balls": "hisui",
+      "substitute": "lastrange-ball"
+    },
+    "scarlet-violet": {
+      "balls": "alola",
+      "substitute": "lastrange-ball"
+    },
+    "legends-za": {
+      "balls": "alola",
+      "substitute": "lastrange-ball"
+    }
+  }
+}

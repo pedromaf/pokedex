@@ -29,6 +29,8 @@ export type StorageSave = {
   gameId: number;
   gameSlug: string;
   gameName: string;
+  trainerName: string;
+  trainerId: string;
 };
 
 export type Storage = StorageRef & {
@@ -70,7 +72,9 @@ const KIND_ORDER: Record<StorageKind, number> = { home: 0, bank: 1, save: 2 };
 async function fetchStorages(): Promise<Storage[]> {
   const [storages, saves, boxes] = await Promise.all([
     supabase.from('storages').select('id, kind, slots_per_box, layout_version, save_id'),
-    supabase.from('saves').select('id, name, trainer_name, trainer_id, game_id, games(slug, name, platform, receives_transfers)'),
+    supabase
+      .from('saves')
+      .select('id, name, trainer_name, trainer_id, game_id, games(slug, name, platform, receives_transfers)'),
     fetchAll((from, to) =>
       supabase
         .from('boxes')
@@ -102,6 +106,8 @@ async function fetchStorages(): Promise<Storage[]> {
                   gameId: save.game_id,
                   gameSlug: save.games.slug,
                   gameName: save.games.name,
+                  trainerName: save.trainer_name,
+                  trainerId: save.trainer_id,
                 }
               : null,
           boxes: boxes
