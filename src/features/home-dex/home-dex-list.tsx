@@ -26,17 +26,19 @@ function openDex(id: HomeDexId) {
 export function HomeDexList() {
   const { t } = useTranslation();
   const catalog = useCatalog();
-  const { registered, entriesOf, error } = useHomeDex();
+  const { ready, registryOf, entriesOf, error } = useHomeDex();
   const { desktop, contentWidth } = useLayout();
 
   const progress = useMemo(() => {
-    if (!registered || !catalog.data) return null;
+    if (!ready || !catalog.data) return null;
     const byDex = new Map<HomeDexId, Count>();
-    byDex.set(NATIONAL_DEX, homeDexProgress(entriesOf(NATIONAL_DEX), registered));
-    for (const group of catalog.data)
-      for (const dex of group.pokedexes) byDex.set(dex.id, homeDexProgress(entriesOf(dex.id), registered));
+    const ids: HomeDexId[] = [
+      NATIONAL_DEX,
+      ...catalog.data.flatMap((group) => group.pokedexes.map((dex) => dex.id)),
+    ];
+    for (const id of ids) byDex.set(id, homeDexProgress(entriesOf(id), registryOf(id) ?? new Map()));
     return byDex;
-  }, [registered, catalog.data, entriesOf]);
+  }, [ready, catalog.data, entriesOf, registryOf]);
 
   if (error || catalog.error) return <LoadError />;
   if (!progress || !catalog.data) return <LoadingState />;
