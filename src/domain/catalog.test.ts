@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildCatalog, findGroupByGame } from './catalog';
+import { buildCatalog, findGroupByGame, saveGames } from './catalog';
 
 const versionGroups = [
   {
@@ -38,12 +38,27 @@ const versionGroups = [
   { id: 32, slug: 'champions', name: 'Champions', generationId: 9, sortOrder: 32, supportsSaves: false },
 ];
 
-const traits = { platform: 'switch', boxCount: 32, slotsPerBox: 30, receivesTransfers: true } as const;
+const traits = {
+  platform: 'switch',
+  boxCount: 32,
+  slotsPerBox: 30,
+  receivesTransfers: true,
+  supportsSaves: true,
+} as const;
 
 const games = [
   { id: 41, slug: 'violet', name: 'Violet', versionGroupId: 25, sortOrder: 2, ...traits },
   { id: 40, slug: 'scarlet', name: 'Scarlet', versionGroupId: 25, sortOrder: 1, ...traits },
   { id: 33, slug: 'sword', name: 'Sword', versionGroupId: 20, sortOrder: 1, ...traits },
+  {
+    id: 34,
+    slug: 'shield',
+    name: 'Shield',
+    versionGroupId: 20,
+    sortOrder: 2,
+    ...traits,
+    supportsSaves: false,
+  },
 ];
 
 const pokedexes = [
@@ -74,6 +89,11 @@ describe('buildCatalog', () => {
       { id: 31, slug: 'paldea', name: 'Paldea', dlcName: null },
       { id: 32, slug: 'kitakami', name: 'Kitakami', dlcName: 'The Teal Mask' },
     ]);
+  });
+
+  it('keeps games without saves in the catalog but out of the save list', () => {
+    expect(catalog[1].games.map((game) => game.slug)).toEqual(['sword', 'shield']);
+    expect(saveGames(catalog[1]).map((game) => game.slug)).toEqual(['sword']);
   });
 
   it('finds the version group of a game', () => {

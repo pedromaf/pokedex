@@ -9,7 +9,7 @@ import { useCatalog } from '@/data/catalog';
 import { errorHint } from '@/data/storage';
 import { useCreateSave, useSaves } from '@/data/saves';
 import { MAX_SAVES_PER_GAME } from '@/domain/game-limits';
-import { type CatalogGroup } from '@/domain/catalog';
+import { type CatalogGroup, saveGames } from '@/domain/catalog';
 import { GameCover } from '@/features/assets/game-cover';
 import { SaveForm } from '@/features/saves/save-form';
 import { colors, radius, spacing } from '@/theme';
@@ -23,14 +23,14 @@ export default function NewSaveScreen() {
   const isFull = (gameId: number) =>
     (saves.data ?? []).filter((save) => save.gameId === gameId).length >= MAX_SAVES_PER_GAME;
   const group = catalog.data?.find((candidate) => String(candidate.id) === groupParam);
-  const game = group?.games.find((candidate) => String(candidate.id) === gameParam);
+  const game = group ? saveGames(group).find((candidate) => String(candidate.id) === gameParam) : undefined;
 
   return (
     <Screen title={t('saveForm.titleNew')} subtitle={game?.name ?? group?.name} backTo="/games" size="narrow">
       {group ? (
         <SaveForm
           key={game?.id ?? 'group'}
-          games={group.games}
+          games={saveGames(group)}
           initial={game ? { gameId: game.id } : undefined}
           submitLabel={t('saveForm.create')}
           submitting={createSave.isPending}
@@ -77,7 +77,7 @@ function GamePicker({
     <ScrollView contentContainerStyle={styles.list}>
       <Text style={styles.hint}>{t('saveForm.pickGame')}</Text>
       {groups.flatMap((group) =>
-        group.games
+        saveGames(group)
           .filter((game) => !isFull(game.id))
           .map((game) => (
             <Pressable

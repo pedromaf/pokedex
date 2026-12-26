@@ -43,7 +43,10 @@ export default function GamesScreen() {
   const savesByGame = saves.data;
   const gap = desktop ? spacing.lg : spacing.md;
   const cardWidth = columns > 1 ? (contentWidth - gap * (columns - 1)) / columns : undefined;
-  const generations = [...new Set(catalog.data.map((group) => group.generationId))];
+  const shown = (game: CatalogGame) =>
+    game.supportsSaves || savesByGame.some((save) => save.gameId === game.id);
+  const groups = catalog.data.filter((group) => group.games.some(shown));
+  const generations = [...new Set(groups.map((group) => group.generationId))];
 
   return (
     <Screen title={t('tabs.games')}>
@@ -54,9 +57,9 @@ export default function GamesScreen() {
               {t('games.generation', { number: GENERATION_NUMERALS[generation - 1] ?? generation })}
             </Text>
             <View style={[styles.grid, { gap }]}>
-              {catalog.data
+              {groups
                 .filter((group) => group.generationId === generation)
-                .flatMap((group) => group.games.map((game) => ({ group, game })))
+                .flatMap((group) => group.games.filter(shown).map((game) => ({ group, game })))
                 .map(({ group, game }) => (
                   <View key={game.id} style={cardWidth ? { width: cardWidth } : styles.fullWidth}>
                     <GameCard

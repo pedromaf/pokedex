@@ -29,11 +29,15 @@
   ],
   "gameNames": {
     "red-japan": "Red (Japan)",
-    "green-japan": "Green (Japan)",
+    "green-japan": "Green",
     "blue-japan": "Blue (Japan)"
   },
   "noSaves": [
     "pokemon-go"
+  ],
+  "noSaveGames": [
+    "red-japan",
+    "blue-japan"
   ],
   "excluded": [
     "colosseum",
