@@ -192,7 +192,6 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
       },
     });
   }, [filterState.filter, pokemon, reference.data, searching, shown]);
-  const { showOriginBadges, slotBadge } = useSlotBadges(pokemon, reference.data);
   const storageEmpty = useMemo(() => {
     if (!current) return false;
     const boxIds = new Set(current.boxes.map((box) => box.id));
@@ -278,6 +277,15 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
       storage.save ? reference.data?.games.find((game) => game.id === storage.save?.gameId) : undefined,
     [reference.data],
   );
+
+  const saveGroupOf = useCallback(
+    (entry: OwnedPokemon) => {
+      const storage = entry.boxId ? storageOfBox.get(entry.boxId) : undefined;
+      return (storage && gameOf(storage)?.versionGroupId) ?? null;
+    },
+    [gameOf, storageOfBox],
+  );
+  const { showOriginBadges, slotBadge } = useSlotBadges(pokemon, reference.data, saveGroupOf);
 
   const entryBlock = useCallback(
     (entry: OwnedPokemon, target: Storage): MoveBlock | null => {

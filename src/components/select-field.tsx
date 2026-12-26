@@ -22,6 +22,7 @@ type SelectFieldProps<T extends string | number> = {
   placeholder: string;
   onChange: (value: T | null) => void;
   clearable?: boolean;
+  hint?: string;
   testID?: string;
 };
 
@@ -32,6 +33,7 @@ export function SelectField<T extends string | number>({
   placeholder,
   onChange,
   clearable = true,
+  hint,
   testID,
 }: SelectFieldProps<T>) {
   const { t } = useTranslation();
@@ -67,6 +69,7 @@ export function SelectField<T extends string | number>({
         </View>
         <Text style={styles.chevron}>▾</Text>
       </Pressable>
+      {hint ? <Text style={styles.detail}>{hint}</Text> : null}
       <ModalCard visible={open} onRequestClose={() => setOpen(false)} size="sm">
         <ModalHeader title={label} onClose={() => setOpen(false)}>
           {options.length > 12 ? (
