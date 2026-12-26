@@ -133,6 +133,14 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
 
   const { species, forms } = reference.data;
   const openEntry = entries.find((entry) => entry.speciesId === openSpeciesId) ?? null;
+  const bulkActions = (
+    <DexBulkActions
+      entries={visible}
+      progress={progress}
+      mode={mode}
+      onApply={(changes) => setFormsProgress.mutate(changes)}
+    />
+  );
 
   return (
     <View style={styles.container}>
@@ -155,20 +163,23 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
         </View>
       </View>
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
-        <View style={desktop && styles.mode}>
-          <SegmentedControl<DexMode>
-            options={[
-              { value: 'normal', label: t('livingDex.modes.normal'), testID: 'dex-mode-normal' },
-              {
-                value: 'shiny',
-                label: t('livingDex.modes.shiny'),
-                icon: <ShinyIcon />,
-                testID: 'dex-mode-shiny',
-              },
-            ]}
-            value={mode}
-            onChange={setMode}
-          />
+        <View style={desktop ? styles.mode : styles.modeRow}>
+          <View style={!desktop && styles.modeControl}>
+            <SegmentedControl<DexMode>
+              options={[
+                { value: 'normal', label: t('livingDex.modes.normal'), testID: 'dex-mode-normal' },
+                {
+                  value: 'shiny',
+                  label: t('livingDex.modes.shiny'),
+                  icon: <ShinyIcon />,
+                  testID: 'dex-mode-shiny',
+                },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+          </View>
+          {desktop ? null : bulkActions}
         </View>
         <View style={styles.filterRow}>
           <ScrollView
@@ -186,12 +197,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
               />
             ))}
           </ScrollView>
-          <DexBulkActions
-            entries={visible}
-            progress={progress}
-            mode={mode}
-            onApply={(changes) => setFormsProgress.mutate(changes)}
-          />
+          {desktop ? bulkActions : null}
         </View>
         <View style={desktop ? styles.search : null}>
           <SearchField
@@ -267,6 +273,14 @@ const styles = StyleSheet.create({
   },
   chipRowDesktop: {
     flexShrink: 0,
+  },
+  modeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  modeControl: {
+    flex: 1,
   },
   filterRow: {
     flexDirection: 'row',

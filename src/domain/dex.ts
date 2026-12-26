@@ -182,7 +182,7 @@ export function toggleEntryStatus(
 
 export type BulkAction = 'markSeen' | 'markCaught' | 'unmarkSeen' | 'unmarkCaught';
 
-export const BULK_ACTIONS: readonly BulkAction[] = ['markSeen', 'markCaught', 'unmarkSeen', 'unmarkCaught'];
+export const BULK_ACTIONS: readonly BulkAction[] = ['markSeen', 'unmarkSeen', 'markCaught', 'unmarkCaught'];
 
 function bulkStatus(action: BulkAction, status: DexStatus | null): DexStatus | null | undefined {
   switch (action) {
