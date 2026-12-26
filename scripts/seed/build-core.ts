@@ -10,6 +10,7 @@ export type VersionGroupOverrides = {
   bankIncompatible: string[];
   gameNames: Record<string, string>;
   noSaves: string[];
+  excluded: string[];
   shortNames: Record<string, string>;
   extraVersionGroups: ExtraVersionGroup[];
   extraGames: ExtraGame[];
@@ -129,7 +130,9 @@ export function buildCore(
     required(versionGroupIdBySlug.get(parent), `Unknown parent version group ${parent}`);
   }
 
-  const versionGroups = data.version_groups.map((row) => {
+  const excludedGroups = new Set(versionGroupOverrides.excluded);
+  const includedGroups = data.version_groups.filter((row) => !excludedGroups.has(row.identifier));
+  const versionGroups = includedGroups.map((row) => {
     const slug = row.identifier;
     const parentSlug = versionGroupOverrides.parents[slug] ?? null;
     const rootSlug = parentSlug ?? slug;

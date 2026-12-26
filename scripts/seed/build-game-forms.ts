@@ -3,7 +3,7 @@ import { availableForms, type FormRef, introducedForms, matchShowdownIds } from 
 import { type ShowdownData, type ShowdownGame } from './showdown.ts';
 import { type SqlRow } from './sql.ts';
 
-export const OPEN_VERSION_GROUPS: ReadonlySet<string> = new Set(['pokemon-go', 'champions']);
+export const OPEN_VERSION_GROUPS: ReadonlySet<string> = new Set(['pokemon-go']);
 
 export type GameFormsInput = {
   versionGroups: SqlRow[];
