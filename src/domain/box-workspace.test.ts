@@ -21,6 +21,7 @@ import {
   scopeOfStorage,
   scopeStorageId,
   splitRight,
+  syncConnection,
   tabCount,
   updateTab,
   type Workspace,
@@ -127,6 +128,17 @@ describe('clampWorkspace', () => {
     const clamped = clampWorkspace(workspace, (storageId) => (storageId === 'gone' ? null : 300));
     expect(clamped.groups).toHaveLength(1);
     expect(clamped.groups[0].tabs.map((tab) => tab.storageId)).toEqual([undefined]);
+  });
+});
+
+describe('syncConnection', () => {
+  it('opens the session save on the right and closes it when the session ends', () => {
+    const split = splitRight(initialWorkspace(), 0);
+    expect(syncConnection(split, undefined)).toBe(split);
+    const connected = syncConnection(split, 'save-1');
+    expect(connectedStorageId(connected)).toBe('save-1');
+    expect(syncConnection(connected, 'save-1')).toBe(connected);
+    expect(syncConnection(connected, undefined).groups).toHaveLength(1);
   });
 });
 

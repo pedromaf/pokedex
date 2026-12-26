@@ -266,6 +266,13 @@ export function disconnectSave(workspace: Workspace): Workspace {
   return { ...workspace, groups: [workspace.groups[0]], activeGroup: 0 };
 }
 
+export function syncConnection(workspace: Workspace, storageId: string | undefined): Workspace {
+  const connected = connectedStorageId(workspace);
+  if (connected === storageId) return workspace;
+  if (storageId === undefined) return disconnectSave(workspace);
+  return connectSave(workspace, storageId);
+}
+
 function isNormalized(workspace: Workspace): boolean {
   const [left, right] = workspace.groups;
   if (left.tabs.some((tab) => tab.storageId !== undefined)) return false;

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type DraftPlacement } from '@/domain/sandbox';
 
 import { type Json, type Tables } from './database.types';
+import { saveProgressPrefix } from './saves';
 import { pokemonKey, storagesKey } from './storage';
 import { supabase } from './supabase';
 
@@ -130,6 +131,7 @@ export function useApplyDraft() {
         queryClient.invalidateQueries({ queryKey: draftsKey }),
         queryClient.invalidateQueries({ queryKey: pokemonKey }),
         queryClient.invalidateQueries({ queryKey: storagesKey }),
+        queryClient.invalidateQueries({ queryKey: saveProgressPrefix }),
       ]);
     },
   });

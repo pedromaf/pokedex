@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
@@ -12,9 +13,11 @@ import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { useSaves } from '@/data/saves';
 import { pokemonInStorage, useOwnedPokemon, useStorages } from '@/data/storage';
+import { useTransferSession } from '@/data/transfer-session';
 import { findGroupByGame } from '@/domain/catalog';
 import { type DexSource, DexView } from '@/features/dex/dex-view';
 import { SaveModal } from '@/features/saves/save-modal';
+import { storageHref } from '@/features/boxes/storage-nav';
 import { colors, spacing } from '@/theme';
 
 const MEGA_DEX_GROUP = 'legends-za';
@@ -30,6 +33,8 @@ export default function SaveScreen() {
   const [editing, setEditing] = useState(false);
   const storages = useStorages();
   const owned = useOwnedPokemon();
+  const session = useTransferSession();
+  const [warning, setWarning] = useState(false);
 
   const save = saves.data?.find((candidate) => candidate.id === id);
   const group = save && catalog.data ? findGroupByGame(catalog.data, save.gameId) : undefined;
@@ -59,6 +64,9 @@ export default function SaveScreen() {
   const game = group.games.find((candidate) => candidate.id === save.gameId);
   const saveStorage = storages.data?.find((storage) => storage.save?.id === save.id);
   const boxedCount = saveStorage && owned.data ? pokemonInStorage(saveStorage, owned.data).length : 0;
+  const connected = session.data?.saveId === save.id;
+  const connection = saveStorage?.connection ?? 'home';
+  const storageName = t(connection === 'bank' ? 'boxes.bank' : 'boxes.home');
   const dexes = group.pokedexes;
   const hasMegaDex = group.slug === MEGA_DEX_GROUP;
   const current = selection === 'mega' && !hasMegaDex ? dexes[0].id : (selection ?? dexes[0].id);
@@ -75,7 +83,11 @@ export default function SaveScreen() {
             <Button
               label={t('saveForm.openBoxes')}
               variant="secondary"
-              onPress={() => router.navigate({ pathname: '/games/boxes', params: { id: save.id } })}
+              onPress={() =>
+                connected
+                  ? setWarning(true)
+                  : router.navigate({ pathname: '/games/boxes', params: { id: save.id } })
+              }
               testID="save-open-boxes"
             />
           ) : null}
@@ -117,8 +129,20 @@ export default function SaveScreen() {
         game={editing && game ? game : null}
         save={save}
         boxedCount={boxedCount}
+        connected={connected}
         onClose={() => setEditing(false)}
         onDeleted={() => router.dismissTo('/games')}
+      />
+      <ConfirmDialog
+        visible={warning}
+        title={t('boxes.session.openBoxesTitle')}
+        message={t('boxes.session.openBoxesMessage', { save: save.name, storage: storageName })}
+        confirmLabel={t(connection === 'bank' ? 'boxes.session.openBank' : 'boxes.session.openHome')}
+        onConfirm={() => {
+          setWarning(false);
+          router.navigate(storageHref(connection));
+        }}
+        onCancel={() => setWarning(false)}
       />
     </Screen>
   );
