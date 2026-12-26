@@ -13,6 +13,7 @@ export type HomeDexEntry = {
 
 export type HomeSpecimen = {
   formId: number;
+  originGameId: number | null;
   boxId: string | null;
 };
 
@@ -28,21 +29,47 @@ export function parseHomeDexId(value: string | undefined): HomeDexId | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-export function registeredSpecies(
+export type HomeRegistry = {
+  national: ReadonlyMap<number, RegisteredSpecies>;
+  byGroup: ReadonlyMap<number, ReadonlyMap<number, RegisteredSpecies>>;
+};
+
+const NONE: ReadonlyMap<number, RegisteredSpecies> = new Map();
+
+function count(registered: Map<number, RegisteredSpecies>, speciesId: number) {
+  const current = registered.get(speciesId);
+  if (current) current.copies += 1;
+  else registered.set(speciesId, { copies: 1 });
+}
+
+export function homeRegistry(
   pokemon: Iterable<HomeSpecimen>,
   homeBoxIds: ReadonlySet<string>,
   speciesOf: (formId: number) => number | undefined,
-): Map<number, RegisteredSpecies> {
-  const registered = new Map<number, RegisteredSpecies>();
+  groupOfGame: (gameId: number) => number | undefined,
+): HomeRegistry {
+  const national = new Map<number, RegisteredSpecies>();
+  const byGroup = new Map<number, Map<number, RegisteredSpecies>>();
   for (const entry of pokemon) {
     if (entry.boxId === null || !homeBoxIds.has(entry.boxId)) continue;
     const speciesId = speciesOf(entry.formId);
     if (speciesId === undefined) continue;
-    const current = registered.get(speciesId);
-    if (current) current.copies += 1;
-    else registered.set(speciesId, { copies: 1 });
+    count(national, speciesId);
+    const groupId = entry.originGameId === null ? undefined : groupOfGame(entry.originGameId);
+    if (groupId === undefined) continue;
+    const group = byGroup.get(groupId) ?? new Map<number, RegisteredSpecies>();
+    byGroup.set(groupId, group);
+    count(group, speciesId);
   }
-  return registered;
+  return { national, byGroup };
+}
+
+export function registryFor(
+  registry: HomeRegistry,
+  versionGroupId: number | null,
+): ReadonlyMap<number, RegisteredSpecies> {
+  if (versionGroupId === null) return registry.national;
+  return registry.byGroup.get(versionGroupId) ?? NONE;
 }
 
 export function nationalEntries(speciesIds: Iterable<number>): HomeDexEntry[] {

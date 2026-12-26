@@ -13,6 +13,7 @@ type SheetProps = {
   speciesName: string;
   spriteFormId: number;
   record: RegisteredSpecies | undefined;
+  originName: string | null;
   onSearchHome: (speciesId: number) => void;
   onOpenDetails: (speciesId: number) => void;
   onClose: () => void;
@@ -23,6 +24,7 @@ export function HomeDexSpeciesSheet({
   speciesName,
   spriteFormId,
   record,
+  originName,
   onSearchHome,
   onOpenDetails,
   onClose,
@@ -50,7 +52,13 @@ export function HomeDexSpeciesSheet({
               {t(record ? 'homeDex.status.registered' : 'homeDex.status.missing')}
             </Text>
             <Text style={styles.detail}>
-              {record ? t('homeDex.copies', { count: record.copies }) : t('homeDex.notRegistered')}
+              {originName
+                ? record
+                  ? t('homeDex.originCopies', { count: record.copies, game: originName })
+                  : t('homeDex.notRegisteredOrigin', { game: originName })
+                : record
+                  ? t('homeDex.copies', { count: record.copies })
+                  : t('homeDex.notRegistered')}
             </Text>
           </View>
         </View>

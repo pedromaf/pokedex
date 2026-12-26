@@ -33,10 +33,10 @@ const CARD_MIN_WIDTH = 104;
 const CARD_MIN_WIDTH_DESKTOP = 128;
 const filters: HomeDexFilter[] = ['all', 'missing', 'registered'];
 
-export function HomeDexView({ dexId }: { dexId: HomeDexId }) {
+export function HomeDexView({ dexId, originName }: { dexId: HomeDexId; originName: string | null }) {
   const { t } = useTranslation();
   const { desktop, contentWidth } = useLayout();
-  const { registered, entriesOf, reference, error } = useHomeDex();
+  const { registryOf, entriesOf, reference, error } = useHomeDex();
   const [filter, setFilter] = useState<HomeDexFilter>('all');
   const [query, setQuery] = useState('');
   const [generation, setGeneration] = useState<number | null>(null);
@@ -44,6 +44,7 @@ export function HomeDexView({ dexId }: { dexId: HomeDexId }) {
 
   const columns = Math.max(3, Math.floor(contentWidth / (desktop ? CARD_MIN_WIDTH_DESKTOP : CARD_MIN_WIDTH)));
   const entries = useMemo(() => entriesOf(dexId), [entriesOf, dexId]);
+  const registered = useMemo(() => registryOf(dexId), [registryOf, dexId]);
 
   const defaultForms = useMemo(() => {
     const bySpecies = new Map<number, number>();
@@ -172,6 +173,7 @@ export function HomeDexView({ dexId }: { dexId: HomeDexId }) {
         speciesName={openEntry ? (species.get(openEntry.speciesId)?.name ?? '') : ''}
         spriteFormId={openEntry ? (defaultForms.get(openEntry.speciesId) ?? openEntry.speciesId) : 0}
         record={openEntry ? registered.get(openEntry.speciesId) : undefined}
+        originName={originName}
         onSearchHome={searchHome}
         onOpenDetails={openDetails}
         onClose={() => setOpenSpeciesId(null)}

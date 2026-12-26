@@ -20,7 +20,7 @@ export default function HomeDexScreen() {
   if (dexId === NATIONAL_DEX)
     return (
       <Screen title={t('homeDex.national')} subtitle={t('homeDex.nationalHint')} backTo={BACK}>
-        <HomeDexView key={dexId} dexId={dexId} />
+        <HomeDexView key={dexId} dexId={dexId} originName={null} />
       </Screen>
     );
 
@@ -52,7 +52,7 @@ export default function HomeDexScreen() {
   const subtitle = dex.dlcName ? `${group.name} · ${t('homeDex.dlc', { name: dex.dlcName })}` : group.name;
   return (
     <Screen title={dex.name} documentTitle={`${dex.name} · ${group.name}`} subtitle={subtitle} backTo={BACK}>
-      <HomeDexView key={dexId} dexId={dexId} />
+      <HomeDexView key={dexId} dexId={dexId} originName={group.name} />
     </Screen>
   );
 }

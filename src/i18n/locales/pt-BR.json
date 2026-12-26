@@ -634,7 +634,7 @@
     "game": "Jogo"
   },
   "homeDex": {
-    "subtitle": "Registros do HOME: uma cópia de qualquer forma, shiny ou não, registra a espécie.",
+    "subtitle": "Registros do HOME. A National conta qualquer cópia no HOME; a dex de cada jogo só conta cópias cujo jogo de origem é aquele jogo.",
     "national": "National",
     "nationalHint": "Todas as espécies, de todas as gerações",
     "dlc": "DLC · {{name}}",
@@ -653,6 +653,9 @@
     "notRegistered": "Ainda não registrada. Deposite uma cópia de qualquer forma no HOME para registrar.",
     "searchHome": "Buscar no HOME",
     "notFound": "Esta pokédex não existe.",
-    "backToList": "Voltar para Dex"
+    "backToList": "Voltar para Dex",
+    "originCopies_one": "{{count}} cópia no HOME com origem em {{game}}",
+    "originCopies_other": "{{count}} cópias no HOME com origem em {{game}}",
+    "notRegisteredOrigin": "Ainda não registrada. Deposite no HOME uma cópia com origem em {{game}} para registrar."
   }
 }

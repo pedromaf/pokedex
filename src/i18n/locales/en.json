@@ -634,7 +634,7 @@
     "game": "Game"
   },
   "homeDex": {
-    "subtitle": "HOME registrations: one copy of any form, shiny or not, registers the species.",
+    "subtitle": "HOME registrations. The National dex counts any copy in HOME; each game dex only counts copies whose origin game is that game.",
     "national": "National",
     "nationalHint": "Every species from every generation",
     "dlc": "DLC · {{name}}",
@@ -653,6 +653,9 @@
     "notRegistered": "Not registered yet. Deposit a copy of any form in HOME to register it.",
     "searchHome": "Search HOME",
     "notFound": "This Pokédex does not exist.",
-    "backToList": "Back to Dex"
+    "backToList": "Back to Dex",
+    "originCopies_one": "{{count}} copy in HOME from {{game}}",
+    "originCopies_other": "{{count}} copies in HOME from {{game}}",
+    "notRegisteredOrigin": "Not registered yet. Deposit a copy from {{game}} in HOME to register it."
   }
 }

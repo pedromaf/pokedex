@@ -2,34 +2,47 @@ import { describe, expect, it } from 'vitest';
 
 import {
   filterHomeDexEntries,
+  homeRegistry,
   homeDexProgress,
   nationalEntries,
   NATIONAL_DEX,
   parseHomeDexId,
   pokedexEntries,
-  registeredSpecies,
+  registryFor,
 } from './home-dex';
 
 const speciesOf = (formId: number) => ({ 25: 25, 10001: 25, 26: 26, 1: 1 })[formId];
 const home = new Set(['home-box']);
 
-describe('registeredSpecies', () => {
-  it('registers a species from any form in HOME', () => {
-    const registered = registeredSpecies(
-      [
-        { formId: 10001, boxId: 'home-box' },
-        { formId: 25, boxId: 'home-box' },
-        { formId: 26, boxId: 'bank-box' },
-        { formId: 1, boxId: null },
-      ],
-      home,
-      speciesOf,
-    );
-    expect([...registered]).toEqual([[25, { copies: 2 }]]);
+describe('homeRegistry', () => {
+  const groupOfGame = (gameId: number) => ({ 50: 25, 51: 25, 40: 20 })[gameId];
+  const registry = homeRegistry(
+    [
+      { formId: 10001, originGameId: 50, boxId: 'home-box' },
+      { formId: 25, originGameId: 51, boxId: 'home-box' },
+      { formId: 1, originGameId: 40, boxId: 'home-box' },
+      { formId: 26, originGameId: null, boxId: 'home-box' },
+      { formId: 26, originGameId: 50, boxId: 'bank-box' },
+      { formId: 1, originGameId: 50, boxId: null },
+      { formId: 999, originGameId: 50, boxId: 'home-box' },
+    ],
+    home,
+    speciesOf,
+    groupOfGame,
+  );
+
+  it('registers every species in HOME for the National dex', () => {
+    expect([...registryFor(registry, null)]).toEqual([
+      [25, { copies: 2 }],
+      [1, { copies: 1 }],
+      [26, { copies: 1 }],
+    ]);
   });
 
-  it('skips forms it does not know', () => {
-    expect(registeredSpecies([{ formId: 999, boxId: 'home-box' }], home, speciesOf).size).toBe(0);
+  it('registers a species for a game dex only from copies that came from that game', () => {
+    expect([...registryFor(registry, 25)]).toEqual([[25, { copies: 2 }]]);
+    expect([...registryFor(registry, 20)]).toEqual([[1, { copies: 1 }]]);
+    expect(registryFor(registry, 7).size).toBe(0);
   });
 });
 
