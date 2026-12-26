@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -14,6 +15,7 @@ import { GENERATION_NUMERALS } from '@/domain/generations';
 import { useHover } from '@/components/use-hover';
 import { GameCover } from '@/features/assets/game-cover';
 import { useSaveSummary } from '@/features/dex/use-save-summary';
+import { SaveModal } from '@/features/saves/save-modal';
 import { colors, radius, spacing, useLayout } from '@/theme';
 
 const CARD_MIN_WIDTH = 340;
@@ -23,6 +25,7 @@ export default function GamesScreen() {
   const catalog = useCatalog();
   const saves = useSaves();
   const { desktop, contentWidth } = useLayout();
+  const [creating, setCreating] = useState<CatalogGame | null>(null);
   const columns = desktop
     ? Math.max(1, Math.floor((contentWidth + spacing.lg) / (CARD_MIN_WIDTH + spacing.lg)))
     : 1;
@@ -66,6 +69,7 @@ export default function GamesScreen() {
                       group={group}
                       game={game}
                       saves={savesByGame.filter((save) => save.gameId === game.id)}
+                      onNewSave={setCreating}
                     />
                   </View>
                 ))}
@@ -73,11 +77,26 @@ export default function GamesScreen() {
           </View>
         ))}
       </ScrollView>
+      <SaveModal
+        game={creating}
+        onClose={() => setCreating(null)}
+        onCreated={(id) => {
+          setCreating(null);
+          router.push({ pathname: '/games/save', params: { id } });
+        }}
+      />
     </Screen>
   );
 }
 
-function GameCard({ group, game, saves }: { group: CatalogGroup; game: CatalogGame; saves: Save[] }) {
+type GameCardProps = {
+  group: CatalogGroup;
+  game: CatalogGame;
+  saves: Save[];
+  onNewSave: (game: CatalogGame) => void;
+};
+
+function GameCard({ group, game, saves, onNewSave }: GameCardProps) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
   const covers = <GameCover slug={game.slug} name={game.name} size={desktop ? 72 : 60} />;
@@ -87,9 +106,7 @@ function GameCard({ group, game, saves }: { group: CatalogGroup; game: CatalogGa
       label={full ? t('games.saveLimit', { max: MAX_SAVES_PER_GAME }) : t('games.newSave')}
       variant="secondary"
       disabled={full}
-      onPress={() =>
-        router.push({ pathname: '/games/new', params: { group: String(group.id), game: String(game.id) } })
-      }
+      onPress={() => onNewSave(game)}
       testID={`new-save-${game.slug}`}
     />
   );

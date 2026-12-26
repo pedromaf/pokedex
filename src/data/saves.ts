@@ -2,6 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { saveScope } from '@/domain/box-workspace';
 import { type FormProgress, type ProgressMap } from '@/domain/dex';
+import { saveName } from '@/domain/game-limits';
 
 import { setActiveDraftId } from './active-draft';
 import { forgetBoxWorkspace } from './box-workspace';
@@ -14,18 +15,15 @@ export type Save = {
   id: string;
   gameId: number;
   name: string;
-  trainerName: string | null;
-  trainerId: string | null;
-  notes: string | null;
+  trainerName: string;
+  trainerId: string;
   createdAt: string;
 };
 
 export type SaveInput = {
   gameId: number;
-  name: string;
-  trainerName?: string | null;
-  trainerId?: string | null;
-  notes?: string | null;
+  trainerName: string;
+  trainerId: string;
 };
 
 const savesKey = ['saves'] as const;
@@ -41,16 +39,15 @@ function refreshSaves(queryClient: QueryClient, removedPokemon = false) {
 async function fetchSaves(): Promise<Save[]> {
   const { data, error } = await supabase
     .from('saves')
-    .select('id, game_id, name, trainer_name, trainer_id, notes, created_at')
+    .select('id, game_id, name, trainer_name, trainer_id, created_at')
     .order('created_at');
   if (error) throw error;
   return data.map((row) => ({
     id: row.id,
     gameId: row.game_id,
-    name: row.name,
+    name: row.name ?? saveName(row.trainer_name, row.trainer_id),
     trainerName: row.trainer_name,
     trainerId: row.trainer_id,
-    notes: row.notes,
     createdAt: row.created_at,
   }));
 }
@@ -67,10 +64,8 @@ export function useCreateSave() {
         .from('saves')
         .insert({
           game_id: input.gameId,
-          name: input.name.trim(),
-          trainer_name: input.trainerName ?? null,
-          trainer_id: input.trainerId ?? null,
-          notes: input.notes ?? null,
+          trainer_name: input.trainerName.trim(),
+          trainer_id: input.trainerId,
         })
         .select('id')
         .single();
@@ -88,10 +83,8 @@ export function useUpdateSave() {
       const { error } = await supabase
         .from('saves')
         .update({
-          name: input.name.trim(),
-          trainer_name: input.trainerName ?? null,
-          trainer_id: input.trainerId ?? null,
-          notes: input.notes ?? null,
+          trainer_name: input.trainerName.trim(),
+          trainer_id: input.trainerId,
         })
         .eq('id', id);
       if (error) throw error;

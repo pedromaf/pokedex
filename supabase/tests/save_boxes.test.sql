@@ -7,16 +7,16 @@ insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000d
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true);
 
-insert into public.saves (id, game_id, name)
+insert into public.saves (id, game_id, trainer_name, trainer_id)
 values
-  ('00000000-0000-0000-0000-0000000000a1', (select id from public.games where slug = 'scarlet'), 'Scarlet'),
-  ('00000000-0000-0000-0000-0000000000a2', (select id from public.games where slug = 'violet'), 'Violet'),
-  ('00000000-0000-0000-0000-0000000000a3', (select id from public.games where slug = 'firered-switch'), 'FireRed'),
-  ('00000000-0000-0000-0000-0000000000a4', (select id from public.games where slug = 'x'), 'X'),
-  ('00000000-0000-0000-0000-0000000000a5', (select id from public.games where slug = 'emerald'), 'Emerald'),
-  ('00000000-0000-0000-0000-0000000000a6', (select id from public.games where slug = 'red'), 'Red'),
-  ('00000000-0000-0000-0000-0000000000a7', (select id from public.games where slug = 'pokemon-go'), 'GO'),
-  ('00000000-0000-0000-0000-0000000000a8', (select id from public.games where slug = 'ruby'), 'Ruby');
+  ('00000000-0000-0000-0000-0000000000a1', (select id from public.games where slug = 'scarlet'), 'Scarlet', '1'),
+  ('00000000-0000-0000-0000-0000000000a2', (select id from public.games where slug = 'violet'), 'Violet', '1'),
+  ('00000000-0000-0000-0000-0000000000a3', (select id from public.games where slug = 'firered-switch'), 'FireRed', '1'),
+  ('00000000-0000-0000-0000-0000000000a4', (select id from public.games where slug = 'x'), 'X', '1'),
+  ('00000000-0000-0000-0000-0000000000a5', (select id from public.games where slug = 'emerald'), 'Emerald', '1'),
+  ('00000000-0000-0000-0000-0000000000a6', (select id from public.games where slug = 'red'), 'Red', '1'),
+  ('00000000-0000-0000-0000-0000000000a7', (select id from public.games where slug = 'pokemon-go'), 'GO', '1'),
+  ('00000000-0000-0000-0000-0000000000a8', (select id from public.games where slug = 'ruby'), 'Ruby', '1');
 
 create temporary table box_of as
 select s.kind::text || coalesce(':' || g.slug, '') as place, b.id

@@ -51,7 +51,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 
 select lives_ok(
-  $$ insert into public.saves (id, game_id, name) select '00000000-0000-0000-0000-0000000005a1', scarlet_id, 'Main' from fixture $$,
+  $$ insert into public.saves (id, game_id, trainer_name, trainer_id) select '00000000-0000-0000-0000-0000000005a1', scarlet_id, 'Main', '1' from fixture $$,
   'a user creates a save'
 );
 
@@ -177,7 +177,7 @@ select throws_ok(
   'a user cannot record progress in another user''s save'
 );
 
-update public.saves set name = 'Stolen';
+update public.saves set trainer_name = 'Stolen';
 
 reset role;
 set local role anon;
@@ -193,7 +193,7 @@ reset role;
 
 select is(
   (select name from public.saves where id = '00000000-0000-0000-0000-0000000005a1'),
-  'Main',
+  'Main (1)',
   'a user cannot change another user''s save'
 );
 

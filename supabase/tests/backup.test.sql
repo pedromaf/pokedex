@@ -36,9 +36,9 @@ values ('00000000-0000-0000-0000-00000000000a', 4, null, null);
 insert into public.owned_pokemon (user_id, form_id, box_id, slot_index)
 select '00000000-0000-0000-0000-00000000000b', 7, other_home_0, 0 from fixture;
 
-insert into public.saves (id, user_id, game_id, name, trainer_name)
+insert into public.saves (id, user_id, game_id, trainer_name, trainer_id)
 values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a',
-  (select id from public.games where slug = 'scarlet'), 'Main', 'Ash');
+  (select id from public.games where slug = 'scarlet'), 'Ash', '123456');
 
 insert into public.save_form_progress (save_id, user_id, form_id, status, shiny_caught)
 values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a',

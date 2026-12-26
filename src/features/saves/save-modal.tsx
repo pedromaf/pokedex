@@ -1,0 +1,153 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { ModalBody, ModalCard, ModalFooter, ModalHeader } from '@/components/modal-card';
+import { TextField } from '@/components/text-field';
+import { type Save, useCreateSave, useDeleteSave, useUpdateSave } from '@/data/saves';
+import { errorHint } from '@/data/storage';
+import {
+  digitsOnly,
+  MAX_SAVES_PER_GAME,
+  TRAINER_ID_MAX_LENGTH,
+  TRAINER_NAME_MAX_LENGTH,
+} from '@/domain/game-limits';
+import { colors, spacing } from '@/theme';
+
+type SaveModalProps = {
+  game: { id: number; name: string } | null;
+  save?: Save;
+  boxedCount?: number;
+  onClose: () => void;
+  onCreated?: (id: string) => void;
+  onDeleted?: () => void;
+};
+
+export function SaveModal({ game, save, boxedCount = 0, onClose, onCreated, onDeleted }: SaveModalProps) {
+  const { t } = useTranslation();
+  return (
+    <ModalCard visible={game !== null} onRequestClose={onClose} size="sm" testID="save-modal">
+      {game ? (
+        <SaveModalContent
+          key={save?.id ?? game.id}
+          game={game}
+          save={save}
+          boxedCount={boxedCount}
+          onClose={onClose}
+          onCreated={onCreated}
+          onDeleted={onDeleted}
+          title={t(save ? 'saveForm.titleEdit' : 'saveForm.titleNew')}
+        />
+      ) : null}
+    </ModalCard>
+  );
+}
+
+function SaveModalContent({
+  game,
+  save,
+  boxedCount,
+  onClose,
+  onCreated,
+  onDeleted,
+  title,
+}: Omit<SaveModalProps, 'game'> & { game: { id: number; name: string }; boxedCount: number; title: string }) {
+  const { t } = useTranslation();
+  const createSave = useCreateSave();
+  const updateSave = useUpdateSave();
+  const deleteSave = useDeleteSave();
+  const [trainerName, setTrainerName] = useState(save?.trainerName ?? '');
+  const [trainerId, setTrainerId] = useState(save?.trainerId ?? '');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const pending = createSave.isPending || updateSave.isPending || deleteSave.isPending;
+  const valid = trainerName.trim() !== '' && trainerId !== '';
+  const failure = createSave.error ?? updateSave.error ?? deleteSave.error;
+  const error = failure
+    ? errorHint(failure) === 'save_limit'
+      ? t('games.saveLimitReached', { max: MAX_SAVES_PER_GAME })
+      : t('common.saveError')
+    : null;
+
+  function submit() {
+    if (!valid || pending) return;
+    const input = { trainerName: trainerName.trim(), trainerId };
+    if (save) updateSave.mutate({ id: save.id, ...input }, { onSuccess: onClose });
+    else createSave.mutate({ gameId: game.id, ...input }, { onSuccess: (id) => onCreated?.(id) });
+  }
+
+  return (
+    <>
+      <ModalHeader title={title} subtitle={game.name} onClose={onClose} closeTestID="save-modal-close" />
+      <ModalBody contentContainerStyle={styles.body}>
+        <TextField
+          label={t('saveForm.trainerName')}
+          value={trainerName}
+          onChangeText={setTrainerName}
+          maxLength={TRAINER_NAME_MAX_LENGTH}
+          autoFocus
+          onSubmitEditing={submit}
+          testID="save-trainer-name"
+        />
+        <TextField
+          label={t('saveForm.trainerId')}
+          value={trainerId}
+          onChangeText={(value) => setTrainerId(digitsOnly(value))}
+          inputMode="numeric"
+          maxLength={TRAINER_ID_MAX_LENGTH}
+          onSubmitEditing={submit}
+          testID="save-trainer-id"
+        />
+        {error ? (
+          <Text style={styles.error} accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+        {save ? (
+          <View style={styles.danger}>
+            {confirmingDelete ? (
+              <Button
+                label={
+                  boxedCount > 0
+                    ? t('saveForm.confirmDeleteWithPokemon', { count: boxedCount })
+                    : t('saveForm.confirmDelete')
+                }
+                disabled={pending}
+                onPress={() => deleteSave.mutate(save.id, { onSuccess: () => onDeleted?.() })}
+                testID="save-confirm-delete"
+              />
+            ) : (
+              <Button
+                label={t('saveForm.delete')}
+                variant="secondary"
+                onPress={() => setConfirmingDelete(true)}
+                testID="save-delete"
+              />
+            )}
+          </View>
+        ) : null}
+      </ModalBody>
+      <ModalFooter>
+        <Button label={t('common.cancel')} variant="secondary" onPress={onClose} testID="save-cancel" />
+        <Button
+          label={t(save ? 'saveForm.update' : 'saveForm.create')}
+          onPress={submit}
+          disabled={!valid || pending}
+          testID="save-submit"
+        />
+      </ModalFooter>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: {
+    gap: spacing.lg,
+  },
+  danger: {
+    alignItems: 'flex-start',
+  },
+  error: {
+    color: colors.accent,
+  },
+});
