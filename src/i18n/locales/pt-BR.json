@@ -150,7 +150,7 @@
     "openBoxes": "Abrir caixas"
   },
   "dex": {
-    "combined": "Combinada",
+    "selectorLabel": "Pokédex:",
     "emptyFilter": "Nada por aqui com esse filtro.",
     "shinyCaught": "Shiny capturado",
     "filters": {

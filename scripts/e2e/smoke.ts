@@ -203,13 +203,11 @@ try {
   await expectText(page.getByTestId('species-card-916'), '◈ 1/2');
   console.log('checked persisted progress');
 
-  step = 'combined and filters';
-  await page.getByTestId('dex-tab-combined').click();
-  await page.getByTestId('species-card-906').waitFor({ timeout: 20000 });
+  step = 'filters';
   await page.getByTestId('dex-filter-missing').click();
   await page.getByTestId('species-card-906').waitFor({ state: 'detached', timeout: 5000 });
   await page.getByTestId('species-card-909').waitFor({ timeout: 5000 });
-  console.log('checked combined view and filters');
+  console.log('checked filters');
 
   step = 'delete save';
   await page.getByTestId('save-edit').click();
