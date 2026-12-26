@@ -10,6 +10,7 @@ export type VersionGroupOverrides = {
   bankIncompatible: string[];
   gameNames: Record<string, string>;
   noSaves: string[];
+  noSaveGames: string[];
   excluded: string[];
   shortNames: Record<string, string>;
   extraVersionGroups: ExtraVersionGroup[];
@@ -198,6 +199,9 @@ export function buildCore(
       version_group_id: int(row.version_group_id),
       sort_order: int(row.id),
       ...gameTraits(String(versionGroupById.get(int(row.version_group_id))?.slug)),
+      supports_saves:
+        versionGroupById.get(int(row.version_group_id))?.supports_saves === true &&
+        !versionGroupOverrides.noSaveGames.includes(row.identifier),
     }));
   for (const extra of versionGroupOverrides.extraGames) {
     const versionGroup = required(
@@ -211,6 +215,7 @@ export function buildCore(
       version_group_id: versionGroup.id,
       sort_order: extra.sortOrder,
       ...gameTraits(String(versionGroup.slug), extra.platform, extra.receivesTransfers),
+      supports_saves: versionGroup.supports_saves && !versionGroupOverrides.noSaveGames.includes(extra.slug),
     });
   }
 

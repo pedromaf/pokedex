@@ -22,6 +22,7 @@ export type GameRow = GameTraits & {
   name: string;
   versionGroupId: number;
   sortOrder: number;
+  supportsSaves: boolean;
 };
 
 export type PokedexRow = {
@@ -44,6 +45,7 @@ export type CatalogGame = GameTraits & {
   id: number;
   slug: string;
   name: string;
+  supportsSaves: boolean;
 };
 
 export type CatalogGroup = {
@@ -74,7 +76,7 @@ export function buildCatalog(
       games: games
         .filter((game) => game.versionGroupId === group.id)
         .sort(bySortOrder)
-        .map(({ id, slug, name, platform, boxCount, slotsPerBox, receivesTransfers }) => ({
+        .map(({ id, slug, name, platform, boxCount, slotsPerBox, receivesTransfers, supportsSaves }) => ({
           id,
           slug,
           name,
@@ -82,6 +84,7 @@ export function buildCatalog(
           boxCount,
           slotsPerBox,
           receivesTransfers,
+          supportsSaves,
         })),
       pokedexes: pokedexes
         .filter((dex) => dex.versionGroupId === group.id)
@@ -100,4 +103,8 @@ export function buildCatalog(
 
 export function findGroupByGame(catalog: readonly CatalogGroup[], gameId: number): CatalogGroup | undefined {
   return catalog.find((group) => group.games.some((game) => game.id === gameId));
+}
+
+export function saveGames(group: CatalogGroup): CatalogGame[] {
+  return group.games.filter((game) => game.supportsSaves);
 }

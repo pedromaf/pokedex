@@ -117,14 +117,14 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "box_count": number,"id": number,"name": string,"platform": Database["public"]['Enums']["game_platform"],"receives_transfers": boolean,"slots_per_box": number,"slug": string,"sort_order": number,"version_group_id": number
+                    "box_count": number,"id": number,"name": string,"platform": Database["public"]['Enums']["game_platform"],"receives_transfers": boolean,"slots_per_box": number,"slug": string,"sort_order": number,"supports_saves": boolean,"version_group_id": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "box_count"?: number,"id": number,"name": string,"platform": Database["public"]['Enums']["game_platform"],"receives_transfers"?: boolean,"slots_per_box"?: number,"slug": string,"sort_order": number,"version_group_id": number
+                    "box_count"?: number,"id": number,"name": string,"platform": Database["public"]['Enums']["game_platform"],"receives_transfers"?: boolean,"slots_per_box"?: number,"slug": string,"sort_order": number,"supports_saves"?: boolean,"version_group_id": number
                   }
                   Update: {
-                    "box_count"?: number,"id"?: number,"name"?: string,"platform"?: Database["public"]['Enums']["game_platform"],"receives_transfers"?: boolean,"slots_per_box"?: number,"slug"?: string,"sort_order"?: number,"version_group_id"?: number
+                    "box_count"?: number,"id"?: number,"name"?: string,"platform"?: Database["public"]['Enums']["game_platform"],"receives_transfers"?: boolean,"slots_per_box"?: number,"slug"?: string,"sort_order"?: number,"supports_saves"?: boolean,"version_group_id"?: number
                   }
                   Relationships: [
                     {

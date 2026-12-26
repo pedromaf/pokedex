@@ -33,7 +33,7 @@ export default function EditSaveScreen() {
     <Screen title={t('saveForm.titleEdit')} subtitle={gameName} backTo="/games" size="narrow">
       {save && group ? (
         <SaveForm
-          games={group.games}
+          games={group.games.filter((game) => game.supportsSaves || game.id === save.gameId)}
           initial={save}
           submitLabel={t('saveForm.update')}
           submitting={updateSave.isPending}
