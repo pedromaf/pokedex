@@ -273,7 +273,8 @@ export function buildCore(
       formOverrides,
     );
     const names = formNames.get(row.id);
-    const baseFormName = names?.form_name || (classification.gender === 'male' ? 'Male' : null);
+    const baseFormName =
+      formOverrides.formNames?.[row.identifier] ?? (names?.form_name || (classification.gender === 'male' ? 'Male' : null));
     const regionalMale = classification.kind === 'regional' && classification.gender === 'male';
     const formName = regionalMale ? `${baseFormName} (Male)` : baseFormName;
 

@@ -21,6 +21,7 @@ export type FormOverrides = {
   maleOnly: string[];
   femaleRegional: string[];
   noShiny: string[];
+  formNames?: Record<string, string>;
 };
 
 export type FormFacts = {
