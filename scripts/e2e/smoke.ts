@@ -203,6 +203,18 @@ try {
   await expectText(page.getByTestId('species-card-916'), '◈ 1/2');
   console.log('checked persisted progress');
 
+  step = 'shiny dex';
+  await page.getByTestId('dex-mode-shiny').click();
+  await page.waitForURL((url) => url.searchParams.get('mode') === 'shiny');
+  await expectAttribute(page.getByTestId('species-card-906'), 'aria-label', 'Sprigatito');
+  await page.getByTestId('species-caught-906').click();
+  await expectAttribute(page.getByTestId('species-card-906'), 'aria-label', 'Sprigatito, Capturado');
+  await page.getByTestId('species-caught-906').click();
+  await expectAttribute(page.getByTestId('species-card-906'), 'aria-label', 'Sprigatito, Visto');
+  await page.getByTestId('dex-mode-normal').click();
+  await expectAttribute(page.getByTestId('species-card-906'), 'aria-label', 'Sprigatito, Capturado');
+  console.log('checked shiny dex');
+
   step = 'filters';
   await page.getByTestId('dex-filter-missing').click();
   await page.getByTestId('species-card-906').waitFor({ state: 'detached', timeout: 5000 });

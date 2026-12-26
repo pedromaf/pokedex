@@ -2,9 +2,11 @@ export type DexStatus = 'seen' | 'caught';
 
 export type EntryStatus = DexStatus | 'none';
 
+export type DexMode = 'normal' | 'shiny';
+
 export type FormProgress = {
-  status: DexStatus;
-  shinyCaught: boolean;
+  status: DexStatus | null;
+  shinyStatus: DexStatus | null;
 };
 
 export type ProgressMap = ReadonlyMap<number, FormProgress>;
@@ -32,7 +34,6 @@ export type DexProgress = {
   seen: Count;
   caught: Count;
   forms: Count;
-  shinyForms: Count;
 };
 
 export function groupFormsBySpecies(rows: readonly EntryFormRow[], formOrder: (formId: number) => number): DexEntry[] {
@@ -69,72 +70,87 @@ export function combineDexEntries(dexes: readonly (readonly DexEntry[])[], formO
   return entries;
 }
 
-export function entryStatus(entry: DexEntry, progress: ProgressMap): EntryStatus {
+export function modeStatus(progress: FormProgress | undefined, mode: DexMode): DexStatus | null {
+  if (!progress) return null;
+  return mode === 'shiny' ? progress.shinyStatus : progress.status;
+}
+
+export function withModeStatus(
+  current: FormProgress | undefined,
+  mode: DexMode,
+  status: DexStatus | null,
+): FormProgress | null {
+  const next: FormProgress = {
+    status: mode === 'normal' ? status : (current?.status ?? null),
+    shinyStatus: mode === 'shiny' ? status : (current?.shinyStatus ?? null),
+  };
+  return next.status === null && next.shinyStatus === null ? null : next;
+}
+
+export function shinyEntries(entries: readonly DexEntry[], shinyAvailable: (formId: number) => boolean): DexEntry[] {
+  return entries.flatMap((entry) => {
+    const formIds = entry.formIds.filter(shinyAvailable);
+    if (formIds.length === 0) return [];
+    return formIds.length === entry.formIds.length ? [entry] : [{ ...entry, formIds }];
+  });
+}
+
+export function entryStatus(entry: DexEntry, progress: ProgressMap, mode: DexMode): EntryStatus {
   let status: EntryStatus = 'none';
   for (const formId of entry.formIds) {
-    const form = progress.get(formId);
-    if (form?.status === 'caught') return 'caught';
-    if (form?.status === 'seen') status = 'seen';
+    const form = modeStatus(progress.get(formId), mode);
+    if (form === 'caught') return 'caught';
+    if (form === 'seen') status = 'seen';
   }
   return status;
 }
 
-export function caughtForms(entry: DexEntry, progress: ProgressMap): Count {
+export function caughtForms(entry: DexEntry, progress: ProgressMap, mode: DexMode): Count {
   return {
-    done: entry.formIds.filter((formId) => progress.get(formId)?.status === 'caught').length,
+    done: entry.formIds.filter((formId) => modeStatus(progress.get(formId), mode) === 'caught').length,
     total: entry.formIds.length,
   };
 }
 
-export function hasShinyCaught(entry: DexEntry, progress: ProgressMap): boolean {
-  return entry.formIds.some((formId) => progress.get(formId)?.shinyCaught === true);
-}
-
-export function dexProgress(entries: readonly DexEntry[], progress: ProgressMap): DexProgress {
+export function dexProgress(entries: readonly DexEntry[], progress: ProgressMap, mode: DexMode): DexProgress {
   const result: DexProgress = {
     seen: { done: 0, total: entries.length },
     caught: { done: 0, total: entries.length },
     forms: { done: 0, total: 0 },
-    shinyForms: { done: 0, total: 0 },
   };
   for (const entry of entries) {
-    const status = entryStatus(entry, progress);
+    const status = entryStatus(entry, progress, mode);
     if (status !== 'none') result.seen.done += 1;
     if (status === 'caught') result.caught.done += 1;
-    for (const formId of entry.formIds) {
-      const form = progress.get(formId);
-      result.forms.total += 1;
-      result.shinyForms.total += 1;
-      if (form?.status === 'caught') result.forms.done += 1;
-      if (form?.shinyCaught) result.shinyForms.done += 1;
-    }
+    const forms = caughtForms(entry, progress, mode);
+    result.forms.total += forms.total;
+    result.forms.done += forms.done;
   }
   return result;
 }
 
-export function filterEntries(entries: readonly DexEntry[], progress: ProgressMap, filter: DexFilter): DexEntry[] {
+export function filterEntries(
+  entries: readonly DexEntry[],
+  progress: ProgressMap,
+  filter: DexFilter,
+  mode: DexMode,
+): DexEntry[] {
   switch (filter) {
     case 'all':
       return [...entries];
     case 'missing':
-      return entries.filter((entry) => entryStatus(entry, progress) !== 'caught');
+      return entries.filter((entry) => entryStatus(entry, progress, mode) !== 'caught');
     case 'incompleteForms':
       return entries.filter((entry) => {
-        const forms = caughtForms(entry, progress);
+        const forms = caughtForms(entry, progress, mode);
         return forms.total > 1 && forms.done < forms.total;
       });
   }
 }
 
-export function nextQuickProgress(current: FormProgress | undefined): FormProgress | null {
-  if (!current) return { status: 'seen', shinyCaught: false };
-  if (current.status === 'seen') return { status: 'caught', shinyCaught: false };
-  return null;
-}
-
-export function withShiny(current: FormProgress | undefined, shinyCaught: boolean): FormProgress | null {
-  if (shinyCaught) return { status: 'caught', shinyCaught: true };
-  return current ? { ...current, shinyCaught: false } : null;
+export function nextQuickProgress(current: FormProgress | undefined, mode: DexMode): FormProgress | null {
+  const status = modeStatus(current, mode);
+  return withModeStatus(current, mode, status === null ? 'seen' : status === 'seen' ? 'caught' : null);
 }
 
 export type FormChange = {
@@ -146,18 +162,20 @@ export function toggleEntryStatus(
   entry: DexEntry,
   progress: ProgressMap,
   target: DexStatus,
+  mode: DexMode,
 ): FormChange[] | null {
-  const status = entryStatus(entry, progress);
-  const marked = entry.formIds.filter((formId) =>
-    target === 'seen' ? progress.has(formId) : progress.get(formId)?.status === 'caught',
-  );
+  const status = entryStatus(entry, progress, mode);
+  const marked = entry.formIds.filter((formId) => {
+    const form = modeStatus(progress.get(formId), mode);
+    return target === 'seen' ? form !== null : form === 'caught';
+  });
   const active = target === 'seen' ? status !== 'none' : status === 'caught';
 
   if (!active) {
-    const formId = entry.formIds.find((id) => progress.get(id)?.status === 'seen') ?? entry.formIds[0];
-    return [{ formId, progress: { status: target, shinyCaught: false } }];
+    const formId = entry.formIds.find((id) => modeStatus(progress.get(id), mode) === 'seen') ?? entry.formIds[0];
+    return [{ formId, progress: withModeStatus(progress.get(formId), mode, target) }];
   }
   if (marked.length !== 1) return null;
-  const next: FormProgress | null = target === 'seen' ? null : { status: 'seen', shinyCaught: false };
-  return [{ formId: marked[0], progress: next }];
+  const formId = marked[0];
+  return [{ formId, progress: withModeStatus(progress.get(formId), mode, target === 'seen' ? null : 'seen') }];
 }

@@ -9,10 +9,10 @@ import {
   filterEntries,
   type FormProgress,
   groupFormsBySpecies,
-  hasShinyCaught,
   nextQuickProgress,
+  shinyEntries,
   toggleEntryStatus,
-  withShiny,
+  withModeStatus,
 } from './dex';
 
 const order = (formId: number) => formId;
@@ -25,9 +25,10 @@ function progress(entries: [number, FormProgress][]) {
   return new Map(entries);
 }
 
-const caught: FormProgress = { status: 'caught', shinyCaught: false };
-const seen: FormProgress = { status: 'seen', shinyCaught: false };
-const shiny: FormProgress = { status: 'caught', shinyCaught: true };
+const caught: FormProgress = { status: 'caught', shinyStatus: null };
+const seen: FormProgress = { status: 'seen', shinyStatus: null };
+const shiny: FormProgress = { status: null, shinyStatus: 'caught' };
+const shinySeen: FormProgress = { status: null, shinyStatus: 'seen' };
 
 describe('groupFormsBySpecies', () => {
   it('builds one entry per species with its forms in display order', () => {
@@ -63,96 +64,130 @@ describe('combineDexEntries', () => {
 
 describe('entryStatus', () => {
   it('is caught when any form is caught', () => {
-    expect(entryStatus(wooper, progress([[194, seen], [10422, caught]]))).toBe('caught');
+    expect(entryStatus(wooper, progress([[194, seen], [10422, caught]]), 'normal')).toBe('caught');
   });
 
   it('is seen when a form is only seen', () => {
-    expect(entryStatus(wooper, progress([[194, seen]]))).toBe('seen');
+    expect(entryStatus(wooper, progress([[194, seen]]), 'normal')).toBe('seen');
   });
 
   it('is none without progress', () => {
-    expect(entryStatus(wooper, progress([]))).toBe('none');
+    expect(entryStatus(wooper, progress([]), 'normal')).toBe('none');
+  });
+
+  it('reads only the list of the chosen mode', () => {
+    const map = progress([[194, shiny]]);
+    expect(entryStatus(wooper, map, 'normal')).toBe('none');
+    expect(entryStatus(wooper, map, 'shiny')).toBe('caught');
   });
 });
 
-describe('caughtForms and hasShinyCaught', () => {
-  it('counts caught forms and shiny catches', () => {
-    const map = progress([[25, shiny], [100025, seen]]);
-    expect(caughtForms(pikachu, map)).toEqual({ done: 1, total: 2 });
-    expect(hasShinyCaught(pikachu, map)).toBe(true);
-    expect(hasShinyCaught(wooper, map)).toBe(false);
+describe('caughtForms', () => {
+  it('counts the caught forms of the mode', () => {
+    const map = progress([[25, caught], [100025, shiny]]);
+    expect(caughtForms(pikachu, map, 'normal')).toEqual({ done: 1, total: 2 });
+    expect(caughtForms(pikachu, map, 'shiny')).toEqual({ done: 1, total: 2 });
   });
 });
 
 describe('dexProgress', () => {
-  it('counts entries by game rules and forms separately', () => {
-    const map = progress([[194, caught], [25, seen], [10421, shiny]]);
-    expect(dexProgress([wooper, pikachu, tauros], map)).toEqual({
-      seen: { done: 3, total: 3 },
+  it('sums species and forms of the mode', () => {
+    const map = progress([[194, caught], [10422, seen], [25, shiny], [10421, { status: 'caught', shinyStatus: 'seen' }]]);
+    expect(dexProgress([wooper, pikachu, tauros], map, 'normal')).toEqual({
+      seen: { done: 2, total: 3 },
       caught: { done: 2, total: 3 },
       forms: { done: 2, total: 5 },
-      shinyForms: { done: 1, total: 5 },
+    });
+    expect(dexProgress([wooper, pikachu, tauros], map, 'shiny')).toEqual({
+      seen: { done: 2, total: 3 },
+      caught: { done: 1, total: 3 },
+      forms: { done: 1, total: 5 },
     });
   });
 });
 
 describe('filterEntries', () => {
-  const map = progress([[194, caught], [10421, caught]]);
-
-  it('keeps entries that are not caught', () => {
-    expect(filterEntries([wooper, pikachu, tauros], map, 'missing')).toEqual([pikachu]);
+  it('keeps species not caught as missing', () => {
+    const map = progress([[194, caught], [10421, caught]]);
+    expect(filterEntries([wooper, pikachu, tauros], map, 'missing', 'normal')).toEqual([pikachu]);
+    expect(filterEntries([wooper, pikachu, tauros], map, 'missing', 'shiny')).toEqual([wooper, pikachu, tauros]);
   });
 
-  it('keeps multi-form entries with forms left', () => {
-    expect(filterEntries([wooper, pikachu, tauros], map, 'incompleteForms')).toEqual([wooper, pikachu]);
+  it('keeps species with forms still to catch', () => {
+    const map = progress([[194, caught], [25, caught]]);
+    expect(filterEntries([wooper, pikachu, tauros], map, 'incompleteForms', 'normal')).toEqual([wooper, pikachu]);
   });
 
-  it('keeps everything for all', () => {
-    expect(filterEntries([wooper, pikachu], map, 'all')).toEqual([wooper, pikachu]);
+  it('keeps everything with all', () => {
+    expect(filterEntries([wooper, pikachu], progress([]), 'all', 'normal')).toEqual([wooper, pikachu]);
+  });
+});
+
+describe('shinyEntries', () => {
+  it('drops forms without a shiny and species left empty', () => {
+    const available = (formId: number) => formId !== 100025 && formId !== 10421;
+    expect(shinyEntries([wooper, pikachu, tauros], available)).toEqual([
+      wooper,
+      { speciesId: 25, entryNumber: 2, formIds: [25] },
+    ]);
+  });
+});
+
+describe('withModeStatus', () => {
+  it('changes one list and keeps the other', () => {
+    expect(withModeStatus(caught, 'shiny', 'seen')).toEqual({ status: 'caught', shinyStatus: 'seen' });
+    expect(withModeStatus(shiny, 'normal', 'seen')).toEqual({ status: 'seen', shinyStatus: 'caught' });
+  });
+
+  it('removes the form when both lists are empty', () => {
+    expect(withModeStatus(shiny, 'shiny', null)).toBeNull();
+    expect(withModeStatus(undefined, 'normal', null)).toBeNull();
   });
 });
 
 describe('nextQuickProgress', () => {
-  it('cycles from nothing to seen to caught and back', () => {
-    expect(nextQuickProgress(undefined)).toEqual(seen);
-    expect(nextQuickProgress(seen)).toEqual(caught);
-    expect(nextQuickProgress(caught)).toBeNull();
-    expect(nextQuickProgress(shiny)).toBeNull();
-  });
-});
-
-describe('withShiny', () => {
-  it('marks a shiny catch as caught', () => {
-    expect(withShiny(undefined, true)).toEqual(shiny);
-    expect(withShiny(seen, true)).toEqual(shiny);
+  it('cycles none, seen, caught and back in the mode', () => {
+    expect(nextQuickProgress(undefined, 'normal')).toEqual(seen);
+    expect(nextQuickProgress(seen, 'normal')).toEqual(caught);
+    expect(nextQuickProgress(caught, 'normal')).toBeNull();
+    expect(nextQuickProgress(undefined, 'shiny')).toEqual(shinySeen);
   });
 
-  it('keeps the catch when removing the shiny', () => {
-    expect(withShiny(shiny, false)).toEqual(caught);
-    expect(withShiny(undefined, false)).toBeNull();
+  it('leaves the other list alone', () => {
+    expect(nextQuickProgress(shiny, 'normal')).toEqual({ status: 'seen', shinyStatus: 'caught' });
+    expect(nextQuickProgress({ status: 'caught', shinyStatus: 'caught' }, 'shiny')).toEqual(caught);
   });
 });
 
 describe('toggleEntryStatus', () => {
   it('marks the first form when nothing is marked', () => {
-    expect(toggleEntryStatus(wooper, progress([]), 'seen')).toEqual([{ formId: 194, progress: seen }]);
-    expect(toggleEntryStatus(wooper, progress([]), 'caught')).toEqual([{ formId: 194, progress: caught }]);
+    expect(toggleEntryStatus(wooper, progress([]), 'seen', 'normal')).toEqual([{ formId: 194, progress: seen }]);
+    expect(toggleEntryStatus(wooper, progress([]), 'caught', 'normal')).toEqual([{ formId: 194, progress: caught }]);
   });
 
   it('catches the form already seen', () => {
-    expect(toggleEntryStatus(wooper, progress([[10422, seen]]), 'caught')).toEqual([
+    expect(toggleEntryStatus(wooper, progress([[10422, seen]]), 'caught', 'normal')).toEqual([
       { formId: 10422, progress: caught },
     ]);
   });
 
-  it('turns a catch back into seen and clears the shiny', () => {
-    expect(toggleEntryStatus(tauros, progress([[10421, shiny]]), 'caught')).toEqual([
+  it('turns a catch back into seen', () => {
+    expect(toggleEntryStatus(tauros, progress([[10421, caught]]), 'caught', 'normal')).toEqual([
       { formId: 10421, progress: seen },
     ]);
   });
 
-  it('clears everything when unmarking seen', () => {
-    expect(toggleEntryStatus(tauros, progress([[10421, caught]]), 'seen')).toEqual([
+  it('clears the mode when unmarking seen', () => {
+    expect(toggleEntryStatus(tauros, progress([[10421, caught]]), 'seen', 'normal')).toEqual([
+      { formId: 10421, progress: null },
+    ]);
+  });
+
+  it('works on the shiny list without touching the normal one', () => {
+    expect(toggleEntryStatus(tauros, progress([[10421, caught]]), 'caught', 'shiny')).toEqual([
+      { formId: 10421, progress: { status: 'caught', shinyStatus: 'caught' } },
+    ]);
+    expect(toggleEntryStatus(tauros, progress([[10421, shiny]]), 'seen', 'shiny')).toEqual([
       { formId: 10421, progress: null },
     ]);
   });
@@ -162,7 +197,7 @@ describe('toggleEntryStatus', () => {
       [194, caught],
       [10422, caught],
     ]);
-    expect(toggleEntryStatus(wooper, both, 'caught')).toBeNull();
+    expect(toggleEntryStatus(wooper, both, 'caught', 'normal')).toBeNull();
     expect(
       toggleEntryStatus(
         wooper,
@@ -171,6 +206,7 @@ describe('toggleEntryStatus', () => {
           [10422, seen],
         ]),
         'seen',
+        'normal',
       ),
     ).toBeNull();
   });

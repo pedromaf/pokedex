@@ -120,12 +120,12 @@ async function fetchProgress(saveId: string): Promise<ProgressMap> {
   const rows = await fetchAll((from, to) =>
     supabase
       .from('save_form_progress')
-      .select('form_id, status, shiny_caught')
+      .select('form_id, status, shiny_status')
       .eq('save_id', saveId)
       .order('form_id')
       .range(from, to),
   );
-  return new Map(rows.map((row) => [row.form_id, { status: row.status, shinyCaught: row.shiny_caught }]));
+  return new Map(rows.map((row) => [row.form_id, { status: row.status, shinyStatus: row.shiny_status }]));
 }
 
 export function useSaveProgress(saveId: string) {
@@ -151,7 +151,7 @@ export function useSetFormProgress(saveId: string) {
             save_id: saveId,
             form_id: formId,
             status: progress.status,
-            shiny_caught: progress.shinyCaught,
+            shiny_status: progress.shinyStatus,
           })
         : await supabase.from('save_form_progress').delete().eq('save_id', saveId).eq('form_id', formId);
       if (error) throw error;
@@ -182,7 +182,7 @@ export function useSetFormsProgress(saveId: string) {
           save_id: saveId,
           form_id: formId,
           status: progress.status,
-          shiny_caught: progress.shinyCaught,
+          shiny_status: progress.shinyStatus,
         })),
       );
       if (error) throw error;

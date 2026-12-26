@@ -152,7 +152,6 @@
   "dex": {
     "selectorLabel": "Pokédex:",
     "emptyFilter": "Nada por aqui com esse filtro.",
-    "shinyCaught": "Shiny capturado",
     "filters": {
       "all": "Todos",
       "missing": "Faltando",
@@ -176,8 +175,8 @@
     "search": "Buscar por nome ou número",
     "catchAll": "Marcar todas como capturadas",
     "emptyHint": {
-      "pointer": "Use o olho para marcar como visto e a Poké Ball para capturado. Clicar no Pokémon também alterna entre visto, capturado e limpo. Use o botão direito para abrir as formas e o shiny.",
-      "touch": "Use o olho para marcar como visto e a Poké Ball para capturado. Tocar no Pokémon também alterna entre visto, capturado e limpo. Segure para abrir as formas e o shiny."
+      "pointer": "Use o olho para marcar como visto e a Poké Ball para capturado. Clicar no Pokémon também alterna entre visto, capturado e limpo. Use o botão direito para abrir as formas.",
+      "touch": "Use o olho para marcar como visto e a Poké Ball para capturado. Tocar no Pokémon também alterna entre visto, capturado e limpo. Segure para abrir as formas."
     },
     "toggle": {
       "seen": {

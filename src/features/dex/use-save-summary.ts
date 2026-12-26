@@ -10,7 +10,7 @@ export function useSaveSummary(save: Save, group: CatalogGroup | undefined): Dex
   const dex = useDexEntries(pokedexIds);
   const progress = useSaveProgress(save.id);
   return useMemo(
-    () => (dex.entries && progress.data ? dexProgress(dex.entries, progress.data) : null),
+    () => (dex.entries && progress.data ? dexProgress(dex.entries, progress.data, 'normal') : null),
     [dex.entries, progress.data],
   );
 }

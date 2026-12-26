@@ -327,14 +327,14 @@ isOneToOne: false
                   ]
                 },"save_form_progress": {
                   Row: {
-                    "form_id": number,"save_id": string,"shiny_caught": boolean,"status": Database["public"]['Enums']["dex_status"],"updated_at": string,"user_id": string
+                    "form_id": number,"save_id": string,"shiny_status": Database["public"]['Enums']["dex_status"] | null,"status": Database["public"]['Enums']["dex_status"] | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "form_id": number,"save_id": string,"shiny_caught"?: boolean,"status": Database["public"]['Enums']["dex_status"],"updated_at"?: string,"user_id"?: string
+                    "form_id": number,"save_id": string,"shiny_status"?: Database["public"]['Enums']["dex_status"] | null,"status"?: Database["public"]['Enums']["dex_status"] | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "form_id"?: number,"save_id"?: string,"shiny_caught"?: boolean,"status"?: Database["public"]['Enums']["dex_status"],"updated_at"?: string,"user_id"?: string
+                    "form_id"?: number,"save_id"?: string,"shiny_status"?: Database["public"]['Enums']["dex_status"] | null,"status"?: Database["public"]['Enums']["dex_status"] | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

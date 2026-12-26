@@ -5,11 +5,17 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { ModalBody, ModalCard, ModalHeader, useModalLayout } from '@/components/modal-card';
 import { SegmentedControl } from '@/components/segmented-control';
-import { Toggle } from '@/components/toggle';
-import { ShinyLabel } from '@/components/shiny-icon';
 import { usePreferences } from '@/data/preferences';
 import { type Form } from '@/data/reference';
-import { type DexEntry, type DexStatus, type FormProgress, type ProgressMap, withShiny } from '@/domain/dex';
+import {
+  type DexEntry,
+  type DexMode,
+  type DexStatus,
+  type FormProgress,
+  modeStatus,
+  type ProgressMap,
+  withModeStatus,
+} from '@/domain/dex';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
 import { openPokedexDetail, PokedexLink } from '@/features/pokedex/pokedex-link';
@@ -22,6 +28,7 @@ type SheetProps = {
   speciesName: string;
   forms: ReadonlyMap<number, Form>;
   progress: ProgressMap;
+  mode: DexMode;
   onChange: (formId: number, progress: FormProgress | null) => void;
   onCatchAll: (formIds: number[]) => void;
   onClose: () => void;
@@ -34,13 +41,15 @@ export function SpeciesFormsSheet({
   speciesName,
   forms,
   progress,
+  mode,
   onChange,
   onCatchAll,
   onClose,
 }: SheetProps) {
   const { t } = useTranslation();
   const { wide } = useModalLayout();
-  const uncaught = entry?.formIds.filter((formId) => progress.get(formId)?.status !== 'caught') ?? [];
+  const uncaught =
+    entry?.formIds.filter((formId) => modeStatus(progress.get(formId), mode) !== 'caught') ?? [];
 
   return (
     <ModalCard
@@ -86,6 +95,7 @@ export function SpeciesFormsSheet({
                   <FormRow
                     form={form}
                     progress={progress.get(formId)}
+                    mode={mode}
                     onChange={(next) => onChange(formId, next)}
                   />
                 </View>
@@ -112,19 +122,19 @@ function AutoCry({ formId }: { formId: number }) {
 type FormRowProps = {
   form: Form;
   progress: FormProgress | undefined;
+  mode: DexMode;
   onChange: (progress: FormProgress | null) => void;
 };
 
-function FormRow({ form, progress, onChange }: FormRowProps) {
+function FormRow({ form, progress, mode, onChange }: FormRowProps) {
   const { t } = useTranslation();
   const { play } = useCry(form.id);
-  const status: StatusOption = progress?.status ?? 'none';
-  const shiny = progress?.shinyCaught ?? false;
+  const status: StatusOption = modeStatus(progress, mode) ?? 'none';
 
   return (
     <View style={styles.row} testID={`form-row-${form.id}`}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('settings.assets.playCry')} onPress={play}>
-        <PokemonSprite formId={form.id} shiny={shiny} size={64} />
+        <PokemonSprite formId={form.id} shiny={mode === 'shiny'} size={64} />
       </Pressable>
       <View style={styles.rowBody}>
         <Text style={styles.formName}>{formLabel(form, t)}</Text>
@@ -135,19 +145,8 @@ function FormRow({ form, progress, onChange }: FormRowProps) {
             { value: 'caught', label: t('dex.status.caught') },
           ]}
           value={status}
-          onChange={(value) =>
-            onChange(value === 'none' ? null : { status: value, shinyCaught: value === 'caught' && shiny })
-          }
+          onChange={(value) => onChange(withModeStatus(progress, mode, value === 'none' ? null : value))}
         />
-        <View style={styles.shinyRow}>
-          <ShinyLabel label={t('dex.shinyCaught')} active={shiny} />
-          <Toggle
-            value={shiny}
-            accessibilityLabel={t('dex.shinyCaught')}
-            onValueChange={(value) => onChange(withShiny(progress, value))}
-            color={colors.shiny}
-          />
-        </View>
       </View>
     </View>
   );
@@ -181,10 +180,5 @@ const styles = StyleSheet.create({
   formName: {
     color: colors.text,
     fontWeight: '600',
-  },
-  shinyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
 });
