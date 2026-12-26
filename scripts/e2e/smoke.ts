@@ -214,12 +214,10 @@ try {
   console.log('checked shiny dex');
 
   step = 'bulk actions';
-  await page.getByTestId('dex-bulk-open').click();
   await page.getByTestId('dex-bulk-markSeen').click();
   await page.getByTestId('confirm-dialog').waitFor();
   await page.getByTestId('confirm-accept').click();
   await expectAttribute(page.getByTestId('species-card-909'), 'aria-label', 'Fuecoco, Visto');
-  await page.getByTestId('dex-bulk-open').click();
   await page.getByTestId('dex-bulk-unmarkSeen').click();
   await page.getByTestId('confirm-accept').click();
   await expectAttribute(page.getByTestId('species-card-906'), 'aria-label', 'Sprigatito');
