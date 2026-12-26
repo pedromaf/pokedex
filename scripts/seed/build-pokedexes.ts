@@ -22,7 +22,7 @@ export type PokedexSeed = {
   warnings: string[];
 };
 
-function toFormRef(row: SqlRow): FormRef {
+export function toFormRef(row: SqlRow): FormRef {
   return {
     id: row.id as number,
     speciesId: row.species_id as number,

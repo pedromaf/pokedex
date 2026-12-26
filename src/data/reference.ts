@@ -64,6 +64,7 @@ export type ReferenceData = {
   gigantamaxSpecies: ReadonlySet<number>;
   formGroups: ReadonlyMap<number, ReadonlySet<number>>;
   gameFormGroups: ReadonlyMap<number, ReadonlySet<number>>;
+  gameGroups: ReadonlySet<number>;
   dexedGroups: ReadonlySet<number>;
   formOrder: (formId: number) => number;
 };
@@ -249,6 +250,7 @@ async function fetchReferenceData(): Promise<ReferenceData> {
         .filter((row) => row.form_id !== null)
         .map((row) => [row.form_id as number, new Set(row.version_group_ids ?? [])]),
     ),
+    gameGroups: new Set(gameFormGroupRows.flatMap((row) => row.version_group_ids ?? [])),
     dexedGroups: new Set(pokedexRows.map((row) => row.version_group_id)),
     gigantamaxSpecies: new Set(
       formRows.filter((row) => row.kind === 'gigantamax').map((row) => row.species_id),
@@ -258,7 +260,7 @@ async function fetchReferenceData(): Promise<ReferenceData> {
 }
 
 export function formInGame(reference: ReferenceData, formId: number, versionGroupId: number): boolean {
-  if (!reference.dexedGroups.has(versionGroupId)) return true;
+  if (!reference.gameGroups.has(versionGroupId)) return true;
   return reference.gameFormGroups.get(formId)?.has(versionGroupId) ?? false;
 }
 

@@ -1,6 +1,6 @@
 begin;
 
-select plan(28);
+select plan(31);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000d', 'may@example.com');
 
@@ -65,6 +65,22 @@ select is(
 
 select throws_ok($$ select pg_temp.put('00000000-0000-0000-0000-0000000000b2', 'save:scarlet', 1::smallint) $$,
   'P0001', 'Form pidgey does not exist in this game', 'a form missing from the game is refused');
+
+insert into public.owned_pokemon (id, form_id, box_id, slot_index)
+values ('00000000-0000-0000-0000-0000000000b4', 151, pg_temp.box('home'), 2);
+
+select lives_ok($$ select pg_temp.put('00000000-0000-0000-0000-0000000000b4', 'save:scarlet', 2::smallint) $$,
+  'a Pokémon that exists in the game but not in its dexes is accepted');
+
+select is(
+  (select count(*)::int from public.save_form_progress where save_id = '00000000-0000-0000-0000-0000000000a1' and form_id = 151),
+  0,
+  'a Pokémon outside the game dexes does not mark the save dex'
+);
+
+select throws_ok(
+  $$ insert into public.owned_pokemon (form_id, box_id, slot_index) values (906, pg_temp.box('save:colosseum'), 5) $$,
+  'P0001', 'Form sprigatito does not exist in this game', 'an older game without a dex refuses later Pokémon');
 
 select throws_ok($$ select pg_temp.put('00000000-0000-0000-0000-0000000000b1', 'save:violet', 0::smallint) $$,
   'P0001', 'Pokémon cannot move between two saves', 'saves do not trade directly');
