@@ -15,12 +15,14 @@ import {
   caughtForms,
   type DexEntry,
   type DexFilter,
+  type DexStatus,
   dexProgress,
   entryStatus,
   filterEntries,
   type FormProgress,
   hasShinyCaught,
   nextQuickProgress,
+  toggleEntryStatus,
 } from '@/domain/dex';
 import { matchesSearch } from '@/domain/search';
 import { colors, spacing, useLayout } from '@/theme';
@@ -98,8 +100,20 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
 
   const onLongPress = useCallback((entry: DexEntry) => setOpenSpeciesId(entry.speciesId), []);
 
-  if (dex.error || reference.error || progressQuery.error)
-    return <LoadError />;
+  const onToggle = useCallback(
+    (entry: DexEntry, status: DexStatus) => {
+      if (!progress) return;
+      const changes = toggleEntryStatus(entry, progress, status);
+      if (!changes) {
+        setOpenSpeciesId(entry.speciesId);
+        return;
+      }
+      for (const { formId, progress: next } of changes) change(formId, next);
+    },
+    [change, progress],
+  );
+
+  if (dex.error || reference.error || progressQuery.error) return <LoadError />;
   if (!entries || !progress || !reference.data || !summary) return <LoadingState />;
 
   const { species, forms } = reference.data;
@@ -179,6 +193,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
                 shiny={hasShinyCaught(item, progress)}
                 onPress={onPress}
                 onLongPress={onLongPress}
+                onToggle={onToggle}
               />
             </View>
           );

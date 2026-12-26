@@ -179,8 +179,18 @@
     "search": "Search by name or number",
     "catchAll": "Mark all as caught",
     "emptyHint": {
-      "pointer": "Click a Pokémon to mark it seen, again for caught and once more to clear it. Right-click to open its forms and shiny.",
-      "touch": "Tap a Pokémon to mark it seen, again for caught and once more to clear it. Hold to open its forms and shiny."
+      "pointer": "Use the eye to mark as seen and the Poké Ball to mark as caught. Clicking the Pokémon also cycles seen, caught and clear. Right-click to open forms and shiny.",
+      "touch": "Use the eye to mark as seen and the Poké Ball to mark as caught. Tapping the Pokémon also cycles seen, caught and clear. Long-press to open forms and shiny."
+    },
+    "toggle": {
+      "seen": {
+        "on": "Mark {{name}} as seen",
+        "off": "Unmark {{name}} as seen"
+      },
+      "caught": {
+        "on": "Mark {{name}} as caught",
+        "off": "Unmark {{name}} as caught"
+      }
     }
   },
   "boxes": {
