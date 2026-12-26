@@ -173,7 +173,8 @@ try {
   step = 'create save';
   await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
   await page.getByTestId('new-save-scarlet').click();
-  await page.getByTestId('save-name').fill('E2E Scarlet');
+  await page.getByTestId('save-trainer-name').fill('E2E');
+  await page.getByTestId('save-trainer-id').fill('12345');
   await page.getByTestId('save-submit').click();
   await page.waitForURL((url) => url.pathname === '/games/save', { timeout: 15000 });
   console.log('checked create save');
@@ -216,7 +217,7 @@ try {
   await page.getByTestId('save-confirm-delete').click();
   await page.waitForURL((url) => url.pathname === '/games', { timeout: 15000 });
   await page.getByTestId('new-save-scarlet').waitFor();
-  if ((await page.getByText('E2E Scarlet').count()) > 0) failures.push('delete save: save still listed');
+  if ((await page.getByText('E2E (12345)').count()) > 0) failures.push('delete save: save still listed');
   console.log('checked delete save');
 
   step = 'boxes';
@@ -495,7 +496,8 @@ try {
   step = 'save boxes';
   await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
   await page.getByTestId('new-save-scarlet').click();
-  await page.getByTestId('save-name').fill('E2E Boxes');
+  await page.getByTestId('save-trainer-name').fill('Boxes');
+  await page.getByTestId('save-trainer-id').fill('54321');
   await page.getByTestId('save-submit').click();
   await page.waitForURL((url) => url.pathname === '/games/save', { timeout: 15000 });
   const saveUrl = page.url();

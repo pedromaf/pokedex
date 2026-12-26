@@ -2,6 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { type BoxScope, historyScopeFor } from '@/domain/box-workspace';
 import { applyGroupPlacements, type GroupPlacement } from '@/domain/group-move';
+import { saveName } from '@/domain/game-limits';
 import { applyMove, type SlotRef } from '@/domain/layout';
 import { type Connection, connectionOfPlatform, type StorageKind, type StorageRef } from '@/domain/transfer';
 import { orderChanges, positionChanges } from '@/domain/undo';
@@ -69,7 +70,7 @@ const KIND_ORDER: Record<StorageKind, number> = { home: 0, bank: 1, save: 2 };
 async function fetchStorages(): Promise<Storage[]> {
   const [storages, saves, boxes] = await Promise.all([
     supabase.from('storages').select('id, kind, slots_per_box, layout_version, save_id'),
-    supabase.from('saves').select('id, name, game_id, games(slug, name, platform, receives_transfers)'),
+    supabase.from('saves').select('id, name, trainer_name, trainer_id, game_id, games(slug, name, platform, receives_transfers)'),
     fetchAll((from, to) =>
       supabase
         .from('boxes')
@@ -97,7 +98,7 @@ async function fetchStorages(): Promise<Storage[]> {
             save && save.games
               ? {
                   id: save.id,
-                  name: save.name,
+                  name: save.name ?? saveName(save.trainer_name, save.trainer_id),
                   gameId: save.game_id,
                   gameSlug: save.games.slug,
                   gameName: save.games.name,

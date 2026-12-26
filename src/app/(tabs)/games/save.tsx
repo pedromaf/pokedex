@@ -1,4 +1,4 @@
-import { Link, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -11,8 +11,10 @@ import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { useSaves } from '@/data/saves';
+import { pokemonInStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import { findGroupByGame } from '@/domain/catalog';
 import { DexView } from '@/features/dex/dex-view';
+import { SaveModal } from '@/features/saves/save-modal';
 import { colors, spacing } from '@/theme';
 
 type DexSelection = number | 'combined';
@@ -23,6 +25,9 @@ export default function SaveScreen() {
   const catalog = useCatalog();
   const saves = useSaves();
   const [selection, setSelection] = useState<DexSelection | null>(null);
+  const [editing, setEditing] = useState(false);
+  const storages = useStorages();
+  const owned = useOwnedPokemon();
 
   const save = saves.data?.find((candidate) => candidate.id === id);
   const group = save && catalog.data ? findGroupByGame(catalog.data, save.gameId) : undefined;
@@ -50,6 +55,8 @@ export default function SaveScreen() {
   }
 
   const game = group.games.find((candidate) => candidate.id === save.gameId);
+  const saveStorage = storages.data?.find((storage) => storage.save?.id === save.id);
+  const boxedCount = saveStorage && owned.data ? pokemonInStorage(saveStorage, owned.data).length : 0;
   const dexes = group.pokedexes;
   const current = selection ?? dexes[0].id;
   const pokedexIds = current === 'combined' ? dexes.map((dex) => dex.id) : [current];
@@ -69,11 +76,13 @@ export default function SaveScreen() {
               testID="save-open-boxes"
             />
           ) : null}
-          <Link href={{ pathname: '/games/edit', params: { id: save.id } }} asChild>
-            <Pressable accessibilityRole="link" hitSlop={8} testID="save-edit">
-              <Text style={styles.edit}>{t('saveForm.edit')}</Text>
-            </Pressable>
-          </Link>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => setEditing(true)}
+            testID="save-edit">
+            <Text style={styles.edit}>{t('saveForm.edit')}</Text>
+          </Pressable>
         </View>
       }>
       {dexes.length > 1 ? (
@@ -100,6 +109,13 @@ export default function SaveScreen() {
         </ScrollView>
       ) : null}
       <DexView key={String(current)} saveId={save.id} pokedexIds={pokedexIds} />
+      <SaveModal
+        game={editing && game ? game : null}
+        save={save}
+        boxedCount={boxedCount}
+        onClose={() => setEditing(false)}
+        onDeleted={() => router.dismissTo('/games')}
+      />
     </Screen>
   );
 }

@@ -353,14 +353,14 @@ isOneToOne: false
                   ]
                 },"saves": {
                   Row: {
-                    "created_at": string,"game_id": number,"id": string,"name": string,"notes": string | null,"trainer_id": string | null,"trainer_name": string | null,"updated_at": string,"user_id": string
+                    "created_at": string,"game_id": number,"id": string,"name": string | null,"trainer_id": string,"trainer_name": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"game_id": number,"id"?: string,"name": string,"notes"?: string | null,"trainer_id"?: string | null,"trainer_name"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"game_id": number,"id"?: string,"name"?: never,"trainer_id": string,"trainer_name": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"game_id"?: number,"id"?: string,"name"?: string,"notes"?: string | null,"trainer_id"?: string | null,"trainer_name"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"game_id"?: number,"id"?: string,"name"?: never,"trainer_id"?: string,"trainer_name"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

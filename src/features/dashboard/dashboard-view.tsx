@@ -77,7 +77,7 @@ export function DashboardView() {
             <Button
               label={t('dashboard.goToGames')}
               variant="secondary"
-              onPress={() => router.push('/games/new', { withAnchor: true })}
+              onPress={() => router.push('/games')}
               testID="dashboard-new-save"
             />
           </View>
