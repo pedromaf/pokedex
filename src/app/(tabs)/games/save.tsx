@@ -17,14 +17,12 @@ import { DexView } from '@/features/dex/dex-view';
 import { SaveModal } from '@/features/saves/save-modal';
 import { colors, spacing } from '@/theme';
 
-type DexSelection = number | 'combined';
-
 export default function SaveScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const catalog = useCatalog();
   const saves = useSaves();
-  const [selection, setSelection] = useState<DexSelection | null>(null);
+  const [selection, setSelection] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const storages = useStorages();
   const owned = useOwnedPokemon();
@@ -59,7 +57,6 @@ export default function SaveScreen() {
   const boxedCount = saveStorage && owned.data ? pokemonInStorage(saveStorage, owned.data).length : 0;
   const dexes = group.pokedexes;
   const current = selection ?? dexes[0].id;
-  const pokedexIds = current === 'combined' ? dexes.map((dex) => dex.id) : [current];
 
   return (
     <Screen
@@ -85,30 +82,23 @@ export default function SaveScreen() {
           </Pressable>
         </View>
       }>
-      {dexes.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipRow}
-          contentContainerStyle={styles.dexes}>
-          {dexes.map((dex) => (
-            <Chip
-              key={dex.id}
-              label={dex.name}
-              selected={current === dex.id}
-              onPress={() => setSelection(dex.id)}
-              testID={`dex-tab-${dex.slug}`}
-            />
-          ))}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipRow}
+        contentContainerStyle={styles.dexes}>
+        <Text style={styles.dexLabel}>{t('dex.selectorLabel')}</Text>
+        {dexes.map((dex) => (
           <Chip
-            label={t('dex.combined')}
-            selected={current === 'combined'}
-            onPress={() => setSelection('combined')}
-            testID="dex-tab-combined"
+            key={dex.id}
+            label={dex.name}
+            selected={current === dex.id}
+            onPress={() => setSelection(dex.id)}
+            testID={`dex-tab-${dex.slug}`}
           />
-        </ScrollView>
-      ) : null}
-      <DexView key={String(current)} saveId={save.id} pokedexIds={pokedexIds} />
+        ))}
+      </ScrollView>
+      <DexView key={current} saveId={save.id} pokedexIds={[current]} />
       <SaveModal
         game={editing && game ? game : null}
         save={save}
@@ -126,7 +116,12 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   dexes: {
+    alignItems: 'center',
     gap: spacing.sm,
+  },
+  dexLabel: {
+    color: colors.textMuted,
+    fontWeight: '600',
   },
   actions: {
     flexDirection: 'row',
