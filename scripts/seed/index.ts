@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { buildBallGames, type BallGamesConfig } from './build-ball-games.ts';
 import { buildBalls } from './build-balls.ts';
 import { buildCore, type VersionGroupOverrides } from './build-core.ts';
 import { buildGameForms } from './build-game-forms.ts';
@@ -9,7 +10,7 @@ import { buildPokedexes, type PokedexConfig } from './build-pokedexes.ts';
 import { type FormOverrides } from './classify.ts';
 import { loadPokeApi, POKEAPI_COMMIT } from './pokeapi.ts';
 import { loadShowdown, SHOWDOWN_COMMIT, type ShowdownGame } from './showdown.ts';
-import { insertStatements } from './sql.ts';
+import { insertStatements, sqlLiteral } from './sql.ts';
 
 const root = join(import.meta.dirname, '..', '..');
 
@@ -81,7 +82,24 @@ async function main() {
   console.log(
     `pokedexes: ${dexes.pokedexes.length}, entries: ${dexes.entries.length}, entry forms: ${dexes.entryForms.length}`,
   );
+  const ballGames = buildBallGames(
+    await readJson<BallGamesConfig>('data/overrides/ball-games.json'),
+    core.versionGroups,
+    balls,
+  );
+  await writeFile(
+    join(seedsDir, '05_reference_game_balls.sql'),
+    [
+      insertStatements('public.game_balls', ballGames.gameBalls),
+      ...ballGames.substitutes.map(
+        ({ versionGroupId, ballId }) =>
+          `update public.version_groups set substitute_ball_id = ${sqlLiteral(ballId)} where id = ${sqlLiteral(versionGroupId)};\n`,
+      ),
+    ].join('\n'),
+  );
+
   console.log(`game forms: ${gameForms.length}`);
+  console.log(`game balls: ${ballGames.gameBalls.length}`);
   console.log(`mega dex: ${megaDex.length}`);
   for (const warning of dexes.warnings) console.warn(`warning: ${warning}`);
 }

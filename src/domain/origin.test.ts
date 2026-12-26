@@ -76,6 +76,14 @@ describe('resolveOrigin', () => {
     ).toBe(31);
   });
 
+  it('keeps a dex from another game the Pokémon passed through', () => {
+    expect(resolveOrigin({ versionGroup: go, pokedexId: 27 }, 25, pokedexes, numbers)).toMatchObject({
+      pokedex: { id: 27 },
+      number: 194,
+      badge: 'GO·GA',
+    });
+  });
+
   it('shows the national number for games without dexes', () => {
     expect(resolveOrigin({ versionGroup: go, pokedexId: null }, 25, pokedexes, numbers)).toMatchObject({
       pokedex: null,

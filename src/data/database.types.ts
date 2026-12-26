@@ -89,6 +89,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"game_balls": {
+                  Row: {
+                    "ball_id": number,"version_group_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ball_id": number,"version_group_id": number
+                  }
+                  Update: {
+                    "ball_id"?: number,"version_group_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_balls_ball_id_fkey"
+      columns: ["ball_id"]
+isOneToOne: false
+      referencedRelation: "balls"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_balls_version_group_id_fkey"
+      columns: ["version_group_id"]
+isOneToOne: false
+      referencedRelation: "version_groups"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"game_forms": {
                   Row: {
                     "form_id": number,"version_group_id": number
@@ -459,14 +485,14 @@ isOneToOne: false
                   ]
                 },"version_groups": {
                   Row: {
-                    "bank_compatible": boolean,"generation_id": number,"home_compatible": boolean,"id": number,"name": string,"parent_id": number | null,"short_name": string | null,"slug": string,"sort_order": number,"supports_saves": boolean
+                    "bank_compatible": boolean,"generation_id": number,"home_compatible": boolean,"id": number,"name": string,"parent_id": number | null,"short_name": string | null,"slug": string,"sort_order": number,"substitute_ball_id": number | null,"supports_saves": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "bank_compatible"?: boolean,"generation_id": number,"home_compatible"?: boolean,"id": number,"name": string,"parent_id"?: number | null,"short_name"?: string | null,"slug": string,"sort_order": number,"supports_saves"?: boolean
+                    "bank_compatible"?: boolean,"generation_id": number,"home_compatible"?: boolean,"id": number,"name": string,"parent_id"?: number | null,"short_name"?: string | null,"slug": string,"sort_order": number,"substitute_ball_id"?: number | null,"supports_saves"?: boolean
                   }
                   Update: {
-                    "bank_compatible"?: boolean,"generation_id"?: number,"home_compatible"?: boolean,"id"?: number,"name"?: string,"parent_id"?: number | null,"short_name"?: string | null,"slug"?: string,"sort_order"?: number,"supports_saves"?: boolean
+                    "bank_compatible"?: boolean,"generation_id"?: number,"home_compatible"?: boolean,"id"?: number,"name"?: string,"parent_id"?: number | null,"short_name"?: string | null,"slug"?: string,"sort_order"?: number,"substitute_ball_id"?: number | null,"supports_saves"?: boolean
                   }
                   Relationships: [
                     {
@@ -480,6 +506,12 @@ isOneToOne: false
       columns: ["parent_id"]
 isOneToOne: false
       referencedRelation: "version_groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "version_groups_substitute_ball_id_fkey"
+      columns: ["substitute_ball_id"]
+isOneToOne: false
+      referencedRelation: "balls"
       referencedColumns: ["id"]
     }
                   ]

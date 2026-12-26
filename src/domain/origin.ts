@@ -44,13 +44,14 @@ export function resolveOrigin(
   numbers: DexNumbers,
 ): ResolvedOrigin {
   const options = originDexOptions(pokedexes, numbers, origin.versionGroup.id, speciesId);
-  const pokedex = origin.national
-    ? null
-    : (options.find((dex) => dex.id === origin.pokedexId) ?? options[0] ?? null);
+  const chosen = pokedexes.find(
+    (dex) => dex.id === origin.pokedexId && numbers.get(dex.id)?.has(speciesId) === true,
+  );
+  const pokedex = origin.national ? null : (chosen ?? options[0] ?? null);
   const primary = pokedexes
     .filter((dex) => dex.versionGroupId === origin.versionGroup.id)
     .sort(byDexOrder)[0];
-  const suffix = pokedex && primary && pokedex.id !== primary.id ? `·${pokedex.shortName}` : '';
+  const suffix = pokedex && pokedex.id !== primary?.id ? `·${pokedex.shortName}` : '';
   return {
     versionGroup: origin.versionGroup,
     pokedex,

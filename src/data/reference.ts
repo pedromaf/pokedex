@@ -66,6 +66,8 @@ export type ReferenceData = {
   gameFormGroups: ReadonlyMap<number, ReadonlySet<number>>;
   gameGroups: ReadonlySet<number>;
   dexedGroups: ReadonlySet<number>;
+  gameBalls: ReadonlyMap<number, ReadonlySet<number>>;
+  substituteBalls: ReadonlyMap<number, number>;
   formOrder: (formId: number) => number;
 };
 
@@ -80,6 +82,7 @@ async function fetchReferenceData(): Promise<ReferenceData> {
     entryRows,
     formGroupRows,
     gameFormGroupRows,
+    gameBallRows,
   ] = await Promise.all([
     fetchAll((from, to) =>
       supabase
@@ -100,7 +103,7 @@ async function fetchReferenceData(): Promise<ReferenceData> {
     fetchAll((from, to) =>
       supabase
         .from('version_groups')
-        .select('id, slug, name, short_name, generation_id, bank_compatible')
+        .select('id, slug, name, short_name, generation_id, bank_compatible, substitute_ball_id')
         .order('id')
         .range(from, to),
     ),
@@ -143,7 +146,22 @@ async function fetchReferenceData(): Promise<ReferenceData> {
     fetchAll((from, to) =>
       supabase.from('form_game_groups').select('form_id, version_group_ids').order('form_id').range(from, to),
     ),
+    fetchAll((from, to) =>
+      supabase
+        .from('game_balls')
+        .select('version_group_id, ball_id')
+        .order('version_group_id')
+        .order('ball_id')
+        .range(from, to),
+    ),
   ]);
+
+  const gameBalls = new Map<number, Set<number>>();
+  for (const row of gameBallRows) {
+    const balls = gameBalls.get(row.version_group_id) ?? new Set<number>();
+    balls.add(row.ball_id);
+    gameBalls.set(row.version_group_id, balls);
+  }
 
   const versionGroups = new Map(versionGroupRows.map((row) => [row.id, row]));
 
@@ -252,6 +270,12 @@ async function fetchReferenceData(): Promise<ReferenceData> {
     ),
     gameGroups: new Set(gameFormGroupRows.flatMap((row) => row.version_group_ids ?? [])),
     dexedGroups: new Set(pokedexRows.map((row) => row.version_group_id)),
+    gameBalls,
+    substituteBalls: new Map(
+      versionGroupRows.flatMap((row): [number, number][] =>
+        row.substitute_ball_id === null ? [] : [[row.id, row.substitute_ball_id]],
+      ),
+    ),
     gigantamaxSpecies: new Set(
       formRows.filter((row) => row.kind === 'gigantamax').map((row) => row.species_id),
     ),

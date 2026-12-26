@@ -60,6 +60,7 @@ import {
   planGroupMove,
 } from '@/domain/group-move';
 import { applyMove, findAt, firstFreeSlotInBox, type SlotRef } from '@/domain/layout';
+import { originDexOptions } from '@/domain/origin';
 import {
   type Connection,
   gameEntryBlock,
@@ -506,6 +507,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
 
   const referenceData = reference.data;
   const selected = realPokemon.find((entry) => entry.id === selectedId) ?? null;
+  const selectedStorage = selected?.boxId ? storageOfBox.get(selected.boxId) : undefined;
   const storageTitle = current.save?.name ?? t(kind === 'bank' ? 'boxes.bank' : 'boxes.home');
   const connection = current.connection ?? kind ?? 'home';
   const homeStorage = storageList.find((candidate) => candidate.kind === 'home');
@@ -825,12 +827,30 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         submitting={createPokemon.isPending}
         onAdd={(formId, isShiny) => {
           if (!adding) return;
+          const save = adding.storage.save;
+          const speciesId = referenceData.forms.get(formId)?.speciesId;
+          const saveDex =
+            addingGame && speciesId !== undefined
+              ? originDexOptions(
+                  referenceData.pokedexes,
+                  referenceData.dexNumbers,
+                  addingGame.versionGroupId,
+                  speciesId,
+                )[0]
+              : undefined;
           createPokemon.mutate(
             {
               formId,
               isShiny,
               target: adding.target,
-              ...(addingGame ? { originGameId: addingGame.id } : {}),
+              ...(addingGame ? { originGameId: addingGame.id, originPokedexId: saveDex?.id ?? null } : {}),
+              ...(save
+                ? {
+                    otName: save.trainerName,
+                    otId: save.trainerId,
+                    ballId: referenceData.balls.find((ball) => ball.slug === 'poke-ball')?.id ?? null,
+                  }
+                : {}),
             },
             {
               onSuccess: (created) => setSelectedId(created.id),
@@ -845,6 +865,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         pokemon={selected}
         location={selected ? locationOf(selected) : ''}
         reference={referenceData}
+        saveGame={selectedStorage ? gameOf(selectedStorage) : undefined}
         canSendToHome={!drafting && selected !== null && facts(selected).current?.kind === 'bank'}
         onSave={(details) => {
           if (!selected) return;
