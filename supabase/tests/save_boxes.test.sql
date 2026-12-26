@@ -1,6 +1,6 @@
 begin;
 
-select plan(25);
+select plan(28);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000d', 'may@example.com');
 
@@ -45,6 +45,15 @@ values
   ('00000000-0000-0000-0000-0000000000b2', 16, pg_temp.box('home'), 1),
   ('00000000-0000-0000-0000-0000000000b3', 25, pg_temp.box('bank'), 0);
 
+update public.owned_pokemon set origin_game_id = (select id from public.games where slug = 'scarlet')
+where id = '00000000-0000-0000-0000-0000000000b1';
+
+select is(
+  (select count(*)::int from public.save_form_progress where save_id = '00000000-0000-0000-0000-0000000000a1'),
+  0,
+  'a copy in HOME does not mark the save dex, even when it came from that game'
+);
+
 select lives_ok($$ select pg_temp.put('00000000-0000-0000-0000-0000000000b1', 'save:scarlet', 0::smallint) $$,
   'HOME sends a Pokémon to a Switch save');
 
@@ -65,6 +74,12 @@ select lives_ok($$ select pg_temp.put('00000000-0000-0000-0000-0000000000b1', 's
 
 select lives_ok($$ select pg_temp.put('00000000-0000-0000-0000-0000000000b1', 'home', 0::smallint) $$,
   'a Switch save sends back to HOME');
+
+select is(
+  (select status::text from public.save_form_progress where save_id = '00000000-0000-0000-0000-0000000000a1' and form_id = 25),
+  'caught',
+  'the save dex keeps the mark after the Pokémon leaves the save'
+);
 
 select throws_ok($$ select pg_temp.put('00000000-0000-0000-0000-0000000000b1', 'save:firered-switch', 0::smallint) $$,
   'P0001', 'This game cannot receive Pokémon', 'FireRed on Switch does not receive from HOME');
@@ -129,6 +144,14 @@ select is(
   (select count(*)::int from public.owned_pokemon where id = '00000000-0000-0000-0000-0000000000c4'),
   1,
   'a game without a dex accepts any form'
+);
+
+delete from public.owned_pokemon where id = '00000000-0000-0000-0000-0000000000b1';
+
+select is(
+  (select status::text from public.save_form_progress where save_id = '00000000-0000-0000-0000-0000000000a1' and form_id = 25),
+  'caught',
+  'the save dex keeps the mark after the Pokémon is deleted'
 );
 
 insert into public.owned_pokemon (form_id, box_id, slot_index) values (25, pg_temp.box('save:violet'), 0);
