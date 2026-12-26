@@ -89,6 +89,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"game_forms": {
+                  Row: {
+                    "form_id": number,"version_group_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "form_id": number,"version_group_id": number
+                  }
+                  Update: {
+                    "form_id"?: number,"version_group_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_forms_form_id_fkey"
+      columns: ["form_id"]
+isOneToOne: false
+      referencedRelation: "forms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_forms_version_group_id_fkey"
+      columns: ["version_group_id"]
+isOneToOne: false
+      referencedRelation: "version_groups"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"games": {
                   Row: {
                     "box_count": number,"id": number,"name": string,"platform": Database["public"]['Enums']["game_platform"],"receives_transfers": boolean,"slots_per_box": number,"slug": string,"sort_order": number,"version_group_id": number
@@ -421,7 +447,7 @@ isOneToOne: false
                   ComputedFields: never
                   Relationships: [
                     {
-      foreignKeyName: "pokedex_entry_forms_form_id_fkey"
+      foreignKeyName: "game_forms_form_id_fkey"
       columns: ["form_id"]
 isOneToOne: false
       referencedRelation: "forms"
@@ -475,6 +501,9 @@ isOneToOne: false
             }[]
                            },
 "form_in_game":
+{ Args: { "target_form_id": number,"target_game_id": number }; Returns: boolean
+                           },
+"form_in_game_dex":
 { Args: { "target_form_id": number,"target_game_id": number }; Returns: boolean
                            },
 "import_backup":

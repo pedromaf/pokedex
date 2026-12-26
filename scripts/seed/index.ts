@@ -3,10 +3,11 @@ import { join } from 'node:path';
 
 import { buildBalls } from './build-balls.ts';
 import { buildCore, type VersionGroupOverrides } from './build-core.ts';
+import { buildGameForms } from './build-game-forms.ts';
 import { buildPokedexes, type PokedexConfig } from './build-pokedexes.ts';
 import { type FormOverrides } from './classify.ts';
 import { loadPokeApi, POKEAPI_COMMIT } from './pokeapi.ts';
-import { loadShowdown, SHOWDOWN_COMMIT } from './showdown.ts';
+import { loadShowdown, SHOWDOWN_COMMIT, type ShowdownGame } from './showdown.ts';
 import { insertStatements } from './sql.ts';
 
 const root = join(import.meta.dirname, '..', '..');
@@ -35,13 +36,23 @@ async function main() {
     insertStatements('public.balls', balls),
   ].join('\n');
 
-  const dexes = buildPokedexes(
-    data,
-    await readJson<PokedexConfig[]>('data/overrides/pokedexes.json'),
-    core.versionGroups,
-    core.forms,
-    await loadShowdown(),
-  );
+  const configs = await readJson<PokedexConfig[]>('data/overrides/pokedexes.json');
+  const showdown = await loadShowdown();
+  const dexes = buildPokedexes(data, configs, core.versionGroups, core.forms, showdown);
+  const gameForms = buildGameForms({
+    versionGroups: core.versionGroups,
+    games: core.games,
+    species: core.species,
+    forms: core.forms,
+    pokedexes: dexes.pokedexes,
+    entryForms: dexes.entryForms,
+    showdownGames: new Map(
+      configs.flatMap((config): [string, ShowdownGame][] =>
+        config.showdownGame ? [[config.versionGroup, config.showdownGame]] : [],
+      ),
+    ),
+    showdown,
+  });
 
   const dexSql = [
     insertStatements('public.pokedexes', dexes.pokedexes),
@@ -53,11 +64,18 @@ async function main() {
   await mkdir(seedsDir, { recursive: true });
   await writeFile(join(seedsDir, '01_reference_core.sql'), sql);
   await writeFile(join(seedsDir, '02_reference_pokedexes.sql'), dexSql);
+  await writeFile(
+    join(seedsDir, '03_reference_game_forms.sql'),
+    insertStatements('public.game_forms', gameForms),
+  );
 
   console.log(`PokeAPI ${POKEAPI_COMMIT.slice(0, 7)}, Showdown ${SHOWDOWN_COMMIT.slice(0, 7)}`);
   for (const [table, rows] of Object.entries(core)) console.log(`${table}: ${rows.length}`);
   console.log(`balls: ${balls.length}`);
-  console.log(`pokedexes: ${dexes.pokedexes.length}, entries: ${dexes.entries.length}, entry forms: ${dexes.entryForms.length}`);
+  console.log(
+    `pokedexes: ${dexes.pokedexes.length}, entries: ${dexes.entries.length}, entry forms: ${dexes.entryForms.length}`,
+  );
+  console.log(`game forms: ${gameForms.length}`);
   for (const warning of dexes.warnings) console.warn(`warning: ${warning}`);
 }
 
