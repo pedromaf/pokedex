@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import type {
   DamageClass,
   PokedataCommon,
@@ -46,6 +49,7 @@ const tables = [
   'growth_rate_prose',
   'versions',
   'version_names',
+  'version_groups',
 ] as const;
 
 type Table = (typeof tables)[number];
@@ -60,7 +64,23 @@ async function loadTables(): Promise<Data> {
     );
     entries.push([table, parseCsv(text)] as const);
   }
-  return Object.fromEntries(entries) as Data;
+  return withoutExcludedGames(Object.fromEntries(entries) as Data);
+}
+
+async function withoutExcludedGames(data: Data): Promise<Data> {
+  const overrides = JSON.parse(
+    await readFile(join(import.meta.dirname, '..', '..', 'data', 'overrides', 'version-groups.json'), 'utf8'),
+  ) as { excluded: string[] };
+  const groups = new Set(
+    data.version_groups.filter((row) => overrides.excluded.includes(row.identifier)).map((row) => row.id),
+  );
+  const versions = new Set(data.versions.filter((row) => groups.has(row.version_group_id)).map((row) => row.id));
+  const kept = (row: CsvRow) =>
+    !(row.version_group_id !== undefined && groups.has(row.version_group_id)) &&
+    !(row.version_id !== undefined && versions.has(row.version_id));
+  return Object.fromEntries(
+    Object.entries(data).map(([table, rows]) => [table, table === 'version_groups' ? rows : rows.filter(kept)]),
+  ) as Data;
 }
 
 const english = (row: CsvRow) => row.local_language_id === ENGLISH_LANGUAGE_ID;

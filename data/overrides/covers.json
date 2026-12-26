@@ -24,8 +24,6 @@
     "leafgreen": { "libretro": "gba", "file": "Pokemon - LeafGreen Version (USA, Europe).png" },
     "firered-switch": { "libretro": "gba", "file": "Pokemon - FireRed Version (USA, Europe).png" },
     "leafgreen-switch": { "libretro": "gba", "file": "Pokemon - LeafGreen Version (USA, Europe).png" },
-    "colosseum": { "libretro": "gc", "file": "Pokemon Colosseum (USA).png" },
-    "xd": { "libretro": "gc", "file": "Pokemon XD - Gale of Darkness (USA).png" },
     "diamond": { "libretro": "nds", "file": "Pokemon - Diamond Version (USA, Australia) (Rev 5).png" },
     "pearl": { "libretro": "nds", "file": "Pokemon - Pearl Version (USA) (Rev 5).png" },
     "platinum": { "libretro": "nds", "file": "Pokemon - Platinum Version (USA).png" },
@@ -52,7 +50,6 @@
     "legends-arceus": { "url": "https://img-eshop.cdn.nintendo.net/i/96acc14bf510d575c210eae08b6372fd5a536dea802da5c0331b39c4c358fe7c.jpg" },
     "scarlet": { "url": "https://img-eshop.cdn.nintendo.net/i/fa0f7bba88e0bc9b24cb0a2d1707990a6bc2c59480d22b821114d1a57762fafc.jpg" },
     "violet": { "url": "https://img-eshop.cdn.nintendo.net/i/572379cee509d9dcd8ca11f8d41217d34889ea83c44aa320e22b7dd87093cedc.jpg" },
-    "legends-za": { "url": "https://img-eshop.cdn.nintendo.net/i/5b7ab9ae1642ca103189c3274fc4f5a7f6e44d2d9c5d306250d7f3658db3c364.jpg" },
-    "champions": { "url": "https://img-eshop.cdn.nintendo.net/i/34c8782e3fbbb8c4ae2466487725069455f5e3c173d8b09c2db0fe03b634dead.jpg" }
+    "legends-za": { "url": "https://img-eshop.cdn.nintendo.net/i/5b7ab9ae1642ca103189c3274fc4f5a7f6e44d2d9c5d306250d7f3658db3c364.jpg" }
   }
 }

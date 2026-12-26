@@ -25,8 +25,7 @@
     "legends-za"
   ],
   "bankIncompatible": [
-    "lets-go-pikachu-lets-go-eevee",
-    "champions"
+    "lets-go-pikachu-lets-go-eevee"
   ],
   "gameNames": {
     "red-japan": "Red (Japan)",
@@ -34,8 +33,12 @@
     "blue-japan": "Blue (Japan)"
   },
   "noSaves": [
-    "champions",
     "pokemon-go"
+  ],
+  "excluded": [
+    "colosseum",
+    "xd",
+    "champions"
   ],
   "extraVersionGroups": [
     {
@@ -88,8 +91,6 @@
     "platinum": "Pt",
     "heartgold-soulsilver": "HGSS",
     "black-white": "BW",
-    "colosseum": "Colo",
-    "xd": "XD",
     "black-2-white-2": "B2W2",
     "x-y": "XY",
     "omega-ruby-alpha-sapphire": "ORAS",
@@ -108,7 +109,6 @@
     "blue-japan": "B",
     "legends-za": "ZA",
     "mega-dimension": "MD",
-    "champions": "CH",
     "pokemon-go": "GO"
   },
   "platforms": {
@@ -121,8 +121,6 @@
     "ruby-sapphire": "gba",
     "emerald": "gba",
     "firered-leafgreen": "gba",
-    "colosseum": "gamecube",
-    "xd": "gamecube",
     "diamond-pearl": "ds",
     "platinum": "ds",
     "heartgold-soulsilver": "ds",
@@ -137,8 +135,7 @@
     "brilliant-diamond-shining-pearl": "switch",
     "legends-arceus": "switch",
     "scarlet-violet": "switch",
-    "legends-za": "switch",
-    "champions": "switch"
+    "legends-za": "switch"
   },
   "boxLayouts": {
     "red-blue": [
@@ -175,14 +172,6 @@
     ],
     "firered-leafgreen": [
       14,
-      30
-    ],
-    "colosseum": [
-      3,
-      30
-    ],
-    "xd": [
-      8,
       30
     ],
     "diamond-pearl": [

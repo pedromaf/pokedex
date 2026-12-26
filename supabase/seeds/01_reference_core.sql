@@ -34,8 +34,6 @@ insert into public.version_groups (id, slug, name, generation_id, parent_id, sor
   (9, 'platinum', 'Platinum', 4, null, 13, false, true, true, 'Pt'),
   (10, 'heartgold-soulsilver', 'HeartGold / SoulSilver', 4, null, 14, false, true, true, 'HGSS'),
   (11, 'black-white', 'Black / White', 5, null, 15, false, true, true, 'BW'),
-  (12, 'colosseum', 'Colosseum', 3, null, 9, false, true, true, 'Colo'),
-  (13, 'xd', 'XD', 3, null, 10, false, true, true, 'XD'),
   (14, 'black-2-white-2', 'Black 2 / White 2', 5, null, 16, false, true, true, 'B2W2'),
   (15, 'x-y', 'X / Y', 6, null, 17, false, true, true, 'XY'),
   (16, 'omega-ruby-alpha-sapphire', 'Omega Ruby / Alpha Sapphire', 6, null, 18, false, true, true, 'ORAS'),
@@ -54,7 +52,6 @@ insert into public.version_groups (id, slug, name, generation_id, parent_id, sor
   (29, 'blue-japan', 'Blue (Japan)', 1, null, 2, false, true, true, 'B'),
   (30, 'legends-za', 'Legends: Z-A', 9, null, 30, true, false, true, 'ZA'),
   (31, 'mega-dimension', 'Mega Dimension', 9, 30, 31, true, false, false, 'MD'),
-  (32, 'champions', 'Champions', 9, null, 32, false, false, false, 'CH'),
   (100, 'pokemon-go', 'Pokémon GO', 7, null, 100, true, false, false, 'GO');
 
 insert into public.games (id, slug, name, version_group_id, sort_order, platform, box_count, slots_per_box, receives_transfers) values
@@ -76,8 +73,6 @@ insert into public.games (id, slug, name, version_group_id, sort_order, platform
   (16, 'soulsilver', 'SoulSilver', 10, 16, 'ds', 18, 30, false),
   (17, 'black', 'Black', 11, 17, 'ds', 24, 30, false),
   (18, 'white', 'White', 11, 18, 'ds', 24, 30, false),
-  (19, 'colosseum', 'Colosseum', 12, 19, 'gamecube', 3, 30, false),
-  (20, 'xd', 'XD', 13, 20, 'gamecube', 8, 30, false),
   (21, 'black-2', 'Black 2', 14, 21, 'ds', 24, 30, false),
   (22, 'white-2', 'White 2', 14, 22, 'ds', 24, 30, false),
   (23, 'x', 'X', 15, 23, '3ds', 31, 30, true),
@@ -101,7 +96,6 @@ insert into public.games (id, slug, name, version_group_id, sort_order, platform
   (45, 'green-japan', 'Green (Japan)', 28, 45, 'gb', 8, 30, false),
   (46, 'blue-japan', 'Blue (Japan)', 29, 46, 'gb', 8, 30, false),
   (47, 'legends-za', 'Legends: Z-A', 30, 47, 'switch', 32, 30, true),
-  (49, 'champions', 'Champions', 32, 49, 'switch', 32, 30, false),
   (100, 'pokemon-go', 'Pokémon GO', 100, 100, 'mobile', 32, 30, false),
   (101, 'firered-switch', 'FireRed (Switch)', 7, 101, 'switch', 14, 30, false),
   (102, 'leafgreen-switch', 'LeafGreen (Switch)', 7, 102, 'switch', 14, 30, false);
