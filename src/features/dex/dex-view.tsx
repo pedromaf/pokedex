@@ -1,3 +1,4 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,6 +9,8 @@ import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { ProgressBar } from '@/components/progress-bar';
 import { SearchField } from '@/components/search-field';
+import { SegmentedControl } from '@/components/segmented-control';
+import { ShinyIcon } from '@/components/shiny-icon';
 import { useDexEntries } from '@/data/dex-entries';
 import { useReferenceData } from '@/data/reference';
 import { useSaveProgress, useSetFormProgress, useSetFormsProgress } from '@/data/saves';
@@ -15,14 +18,17 @@ import {
   caughtForms,
   type DexEntry,
   type DexFilter,
+  type DexMode,
   type DexStatus,
   dexProgress,
   entryStatus,
   filterEntries,
   type FormProgress,
-  hasShinyCaught,
+  modeStatus,
   nextQuickProgress,
+  shinyEntries,
   toggleEntryStatus,
+  withModeStatus,
 } from '@/domain/dex';
 import { matchesSearch } from '@/domain/search';
 import { colors, spacing, useLayout } from '@/theme';
@@ -50,24 +56,32 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
   const [filter, setFilter] = useState<DexFilter>('all');
   const [query, setQuery] = useState('');
   const [openSpeciesId, setOpenSpeciesId] = useState<number | null>(null);
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const mode: DexMode = params.mode === 'shiny' ? 'shiny' : 'normal';
+  const setMode = useCallback((next: DexMode) => router.setParams({ mode: next }), []);
 
   const progress = progressQuery.data;
-  const entries = dex.entries;
+  const referenceForms = reference.data?.forms;
+  const entries = useMemo(() => {
+    if (!dex.entries || mode === 'normal') return dex.entries;
+    if (!referenceForms) return undefined;
+    return shinyEntries(dex.entries, (formId) => referenceForms.get(formId)?.shinyAvailable !== false);
+  }, [dex.entries, mode, referenceForms]);
   const columns = Math.max(3, Math.floor(contentWidth / (desktop ? CARD_MIN_WIDTH_DESKTOP : CARD_MIN_WIDTH)));
 
   const speciesNames = reference.data?.species;
   const visible = useMemo(() => {
     if (!entries || !progress) return [];
-    return filterEntries(entries, progress, filter).filter((entry) =>
+    return filterEntries(entries, progress, filter, mode).filter((entry) =>
       matchesSearch(query, speciesNames?.get(entry.speciesId)?.name ?? '', [
         entry.entryNumber,
         entry.speciesId,
       ]),
     );
-  }, [entries, progress, filter, query, speciesNames]);
+  }, [entries, progress, filter, query, speciesNames, mode]);
   const summary = useMemo(
-    () => (entries && progress ? dexProgress(entries, progress) : null),
-    [entries, progress],
+    () => (entries && progress ? dexProgress(entries, progress, mode) : null),
+    [entries, progress, mode],
   );
 
   const change = useCallback(
@@ -78,12 +92,12 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
   const catchAll = useCallback(
     (formIds: number[]) =>
       setFormsProgress.mutate(
-        formIds.map((formId) => ({
-          formId,
-          progress: { status: 'caught', shinyCaught: progress?.get(formId)?.shinyCaught ?? false },
-        })),
+        formIds.flatMap((formId) => {
+          const next = withModeStatus(progress?.get(formId), mode, 'caught');
+          return next ? [{ formId, progress: next }] : [];
+        }),
       ),
-    [progress, setFormsProgress],
+    [progress, setFormsProgress, mode],
   );
 
   const onPress = useCallback(
@@ -93,9 +107,9 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
         return;
       }
       const formId = entry.formIds[0];
-      change(formId, nextQuickProgress(progress?.get(formId)));
+      change(formId, nextQuickProgress(progress?.get(formId), mode));
     },
-    [change, progress],
+    [change, progress, mode],
   );
 
   const onLongPress = useCallback((entry: DexEntry) => setOpenSpeciesId(entry.speciesId), []);
@@ -103,14 +117,14 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
   const onToggle = useCallback(
     (entry: DexEntry, status: DexStatus) => {
       if (!progress) return;
-      const changes = toggleEntryStatus(entry, progress, status);
+      const changes = toggleEntryStatus(entry, progress, status, mode);
       if (!changes) {
         setOpenSpeciesId(entry.speciesId);
         return;
       }
       for (const { formId, progress: next } of changes) change(formId, next);
     },
-    [change, progress],
+    [change, progress, mode],
   );
 
   if (dex.error || reference.error || progressQuery.error) return <LoadError />;
@@ -127,6 +141,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
             label={t('dex.progress.caught')}
             done={summary.caught.done}
             total={summary.caught.total}
+            color={mode === 'shiny' ? colors.shiny : undefined}
           />
         </View>
         <View style={desktop && styles.summaryItem}>
@@ -139,6 +154,21 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
         </View>
       </View>
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
+        <View style={desktop && styles.mode}>
+          <SegmentedControl<DexMode>
+            options={[
+              { value: 'normal', label: t('livingDex.modes.normal'), testID: 'dex-mode-normal' },
+              {
+                value: 'shiny',
+                label: t('livingDex.modes.shiny'),
+                icon: <ShinyIcon />,
+                testID: 'dex-mode-shiny',
+              },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+        </View>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -180,17 +210,20 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
         windowSize={7}
         ListEmptyComponent={<EmptyState message={t('dex.emptyFilter')} />}
         renderItem={({ item }) => {
-          const forms = caughtForms(item, progress);
-          const firstCaught = item.formIds.find((formId) => progress.get(formId)?.status === 'caught');
+          const forms = caughtForms(item, progress, mode);
+          const firstCaught = item.formIds.find(
+            (formId) => modeStatus(progress.get(formId), mode) === 'caught',
+          );
           return (
             <View style={{ width: `${100 / columns}%` }}>
               <SpeciesCard
                 entry={item}
                 name={species.get(item.speciesId)?.name ?? ''}
-                status={entryStatus(item, progress)}
+                status={entryStatus(item, progress, mode)}
                 spriteFormId={firstCaught ?? item.formIds[0]}
                 formsDone={forms.done}
-                shiny={hasShinyCaught(item, progress)}
+                shiny={false}
+                spriteShiny={mode === 'shiny'}
                 onPress={onPress}
                 onLongPress={onLongPress}
                 onToggle={onToggle}
@@ -204,6 +237,7 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
         speciesName={openEntry ? (species.get(openEntry.speciesId)?.name ?? '') : ''}
         forms={forms}
         progress={progress}
+        mode={mode}
         onChange={change}
         onCatchAll={catchAll}
         onClose={() => setOpenSpeciesId(null)}
@@ -232,11 +266,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: spacing.lg,
+  },
+  mode: {
+    width: 240,
   },
   search: {
     width: 280,
+    marginLeft: 'auto',
   },
   container: {
     flex: 1,

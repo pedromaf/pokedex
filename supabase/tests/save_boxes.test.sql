@@ -1,6 +1,6 @@
 begin;
 
-select plan(31);
+select plan(33);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000d', 'may@example.com');
 
@@ -61,6 +61,21 @@ select is(
   (select status::text from public.save_form_progress where save_id = '00000000-0000-0000-0000-0000000000a1' and form_id = 25),
   'caught',
   'the form is marked caught in the save dex'
+);
+
+insert into public.owned_pokemon (id, form_id, is_shiny, box_id, slot_index)
+values ('00000000-0000-0000-0000-0000000000b5', 906, true, pg_temp.box('save:scarlet'), 20);
+
+select is(
+  (select shiny_status::text from public.save_form_progress where save_id = '00000000-0000-0000-0000-0000000000a1' and form_id = 906),
+  'caught',
+  'a shiny copy marks the shiny dex'
+);
+
+select is(
+  (select status from public.save_form_progress where save_id = '00000000-0000-0000-0000-0000000000a1' and form_id = 906),
+  null,
+  'a shiny copy leaves the normal dex alone'
 );
 
 select throws_ok($$ select pg_temp.put('00000000-0000-0000-0000-0000000000b2', 'save:scarlet', 1::smallint) $$,

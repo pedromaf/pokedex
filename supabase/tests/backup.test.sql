@@ -40,9 +40,10 @@ insert into public.saves (id, user_id, game_id, trainer_name, trainer_id)
 values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a',
   (select id from public.games where slug = 'scarlet'), 'Ash', '123456');
 
-insert into public.save_form_progress (save_id, user_id, form_id, status, shiny_caught)
-values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a',
-  25, 'caught', true);
+insert into public.save_form_progress (save_id, user_id, form_id, status, shiny_status)
+values
+  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', 25, 'seen', 'caught'),
+  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', 26, null, 'seen');
 
 insert into public.owned_pokemon (user_id, form_id, box_id, slot_index)
 select '00000000-0000-0000-0000-00000000000a', 906, b.id, 3

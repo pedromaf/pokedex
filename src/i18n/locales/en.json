@@ -152,7 +152,6 @@
   "dex": {
     "selectorLabel": "Pokédex:",
     "emptyFilter": "Nothing here with this filter.",
-    "shinyCaught": "Shiny caught",
     "filters": {
       "all": "All",
       "missing": "Missing",
@@ -176,8 +175,8 @@
     "search": "Search by name or number",
     "catchAll": "Mark all as caught",
     "emptyHint": {
-      "pointer": "Use the eye to mark as seen and the Poké Ball to mark as caught. Clicking the Pokémon also cycles seen, caught and clear. Right-click to open forms and shiny.",
-      "touch": "Use the eye to mark as seen and the Poké Ball to mark as caught. Tapping the Pokémon also cycles seen, caught and clear. Long-press to open forms and shiny."
+      "pointer": "Use the eye to mark as seen and the Poké Ball to mark as caught. Clicking the Pokémon also cycles seen, caught and clear. Right-click to open the forms.",
+      "touch": "Use the eye to mark as seen and the Poké Ball to mark as caught. Tapping the Pokémon also cycles seen, caught and clear. Long-press to open the forms."
     },
     "toggle": {
       "seen": {

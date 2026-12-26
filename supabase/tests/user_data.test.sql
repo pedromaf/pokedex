@@ -1,6 +1,6 @@
 begin;
 
-select plan(25);
+select plan(26);
 
 insert into auth.users (id, email)
 values
@@ -56,9 +56,17 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$ insert into public.save_form_progress (save_id, form_id, status, shiny_caught)
-     select '00000000-0000-0000-0000-0000000005a1', paldean_wooper_id, 'caught', true from fixture $$,
+  $$ insert into public.save_form_progress (save_id, form_id, status, shiny_status)
+     select '00000000-0000-0000-0000-0000000005a1', paldean_wooper_id, 'caught', 'seen' from fixture $$,
   'a user records progress for a form of the save''s game'
+);
+
+select throws_ok(
+  $$ insert into public.save_form_progress (save_id, form_id, status, shiny_status)
+     select '00000000-0000-0000-0000-0000000005a1', outside_scarlet_id, null, null from fixture $$,
+  '23514',
+  null,
+  'progress needs a normal or a shiny status'
 );
 
 select throws_ok(
@@ -69,11 +77,9 @@ select throws_ok(
   'progress cannot be recorded for a form outside the save''s game'
 );
 
-select throws_ok(
-  $$ update public.save_form_progress set status = 'seen' where save_id = '00000000-0000-0000-0000-0000000005a1' $$,
-  '23514',
-  null,
-  'a shiny catch requires a caught status'
+select lives_ok(
+  $$ update public.save_form_progress set status = null, shiny_status = 'caught' where save_id = '00000000-0000-0000-0000-0000000005a1' $$,
+  'the shiny status does not depend on the normal one'
 );
 
 select lives_ok(
