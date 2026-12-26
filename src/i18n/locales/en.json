@@ -187,6 +187,35 @@
         "on": "Mark {{name}} as caught",
         "off": "Unmark {{name}} as caught"
       }
+    },
+    "bulk": {
+      "open": "Actions",
+      "title": "Bulk actions",
+      "apply": "Apply",
+      "scope_one": "Applies to the Pokémon shown now in the {{list}} list, with the filter and search.",
+      "scope_other": "Applies to the {{count}} Pokémon shown now in the {{list}} list, with the filter and search.",
+      "lists": {
+        "normal": "normal",
+        "shiny": "shiny"
+      },
+      "actions": {
+        "markSeen": "Mark as seen",
+        "markCaught": "Mark as caught",
+        "unmarkSeen": "Unmark seen",
+        "unmarkCaught": "Unmark caught"
+      },
+      "count_one": "{{count}} Pokémon",
+      "count_other": "{{count}} Pokémon",
+      "confirm": {
+        "markSeen_one": "{{count}} Pokémon will be marked as seen in the {{list}} list.",
+        "markSeen_other": "{{count}} Pokémon will be marked as seen in the {{list}} list.",
+        "markCaught_one": "{{count}} Pokémon will be marked as caught in the {{list}} list, with all its forms shown.",
+        "markCaught_other": "{{count}} Pokémon will be marked as caught in the {{list}} list, with all their forms shown.",
+        "unmarkSeen_one": "{{count}} Pokémon will lose its seen and caught marks in the {{list}} list.",
+        "unmarkSeen_other": "{{count}} Pokémon will lose their seen and caught marks in the {{list}} list.",
+        "unmarkCaught_one": "{{count}} Pokémon will go back from caught to seen in the {{list}} list.",
+        "unmarkCaught_other": "{{count}} Pokémon will go back from caught to seen in the {{list}} list."
+      }
     }
   },
   "boxes": {

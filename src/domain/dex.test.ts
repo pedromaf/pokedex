@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  bulkProgress,
   caughtForms,
   combineDexEntries,
   type DexEntry,
@@ -209,5 +210,57 @@ describe('toggleEntryStatus', () => {
         'normal',
       ),
     ).toBeNull();
+  });
+});
+
+describe('bulkProgress', () => {
+  const map = progress([
+    [194, caught],
+    [10422, seen],
+    [25, shiny],
+  ]);
+  const entries = [wooper, pikachu, tauros];
+
+  it('marks as seen only the forms without a mark', () => {
+    expect(bulkProgress(entries, map, 'normal', 'markSeen')).toEqual({
+      changes: [
+        { formId: 25, progress: { status: 'seen', shinyStatus: 'caught' } },
+        { formId: 100025, progress: seen },
+        { formId: 10421, progress: seen },
+      ],
+      species: 2,
+    });
+  });
+
+  it('catches every form not caught yet', () => {
+    expect(bulkProgress([wooper], map, 'normal', 'markCaught')).toEqual({
+      changes: [{ formId: 10422, progress: caught }],
+      species: 1,
+    });
+  });
+
+  it('turns caught forms back into seen', () => {
+    expect(bulkProgress(entries, map, 'normal', 'unmarkCaught')).toEqual({
+      changes: [{ formId: 194, progress: seen }],
+      species: 1,
+    });
+  });
+
+  it('clears the mode and keeps the other list', () => {
+    expect(bulkProgress(entries, map, 'normal', 'unmarkSeen')).toEqual({
+      changes: [
+        { formId: 194, progress: null },
+        { formId: 10422, progress: null },
+      ],
+      species: 1,
+    });
+    expect(bulkProgress(entries, map, 'shiny', 'unmarkSeen')).toEqual({
+      changes: [{ formId: 25, progress: null }],
+      species: 1,
+    });
+  });
+
+  it('changes nothing when every form already has the mark', () => {
+    expect(bulkProgress([wooper], map, 'shiny', 'unmarkCaught')).toEqual({ changes: [], species: 0 });
   });
 });
