@@ -7,6 +7,7 @@ import { ModalBody, ModalCard, ModalHeader, useModalLayout } from '@/components/
 import { ShinyIcon } from '@/components/shiny-icon';
 import { type Form } from '@/data/reference';
 import { type Box, findFirstFreeSlot, type OwnedPokemon, useCreatePokemon } from '@/data/storage';
+import { useStorageSessionActive } from '@/data/transfer-session';
 import { type DexEntry } from '@/domain/dex';
 import { type LivingDexMode } from '@/domain/living-dex';
 import { type Connection } from '@/domain/transfer';
@@ -126,12 +127,17 @@ export function LivingFormsSheet({
 function AddMissing({ forms, mode }: { forms: Form[]; mode: LivingDexMode }) {
   const { t } = useTranslation();
   const createPokemon = useCreatePokemon();
+  const homeLocked = useStorageSessionActive('home');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   if (forms.length < 2) return null;
 
   async function addAll() {
+    if (homeLocked) {
+      setMessage(t('boxes.session.homeBlocked'));
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
@@ -186,6 +192,7 @@ function FormRow({ form, mode, pokemon, location, onSearch, compact }: FormRowPr
   const { contentWidth } = useLayout();
   const { play } = useCry(form.id);
   const createPokemon = useCreatePokemon();
+  const homeLocked = useStorageSessionActive('home');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -198,6 +205,10 @@ function FormRow({ form, mode, pokemon, location, onSearch, compact }: FormRowPr
   }
 
   async function add() {
+    if (homeLocked) {
+      setMessage(t('boxes.session.homeBlocked'));
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {

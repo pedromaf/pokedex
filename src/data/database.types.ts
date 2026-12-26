@@ -483,6 +483,32 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"transfer_sessions": {
+                  Row: {
+                    "created_at": string,"moves": NonNullable<Json>,"renames": NonNullable<Json>,"revision": number,"save_id": string,"storage_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"moves"?: NonNullable<Json>,"renames"?: NonNullable<Json>,"revision"?: number,"save_id": string,"storage_id": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"moves"?: NonNullable<Json>,"renames"?: NonNullable<Json>,"revision"?: number,"save_id"?: string,"storage_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transfer_sessions_save_id_fkey"
+      columns: ["save_id"]
+isOneToOne: true
+      referencedRelation: "saves"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transfer_sessions_storage_id_fkey"
+      columns: ["storage_id"]
+isOneToOne: false
+      referencedRelation: "storages"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"version_groups": {
                   Row: {
                     "bank_compatible": boolean,"generation_id": number,"home_compatible": boolean,"id": number,"name": string,"parent_id": number | null,"short_name": string | null,"slug": string,"sort_order": number,"substitute_ball_id": number | null,"supports_saves": boolean
@@ -552,6 +578,12 @@ isOneToOne: false
             "apply_layout_draft":
 { Args: { "draft_id": string,"force"?: boolean }; Returns: string
                            },
+"cancel_transfer_session":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"commit_transfer_session":
+{ Args: { "expected_revision": number }; Returns: undefined
+                           },
 "create_layout_draft":
 { Args: { "draft_name": string,"target_storage_id": string }; Returns: {
               "base_layout_version": number,
@@ -601,6 +633,26 @@ isOneToOne: false
                            },
 "set_pokemon_positions":
 { Args: { "positions": Json }; Returns: undefined
+                           },
+"start_transfer_session":
+{ Args: { "target_kind": Database["public"]['Enums']["storage_kind"],"target_save_id": string }; Returns: {
+              "created_at": string,
+"moves": NonNullable<Json>,
+"renames": NonNullable<Json>,
+"revision": number,
+"save_id": string,
+"storage_id": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "transfer_sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"update_transfer_session":
+{ Args: { "expected_revision": number,"new_moves": Json,"new_renames": Json }; Returns: number
                            }
           }
           Enums: {

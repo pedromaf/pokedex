@@ -12,6 +12,13 @@ import { setBoxFilter, setShowResults, useBoxFilter } from '@/data/box-filter';
 import { getBoxWorkspace, setBoxWorkspace, useBoxWorkspace } from '@/data/box-workspace';
 import { type LayoutDraft, useApplyDraft, useCreateDraft, useDeleteDraft } from '@/data/layout-drafts';
 import { setPreferences } from '@/data/preferences';
+import {
+  useCancelTransferSession,
+  useCommitTransferSession,
+  useStageTransferSession,
+  useStartTransferSession,
+  useTransferSession,
+} from '@/data/transfer-session';
 import { useReferenceData } from '@/data/reference';
 import {
   type Box,
@@ -41,13 +48,13 @@ import {
   activateTab,
   closeStorageTabs,
   connectedStorageId,
-  connectSave,
-  disconnectSave,
   moveTabToGroup,
   openTab,
   revealBox,
+  saveScope,
   scopeStorageId,
   splitRight,
+  syncConnection,
   tabCount,
 } from '@/domain/box-workspace';
 import { moveBoxes } from '@/domain/box-order';
@@ -61,6 +68,17 @@ import {
 } from '@/domain/group-move';
 import { applyMove, findAt, firstFreeSlotInBox, type SlotRef } from '@/domain/layout';
 import { originDexOptions } from '@/domain/origin';
+import { diffDraft } from '@/domain/sandbox';
+import {
+  applyRenames,
+  type BoxRenames,
+  pairBoxes,
+  sessionMoves,
+  stagedLayout,
+  summarizeSession,
+  swapBoxContents,
+  swapBoxNames,
+} from '@/domain/transfer-session';
 import {
   type Connection,
   gameEntryBlock,
@@ -111,6 +129,8 @@ type AddTarget = { storage: Storage; target: SlotRef };
 type PendingMove = { pokemonId: string; target: SlotRef; from: Storage; to: Storage };
 type GroupMove = { boxId: string; placements: GroupPlacement[] };
 type ApplyStep = 'confirm' | 'conflict';
+type SessionStep = 'save' | 'cancel';
+type PendingSwap = { pokemon: OwnedPokemon[]; renames: BoxRenames; from: Storage; to: Storage };
 
 const FOCUS_MS = 2500;
 
@@ -151,6 +171,13 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
   const createDraft = useCreateDraft();
   const deleteDraft = useDeleteDraft();
   const applyDraft = useApplyDraft();
+  const sessionQuery = useTransferSession();
+  const startSession = useStartTransferSession();
+  const stageSession = useStageTransferSession();
+  const commitSession = useCommitTransferSession();
+  const cancelSession = useCancelTransferSession();
+  const [sessionStep, setSessionStep] = useState<SessionStep | null>(null);
+  const [pendingSwap, setPendingSwap] = useState<PendingSwap | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -168,7 +195,35 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
   }, [focus]);
 
   const realPokemon = useMemo(() => owned.data ?? [], [owned.data]);
-  const storageList = useMemo(() => storages.data ?? [], [storages.data]);
+  const rawStorages = useMemo(() => storages.data ?? [], [storages.data]);
+  const sessionData = sessionQuery.data ?? null;
+  const session = useMemo(
+    () =>
+      sessionData &&
+      kind !== null &&
+      rawStorages.some((storage) => storage.id === sessionData.storageId && storage.kind === kind)
+        ? sessionData
+        : null,
+    [kind, rawStorages, sessionData],
+  );
+  const storageList = useMemo(
+    () =>
+      session
+        ? rawStorages.map((storage) => ({ ...storage, boxes: applyRenames(storage.boxes, session.renames) }))
+        : rawStorages,
+    [rawStorages, session],
+  );
+  const sessionSave = useMemo(
+    () => (session ? storageList.find((storage) => storage.save?.id === session.saveId) : undefined),
+    [session, storageList],
+  );
+  const homeSessionActive =
+    sessionData !== null &&
+    rawStorages.some((storage) => storage.id === sessionData.storageId && storage.kind === 'home');
+  const basePokemon = useMemo(
+    () => (session ? stagedLayout(realPokemon, session.moves) : realPokemon),
+    [realPokemon, session],
+  );
   const current = useMemo(
     () =>
       storageList.find((storage) =>
@@ -177,7 +232,20 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
     [kind, ownStorageId, storageList],
   );
   const sandbox = useSandbox(scope, current, realPokemon);
-  const pokemon = sandbox.view?.pokemon ?? realPokemon;
+  const pokemon = sandbox.view?.pokemon ?? basePokemon;
+  const sessionBoxIds = useMemo(
+    () => new Set([...(current?.boxes ?? []), ...(sessionSave?.boxes ?? [])].map((box) => box.id)),
+    [current, sessionSave],
+  );
+  const sessionDiff = useMemo(() => {
+    if (!session) return null;
+    const ids = [...sessionBoxIds];
+    return diffDraft(realPokemon, basePokemon, ids, ids);
+  }, [basePokemon, realPokemon, session, sessionBoxIds]);
+  const { activate: activateDraft } = sandbox;
+  useEffect(() => {
+    if (session && sandbox.draft) activateDraft(null);
+  }, [activateDraft, sandbox.draft, session]);
   const shown = sandbox.view?.storage ?? current;
   const drafting = sandbox.draft !== null;
   const search = useMemo(() => {
@@ -210,7 +278,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
       if (!done) notice.show(t('boxes.history.conflict'));
     });
   }, [notice, runRedo, t]);
-  useUndoKeys(!drafting, undo, redo);
+  useUndoKeys(!drafting && !session, undo, redo);
   const storageById = useMemo(
     () => new Map(storageList.map((storage) => [storage.id, storage] as const)),
     [storageList],
@@ -226,20 +294,25 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         : storageList.filter((storage) => storage.kind === 'save' && storage.connection === kind),
     [kind, storageList],
   );
-  const workspace = useMemo(
-    () =>
-      clampWorkspace(savedWorkspace, (storageId) =>
-        storageId === undefined
-          ? (current?.boxes.length ?? 0)
-          : (storageById.get(storageId)?.boxes.length ?? null),
-      ),
-    [current, savedWorkspace, storageById],
-  );
+  const syncing = kind !== null && storages.data !== undefined && sessionQuery.data !== undefined;
+  const sessionStorageId = sessionSave?.id;
+  const workspace = useMemo(() => {
+    const clamped = clampWorkspace(savedWorkspace, (storageId) =>
+      storageId === undefined
+        ? (current?.boxes.length ?? 0)
+        : (storageById.get(storageId)?.boxes.length ?? null),
+    );
+    return syncing ? syncConnection(clamped, sessionStorageId) : clamped;
+  }, [current, savedWorkspace, sessionStorageId, storageById, syncing]);
   const update = useCallback(
     (change: (workspace: Workspace) => Workspace) => setBoxWorkspace(scope, change),
     [scope],
   );
   const connectedId = connectedStorageId(workspace);
+  useEffect(() => {
+    if (syncing && connectedStorageId(savedWorkspace) !== sessionStorageId)
+      setBoxWorkspace(scope, (current) => syncConnection(current, sessionStorageId));
+  }, [savedWorkspace, scope, sessionStorageId, syncing]);
   const shownGroups = connectedId !== undefined && drafting ? 1 : workspace.groups.length;
   const split = desktop && shownGroups > 1;
 
@@ -278,12 +351,14 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
     [reference.data],
   );
 
+  const realById = useMemo(() => new Map(realPokemon.map((entry) => [entry.id, entry])), [realPokemon]);
   const saveGroupOf = useCallback(
     (entry: OwnedPokemon) => {
-      const storage = entry.boxId ? storageOfBox.get(entry.boxId) : undefined;
+      const boxId = realById.get(entry.id)?.boxId ?? entry.boxId;
+      const storage = boxId ? storageOfBox.get(boxId) : undefined;
       return (storage && gameOf(storage)?.versionGroupId) ?? null;
     },
-    [gameOf, storageOfBox],
+    [gameOf, realById, storageOfBox],
   );
   const { showOriginBadges, slotBadge } = useSlotBadges(pokemon, reference.data, saveGroupOf);
 
@@ -308,8 +383,35 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
     [t],
   );
 
+  const sessionError = useCallback(
+    (error: unknown) => {
+      const hint = errorHint(error);
+      if (hint === 'session_active') return t('boxes.session.otherActive');
+      if (hint === 'session_stale') return t('boxes.session.stale');
+      if (hint === 'session_conflict') return t('boxes.session.conflict');
+      return blockMessage(moveBlockFromHint(hint));
+    },
+    [blockMessage, t],
+  );
+
+  const { stage: stageChange } = stageSession;
+  const stage = useCallback(
+    (next: OwnedPokemon[], renames?: BoxRenames) => {
+      if (!session) return;
+      stageChange(
+        { moves: sessionMoves(realPokemon, next, sessionBoxIds), renames: renames ?? session.renames },
+        (error) => notice.show(sessionError(error)),
+      );
+    },
+    [notice, realPokemon, session, sessionBoxIds, sessionError, stageChange],
+  );
+
   const runMove = useCallback(
     (pokemonId: string, target: SlotRef) => {
+      if (session) {
+        stage(applyMove(pokemon, pokemonId, target));
+        return;
+      }
       if (drafting) {
         commitDraft(applyMove(pokemon, pokemonId, target), undefined, showSaveError);
         return;
@@ -344,7 +446,9 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
       movePokemon,
       notice,
       pokemon,
+      session,
       showSaveError,
+      stage,
       storageLabel,
       storageOfBox,
       t,
@@ -377,6 +481,10 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
 
   const runGroupMove = useCallback(
     (move: GroupMove) => {
+      if (session) {
+        stage(applyGroupPlacements(pokemon, move.boxId, move.placements));
+        return;
+      }
       if (drafting) {
         commitDraft(applyGroupPlacements(pokemon, move.boxId, move.placements), undefined, showSaveError);
         return;
@@ -388,7 +496,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           ),
       });
     },
-    [commitDraft, drafting, movePokemonGroup, notice, pokemon, showSaveError, t],
+    [commitDraft, drafting, movePokemonGroup, notice, pokemon, session, showSaveError, stage, t],
   );
 
   const dropGroup = useCallback(
@@ -429,10 +537,72 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
     [notice, pokemon, runGroupMove, t],
   );
 
+  const swapBoxes = useCallback(
+    (item: BoxDragItem, storage: Storage, target: number) => {
+      const source = storageById.get(item.storageId);
+      if (!session || !source || !sessionBoxIds.has(storage.boxes[0]?.id ?? '')) {
+        notice.show(t('boxes.boxMove.otherStorage'));
+        return;
+      }
+      const sourceIds = source.boxes.filter((box) => item.boxIds.includes(box.id)).map((box) => box.id);
+      const pairs = pairBoxes(
+        sourceIds,
+        storage.boxes.map((box) => box.id),
+        target - Math.max(0, sourceIds.indexOf(item.anchorId)),
+      );
+      if (!pairs) {
+        notice.show(t('boxes.boxMove.noRoom'));
+        return;
+      }
+      const result = swapBoxContents(pokemon, pairs, (boxId) => storageOfBox.get(boxId)?.slotsPerBox ?? 0);
+      if (result.kind === 'noRoom') {
+        notice.show(t('boxes.session.swapNoRoom'));
+        return;
+      }
+      const nextById = new Map(result.pokemon.map((entry) => [entry.id, entry]));
+      let oneWay: { from: Storage; to: Storage } | null = null;
+      for (const entry of pokemon) {
+        const nextBox = nextById.get(entry.id)?.boxId;
+        const from = entry.boxId ? storageOfBox.get(entry.boxId) : undefined;
+        const to = nextBox ? storageOfBox.get(nextBox) : undefined;
+        if (!from || !to || from.id === to.id) continue;
+        const block = moveBlock(facts(entry), to, null) ?? entryBlock(entry, to);
+        if (block) {
+          notice.show(blockMessage(block));
+          return;
+        }
+        if (isOneWayTransfer(from, to)) oneWay = { from, to };
+      }
+      const realNames = new Map(rawStorages.flatMap((each) => each.boxes.map((box) => [box.id, box.name])));
+      const renames = swapBoxNames(pairs, session.renames, (boxId) => realNames.get(boxId) ?? null);
+      if (oneWay) setPendingSwap({ pokemon: result.pokemon, renames, ...oneWay });
+      else stage(result.pokemon, renames);
+    },
+    [
+      blockMessage,
+      entryBlock,
+      facts,
+      notice,
+      pokemon,
+      rawStorages,
+      session,
+      sessionBoxIds,
+      stage,
+      storageById,
+      storageOfBox,
+      t,
+    ],
+  );
+
   const dropBoxes = useCallback(
     (item: BoxDragItem, storage: Storage, target: number) => {
       if (storage.id !== item.storageId) {
-        notice.show(t('boxes.boxMove.otherStorage'));
+        if (session) swapBoxes(item, storage, target);
+        else notice.show(t('boxes.boxMove.otherStorage'));
+        return;
+      }
+      if (session) {
+        notice.show(t('boxes.session.locked'));
         return;
       }
       const order = storage.boxes.map((box) => box.id);
@@ -451,7 +621,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         { onError: () => notice.show(t('boxes.moveError')) },
       );
     },
-    [commitDraft, drafting, notice, pokemon, setBoxOrder, showSaveError, t],
+    [commitDraft, drafting, notice, pokemon, session, setBoxOrder, showSaveError, swapBoxes, t],
   );
 
   const handleDrop = useCallback(
@@ -554,6 +724,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
 
   function onSlotPress(storage: Storage, box: Box, slot: number, entry: OwnedPokemon | null) {
     if (entry) setSelectedId(entry.id);
+    else if (session) notice.show(t('boxes.session.locked'));
     else if (drafting) notice.show(t('boxes.sandbox.addDisabled'));
     else setAdding({ storage, target: { boxId: box.id, slot } });
   }
@@ -680,16 +851,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         testID: `box-tab-new-${groupIndex}`,
       },
     ];
-    if (connectedId !== undefined) {
-      if (groupIndex === 1)
-        actions.push({
-          glyph: '✕',
-          label: t('boxes.connect.disconnect'),
-          onPress: () => update(disconnectSave),
-          testID: 'disconnect-save',
-        });
-      return actions;
-    }
+    if (connectedId !== undefined) return actions;
     if (!desktop) return actions;
     if (workspace.groups.length === 1) {
       actions.push({
@@ -729,7 +891,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         fillHeight
         storage={paneStorage(tab)}
         sandbox={drafting}
-        changedSlots={sandbox.diff?.changedSlots ?? null}
+        changedSlots={sandbox.diff?.changedSlots ?? sessionDiff?.changedSlots ?? null}
         focusedId={focus ?? null}
         matches={search && paneStorage(tab).id === storage.id ? search.matches : null}
         pokemon={pokemon}
@@ -737,43 +899,132 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         slotLabel={slotLabel}
         slotBadge={slotBadge}
         onSlotPress={onSlotPress}
-        onRename={setRenaming}
+        onRename={session ? () => notice.show(t('boxes.session.locked')) : setRenaming}
       />
     );
   });
 
-  const toolbar = drafting ? null : (
+  function connectFromSave() {
+    const save = realStorage.save;
+    if (!save) return;
+    if (sessionData) {
+      if (sessionData.saveId === save.id) router.navigate(storageHref(connection));
+      else notice.show(t('boxes.session.otherActive'));
+      return;
+    }
+    startSession.mutateAsync({ saveId: save.id, kind: connection }).then(
+      () => router.navigate(storageHref(connection)),
+      (error: unknown) => notice.show(sessionError(error)),
+    );
+  }
+
+  function openPicker() {
+    if (sessionData) notice.show(t('boxes.session.otherActive'));
+    else setConnecting(true);
+  }
+
+  function commit() {
+    if (!session) return;
+    const saveStorageId = sessionSave?.id;
+    setSessionStep(null);
+    commitSession.mutate(session.revision, {
+      onSuccess: () => {
+        clearHistory(scope);
+        if (saveStorageId) clearHistory(saveScope(saveStorageId));
+        notice.show(t('boxes.session.saved'));
+      },
+      onError: (error) => notice.show(sessionError(error)),
+    });
+  }
+
+  function cancel() {
+    setSessionStep(null);
+    cancelSession.mutate(undefined, {
+      onSuccess: () => notice.show(t('boxes.session.canceled')),
+      onError: () => notice.show(t('boxes.moveError')),
+    });
+  }
+
+  function sessionSummary(): string {
+    if (!session) return '';
+    const saveBoxIds = new Set(sessionSave?.boxes.map((box) => box.id) ?? []);
+    const summary = summarizeSession(session.moves, saveBoxIds);
+    const renamed = Object.keys(session.renames).length;
+    const lines = [
+      summary.toSave > 0
+        ? t('boxes.session.summary.toSave', { count: summary.toSave, save: sessionSave?.save?.name ?? '' })
+        : null,
+      summary.toStorage > 0
+        ? t('boxes.session.summary.toStorage', { count: summary.toStorage, storage: storageTitle })
+        : null,
+      summary.withinStorage + summary.withinSave > 0
+        ? t('boxes.session.summary.within', { count: summary.withinStorage + summary.withinSave })
+        : null,
+      renamed > 0 ? t('boxes.session.summary.renamed', { count: renamed }) : null,
+    ].filter((line) => line !== null);
+    return [
+      lines.length > 0 ? lines.join('\n') : t('boxes.session.summary.none'),
+      t('boxes.session.ends'),
+    ].join('\n\n');
+  }
+
+  const sessionToolbar = session ? (
     <View style={[styles.headerActions, !desktop && styles.toolbarCompact]}>
-      <HistoryButtons canUndo={history.canUndo} canRedo={history.canRedo} onUndo={undo} onRedo={redo} />
+      <Text style={styles.sessionLabel} numberOfLines={1}>
+        {t(desktop ? 'boxes.session.label' : 'boxes.session.labelShort', {
+          save: sessionSave?.save?.name ?? '',
+        })}
+      </Text>
       <View style={styles.toolbarButtons}>
-        {current.save ? (
-          <Button
-            label={t(connection === 'bank' ? 'boxes.connect.toBank' : 'boxes.connect.toHome')}
-            variant="secondary"
-            onPress={() => {
-              setBoxWorkspace(connection, (workspace) => connectSave(workspace, realStorage.id));
-              router.navigate(storageHref(connection));
-            }}
-            testID="connect-to-storage"
-          />
-        ) : (
-          <Button
-            label={t('boxes.connect.button')}
-            variant="secondary"
-            onPress={() => setConnecting(true)}
-            testID="connect-save"
-          />
-        )}
         <Button
-          label={t(desktop ? 'boxes.sandbox.start' : 'boxes.sandbox.startShort')}
+          label={t('boxes.session.cancel')}
           variant="secondary"
-          onPress={startSandbox}
-          disabled={createDraft.isPending}
-          testID="sandbox-start"
+          onPress={() => setSessionStep('cancel')}
+          disabled={cancelSession.isPending || commitSession.isPending}
+          testID="session-cancel"
+        />
+        <Button
+          label={t('boxes.session.save')}
+          onPress={() => setSessionStep('save')}
+          disabled={cancelSession.isPending || commitSession.isPending}
+          testID="session-save"
         />
       </View>
     </View>
-  );
+  ) : null;
+
+  const toolbar =
+    sessionToolbar ??
+    (drafting ? null : (
+      <View style={[styles.headerActions, !desktop && styles.toolbarCompact]}>
+        <HistoryButtons canUndo={history.canUndo} canRedo={history.canRedo} onUndo={undo} onRedo={redo} />
+        <View style={styles.toolbarButtons}>
+          {current.save ? (
+            <Button
+              label={t(connection === 'bank' ? 'boxes.connect.toBank' : 'boxes.connect.toHome')}
+              variant="secondary"
+              onPress={connectFromSave}
+              disabled={startSession.isPending}
+              testID="connect-to-storage"
+            />
+          ) : (
+            <Button
+              label={t('boxes.connect.button')}
+              variant="secondary"
+              onPress={openPicker}
+              testID="connect-save"
+            />
+          )}
+          <Button
+            label={t(desktop ? 'boxes.sandbox.start' : 'boxes.sandbox.startShort')}
+            variant="secondary"
+            onPress={startSandbox}
+            disabled={createDraft.isPending}
+            testID="sandbox-start"
+          />
+        </View>
+      </View>
+    ));
 
   return (
     <Screen
@@ -795,7 +1046,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           onDiscard={() => setDiscarding(sandbox.draft)}
         />
       ) : null}
-      {storageEmpty && !drafting ? (
+      {storageEmpty && !drafting && !session ? (
         <Text style={styles.hint} testID="storage-empty-hint">
           {t(desktop ? 'boxes.emptyHint.pointer' : 'boxes.emptyHint.touch')}
         </Text>
@@ -824,7 +1075,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           />
         ) : null}
         <View style={[styles.panes, styles.panesFill, split && styles.panesSplit]}>{panes}</View>
-        {drafting ? null : <TrashZone desktop={desktop} />}
+        {drafting || session ? null : <TrashZone desktop={desktop} />}
       </DragProvider>
       <AddPokemonSheet
         visible={adding !== null}
@@ -871,10 +1122,13 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
       />
       <PokemonSheet
         pokemon={selected}
-        location={selected ? locationOf(selected) : ''}
+        location={selected ? locationOf(pokemon.find((entry) => entry.id === selected.id) ?? selected) : ''}
         reference={referenceData}
         saveGame={selectedStorage ? gameOf(selectedStorage) : undefined}
-        canSendToHome={!drafting && selected !== null && facts(selected).current?.kind === 'bank'}
+        canSendToHome={
+          !drafting && !homeSessionActive && selected !== null && facts(selected).current?.kind === 'bank'
+        }
+        lockedNote={session ? t('boxes.session.sheetLocked') : undefined}
         onSave={(details) => {
           if (!selected) return;
           updatePokemon.mutate(
@@ -911,6 +1165,41 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           setPendingMove(null);
         }}
         onCancel={() => setPendingMove(null)}
+      />
+      <ConfirmDialog
+        visible={pendingSwap !== null}
+        title={
+          pendingSwap?.from.save
+            ? t('boxes.oneWay.saveTitle', { storage: storageLabel(pendingSwap.to) })
+            : t('boxes.oneWay.title')
+        }
+        message={
+          pendingSwap?.from.save
+            ? t('boxes.oneWay.saveMessage', { game: pendingSwap.from.save.gameName })
+            : t('boxes.oneWay.message')
+        }
+        confirmLabel={t('boxes.oneWay.confirm')}
+        onConfirm={() => {
+          if (pendingSwap) stage(pendingSwap.pokemon, pendingSwap.renames);
+          setPendingSwap(null);
+        }}
+        onCancel={() => setPendingSwap(null)}
+      />
+      <ConfirmDialog
+        visible={sessionStep === 'save'}
+        title={t('boxes.session.saveTitle', { save: sessionSave?.save?.name ?? '' })}
+        message={sessionStep === 'save' ? sessionSummary() : ''}
+        confirmLabel={t('boxes.session.save')}
+        onConfirm={commit}
+        onCancel={() => setSessionStep(null)}
+      />
+      <ConfirmDialog
+        visible={sessionStep === 'cancel'}
+        title={t('boxes.session.cancelTitle')}
+        message={t('boxes.session.cancelMessage', { count: session?.moves.length ?? 0 })}
+        confirmLabel={t('boxes.session.cancelConfirm')}
+        onConfirm={cancel}
+        onCancel={() => setSessionStep(null)}
       />
       <ConfirmDialog
         visible={pendingDelete !== null}
@@ -982,7 +1271,11 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         occupancy={occupancy}
         onPick={(target) => {
           setConnecting(false);
-          update((workspace) => connectSave(workspace, target.id));
+          if (!target.save) return;
+          startSession.mutate(
+            { saveId: target.save.id, kind: connection },
+            { onError: (error) => notice.show(sessionError(error)) },
+          );
         }}
         onClose={() => setConnecting(false)}
       />
@@ -1030,6 +1323,11 @@ const styles = StyleSheet.create({
   toolbarButtons: {
     flexDirection: 'row',
     gap: spacing.sm,
+  },
+  sessionLabel: {
+    flexShrink: 1,
+    color: colors.textMuted,
+    fontSize: 13,
   },
   panes: {
     gap: spacing.md,

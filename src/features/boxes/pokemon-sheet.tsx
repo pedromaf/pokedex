@@ -40,6 +40,7 @@ type PokemonSheetProps = {
   reference: ReferenceData;
   saveGame?: Game;
   canSendToHome: boolean;
+  lockedNote?: string;
   onSave: (details: Partial<PokemonDetails>) => void;
   onSendToHome: () => void;
   onDelete: () => void;
@@ -131,6 +132,7 @@ function PokemonDetailsForm({
   reference,
   saveGame,
   canSendToHome,
+  lockedNote,
   onSave,
   onSendToHome,
   onDelete,
@@ -429,8 +431,9 @@ function PokemonDetailsForm({
     },
   );
 
+  const locked = lockedNote !== undefined;
   const markToggles = (
-    <View style={styles.marks}>
+    <View style={styles.marks} pointerEvents={locked ? 'none' : 'auto'}>
       <MarkToggle
         label={t('boxes.pokemon.shiny')}
         active={isShiny}
@@ -498,7 +501,10 @@ function PokemonDetailsForm({
       </ModalHeader>
       <ModalBody>
         {pairUp(fields, wide).map((row) => (
-          <View key={row.map((field) => field.key).join('-')} style={pair}>
+          <View
+            key={row.map((field) => field.key).join('-')}
+            style={pair}
+            pointerEvents={locked ? 'none' : 'auto'}>
             {row.map((field) => (
               <View key={field.key} style={half}>
                 {field.node}
@@ -507,17 +513,23 @@ function PokemonDetailsForm({
             {wide && row.length === 1 ? <View style={half} /> : null}
           </View>
         ))}
-        <TextField
-          label={t('boxes.pokemon.notes')}
-          value={notes}
-          onChangeText={setNotes}
-          multiline
-          style={styles.notes}
-        />
-        {wide ? null : sideActions}
+        <View pointerEvents={locked ? 'none' : 'auto'}>
+          <TextField
+            label={t('boxes.pokemon.notes')}
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            style={styles.notes}
+          />
+        </View>
+        {wide || locked ? null : sideActions}
       </ModalBody>
       <ModalFooter>
-        {wide ? (
+        {locked ? (
+          <Text style={styles.lockedNote} testID="pokemon-locked">
+            {lockedNote}
+          </Text>
+        ) : wide ? (
           <>
             {sideActions}
             <View style={styles.spacer} />
@@ -541,6 +553,12 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: colors.textMuted,
+  },
+  lockedNote: {
+    flex: 1,
+    color: colors.textMuted,
+    fontSize: 13,
+    paddingVertical: spacing.sm,
   },
   location: {
     color: colors.textMuted,

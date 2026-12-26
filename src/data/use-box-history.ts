@@ -12,6 +12,7 @@ import {
   toDetailColumns,
   toInsertRow,
 } from './storage';
+import { saveProgressPrefix } from './saves';
 import { supabase } from './supabase';
 import { type HistoryEntry, returnHistory, takeHistory, useHistoryStacks } from './undo-history';
 
@@ -118,6 +119,7 @@ export function useBoxHistory(scope: BoxScope) {
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: pokemonKey }),
           queryClient.invalidateQueries({ queryKey: storagesKey }),
+          queryClient.invalidateQueries({ queryKey: saveProgressPrefix }),
         ]);
         setBusy(false);
       }

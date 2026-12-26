@@ -19,12 +19,21 @@ type SaveModalProps = {
   game: { id: number; name: string } | null;
   save?: Save;
   boxedCount?: number;
+  connected?: boolean;
   onClose: () => void;
   onCreated?: (id: string) => void;
   onDeleted?: () => void;
 };
 
-export function SaveModal({ game, save, boxedCount = 0, onClose, onCreated, onDeleted }: SaveModalProps) {
+export function SaveModal({
+  game,
+  save,
+  boxedCount = 0,
+  connected = false,
+  onClose,
+  onCreated,
+  onDeleted,
+}: SaveModalProps) {
   const { t } = useTranslation();
   return (
     <ModalCard visible={game !== null} onRequestClose={onClose} size="sm" testID="save-modal">
@@ -34,6 +43,7 @@ export function SaveModal({ game, save, boxedCount = 0, onClose, onCreated, onDe
           game={game}
           save={save}
           boxedCount={boxedCount}
+          connected={connected}
           onClose={onClose}
           onCreated={onCreated}
           onDeleted={onDeleted}
@@ -48,11 +58,17 @@ function SaveModalContent({
   game,
   save,
   boxedCount,
+  connected,
   onClose,
   onCreated,
   onDeleted,
   title,
-}: Omit<SaveModalProps, 'game'> & { game: { id: number; name: string }; boxedCount: number; title: string }) {
+}: Omit<SaveModalProps, 'game'> & {
+  game: { id: number; name: string };
+  boxedCount: number;
+  connected: boolean;
+  title: string;
+}) {
   const { t } = useTranslation();
   const createSave = useCreateSave();
   const updateSave = useUpdateSave();
@@ -105,7 +121,9 @@ function SaveModalContent({
         ) : null}
         {save ? (
           <View style={styles.danger}>
-            {confirmingDelete ? (
+            {connected ? (
+              <Text style={styles.note}>{t('boxes.session.deleteBlocked')}</Text>
+            ) : confirmingDelete ? (
               <Button
                 label={
                   boxedCount > 0
@@ -149,5 +167,9 @@ const styles = StyleSheet.create({
   },
   error: {
     color: colors.accent,
+  },
+  note: {
+    color: colors.textMuted,
+    fontSize: 13,
   },
 });
