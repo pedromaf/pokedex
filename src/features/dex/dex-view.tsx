@@ -33,6 +33,7 @@ import {
 import { matchesSearch } from '@/domain/search';
 import { colors, spacing, useLayout } from '@/theme';
 
+import { DexBulkActions } from './dex-bulk-actions';
 import { SpeciesCard } from './species-card';
 import { SpeciesFormsSheet } from './species-forms-sheet';
 
@@ -169,21 +170,29 @@ export function DexView({ saveId, pokedexIds }: DexViewProps) {
             onChange={setMode}
           />
         </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={[styles.chipRow, desktop && styles.chipRowDesktop]}
-          contentContainerStyle={styles.filters}>
-          {filters.map((value) => (
-            <Chip
-              key={value}
-              label={t(`dex.filters.${value}`)}
-              selected={filter === value}
-              onPress={() => setFilter(value)}
-              testID={`dex-filter-${value}`}
-            />
-          ))}
-        </ScrollView>
+        <View style={styles.filterRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={[styles.chipRow, desktop && styles.chipRowDesktop]}
+            contentContainerStyle={styles.filters}>
+            {filters.map((value) => (
+              <Chip
+                key={value}
+                label={t(`dex.filters.${value}`)}
+                selected={filter === value}
+                onPress={() => setFilter(value)}
+                testID={`dex-filter-${value}`}
+              />
+            ))}
+          </ScrollView>
+          <DexBulkActions
+            entries={visible}
+            progress={progress}
+            mode={mode}
+            onApply={(changes) => setFormsProgress.mutate(changes)}
+          />
+        </View>
         <View style={desktop ? styles.search : null}>
           <SearchField
             value={query}
@@ -258,6 +267,11 @@ const styles = StyleSheet.create({
   },
   chipRowDesktop: {
     flexShrink: 0,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   controls: {
     gap: spacing.sm,

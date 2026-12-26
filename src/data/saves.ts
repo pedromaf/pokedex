@@ -136,6 +136,8 @@ export function useSaveProgress(saveId: string) {
   });
 }
 
+const DELETE_CHUNK = 200;
+
 type ProgressChange = {
   formId: number;
   progress: FormProgress | null;
@@ -176,22 +178,41 @@ export function useSetFormsProgress(saveId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     scope: { id: `save-progress-${saveId}` },
-    mutationFn: async (changes: { formId: number; progress: FormProgress }[]) => {
-      const { error } = await supabase.from('save_form_progress').upsert(
-        changes.map(({ formId, progress }) => ({
-          save_id: saveId,
-          form_id: formId,
-          status: progress.status,
-          shiny_status: progress.shinyStatus,
-        })),
+    mutationFn: async (changes: ProgressChange[]) => {
+      const upserts = changes.flatMap(({ formId, progress }) =>
+        progress
+          ? [
+              {
+                save_id: saveId,
+                form_id: formId,
+                status: progress.status,
+                shiny_status: progress.shinyStatus,
+              },
+            ]
+          : [],
       );
-      if (error) throw error;
+      const removed = changes.filter(({ progress }) => !progress).map(({ formId }) => formId);
+      if (upserts.length > 0) {
+        const { error } = await supabase.from('save_form_progress').upsert(upserts);
+        if (error) throw error;
+      }
+      for (let start = 0; start < removed.length; start += DELETE_CHUNK) {
+        const { error } = await supabase
+          .from('save_form_progress')
+          .delete()
+          .eq('save_id', saveId)
+          .in('form_id', removed.slice(start, start + DELETE_CHUNK));
+        if (error) throw error;
+      }
     },
     onMutate: async (changes) => {
       await queryClient.cancelQueries({ queryKey: progressKey(saveId) });
       const previous = queryClient.getQueryData<ProgressMap>(progressKey(saveId));
       const next = new Map(previous);
-      for (const { formId, progress } of changes) next.set(formId, progress);
+      for (const { formId, progress } of changes) {
+        if (progress) next.set(formId, progress);
+        else next.delete(formId);
+      }
       queryClient.setQueryData(progressKey(saveId), next);
       return { previous };
     },

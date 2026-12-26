@@ -187,6 +187,35 @@
         "on": "Marcar {{name}} como capturado",
         "off": "Desmarcar {{name}} como capturado"
       }
+    },
+    "bulk": {
+      "open": "Ações",
+      "title": "Ações em lote",
+      "apply": "Aplicar",
+      "scope_one": "Vale para o Pokémon visível agora na lista {{list}}, já com filtro e busca.",
+      "scope_other": "Vale para os {{count}} Pokémon visíveis agora na lista {{list}}, já com filtro e busca.",
+      "lists": {
+        "normal": "normal",
+        "shiny": "shiny"
+      },
+      "actions": {
+        "markSeen": "Marcar como vistos",
+        "markCaught": "Marcar como capturados",
+        "unmarkSeen": "Desmarcar vistos",
+        "unmarkCaught": "Desmarcar capturados"
+      },
+      "count_one": "{{count}} Pokémon",
+      "count_other": "{{count}} Pokémon",
+      "confirm": {
+        "markSeen_one": "{{count}} Pokémon será marcado como visto na lista {{list}}.",
+        "markSeen_other": "{{count}} Pokémon serão marcados como vistos na lista {{list}}.",
+        "markCaught_one": "{{count}} Pokémon será marcado como capturado na lista {{list}}, com todas as formas visíveis.",
+        "markCaught_other": "{{count}} Pokémon serão marcados como capturados na lista {{list}}, com todas as formas visíveis.",
+        "unmarkSeen_one": "{{count}} Pokémon perderá as marcas de visto e capturado na lista {{list}}.",
+        "unmarkSeen_other": "{{count}} Pokémon perderão as marcas de visto e capturado na lista {{list}}.",
+        "unmarkCaught_one": "{{count}} Pokémon deixará de ser capturado e ficará como visto na lista {{list}}.",
+        "unmarkCaught_other": "{{count}} Pokémon deixarão de ser capturados e ficarão como vistos na lista {{list}}."
+      }
     }
   },
   "boxes": {

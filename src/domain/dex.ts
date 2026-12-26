@@ -179,3 +179,47 @@ export function toggleEntryStatus(
   const formId = marked[0];
   return [{ formId, progress: withModeStatus(progress.get(formId), mode, target === 'seen' ? null : 'seen') }];
 }
+
+export type BulkAction = 'markSeen' | 'markCaught' | 'unmarkSeen' | 'unmarkCaught';
+
+export const BULK_ACTIONS: readonly BulkAction[] = ['markSeen', 'markCaught', 'unmarkSeen', 'unmarkCaught'];
+
+function bulkStatus(action: BulkAction, status: DexStatus | null): DexStatus | null | undefined {
+  switch (action) {
+    case 'markSeen':
+      return status === null ? 'seen' : undefined;
+    case 'markCaught':
+      return status === 'caught' ? undefined : 'caught';
+    case 'unmarkSeen':
+      return status === null ? undefined : null;
+    case 'unmarkCaught':
+      return status === 'caught' ? 'seen' : undefined;
+  }
+}
+
+export type BulkResult = {
+  changes: FormChange[];
+  species: number;
+};
+
+export function bulkProgress(
+  entries: readonly DexEntry[],
+  progress: ProgressMap,
+  mode: DexMode,
+  action: BulkAction,
+): BulkResult {
+  const changes: FormChange[] = [];
+  let species = 0;
+  for (const entry of entries) {
+    let changed = false;
+    for (const formId of entry.formIds) {
+      const current = progress.get(formId);
+      const next = bulkStatus(action, modeStatus(current, mode));
+      if (next === undefined) continue;
+      changes.push({ formId, progress: withModeStatus(current, mode, next) });
+      changed = true;
+    }
+    if (changed) species += 1;
+  }
+  return { changes, species };
+}

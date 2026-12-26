@@ -211,9 +211,22 @@ try {
   await expectAttribute(page.getByTestId('species-card-906'), 'aria-label', 'Sprigatito, Capturado');
   await page.getByTestId('species-caught-906').click();
   await expectAttribute(page.getByTestId('species-card-906'), 'aria-label', 'Sprigatito, Visto');
+  console.log('checked shiny dex');
+
+  step = 'bulk actions';
+  await page.getByTestId('dex-bulk-open').click();
+  await page.getByTestId('dex-bulk-markSeen').click();
+  await page.getByTestId('confirm-dialog').waitFor();
+  await page.getByTestId('confirm-accept').click();
+  await expectAttribute(page.getByTestId('species-card-909'), 'aria-label', 'Fuecoco, Visto');
+  await page.getByTestId('dex-bulk-open').click();
+  await page.getByTestId('dex-bulk-unmarkSeen').click();
+  await page.getByTestId('confirm-accept').click();
+  await expectAttribute(page.getByTestId('species-card-906'), 'aria-label', 'Sprigatito');
+  await expectAttribute(page.getByTestId('species-card-909'), 'aria-label', 'Fuecoco');
   await page.getByTestId('dex-mode-normal').click();
   await expectAttribute(page.getByTestId('species-card-906'), 'aria-label', 'Sprigatito, Capturado');
-  console.log('checked shiny dex');
+  console.log('checked bulk actions');
 
   step = 'filters';
   await page.getByTestId('dex-filter-missing').click();
