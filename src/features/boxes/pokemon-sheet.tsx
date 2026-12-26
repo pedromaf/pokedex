@@ -13,7 +13,7 @@ import { useHover } from '@/components/use-hover';
 import { useWebTitle } from '@/components/use-web-title';
 import { ShinyIcon } from '@/components/shiny-icon';
 import { AlphaIcon, GigantamaxIcon } from '@/components/special-marks';
-import { type FormGender, type Game, type ReferenceData } from '@/data/reference';
+import { type Ball, type FormGender, type Game, type ReferenceData } from '@/data/reference';
 import { usePokedataCommon } from '@/data/pokedata';
 import { type OwnedPokemon, type PokemonDetails } from '@/data/storage';
 import {
@@ -24,7 +24,7 @@ import {
   TRAINER_ID_MAX_LENGTH,
   TRAINER_NAME_MAX_LENGTH,
 } from '@/domain/game-limits';
-import { ballLabelIsHisuian, ballsForGame } from '@/domain/balls';
+import { ballLabelIsHisuian, ballsForGame, displayedBallId } from '@/domain/balls';
 import { originDexOptions, type OriginPokedex } from '@/domain/origin';
 import { ALPHA_ORIGIN_GROUPS, canOriginateIn } from '@/domain/origin-availability';
 import { BallIcon } from '@/features/assets/ball-icon';
@@ -162,7 +162,10 @@ function PokemonDetailsForm({
   const [otId, setOtId] = useState(pokemon.otId ?? '');
   const [notes, setNotes] = useState(pokemon.notes ?? '');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const ball = reference.balls.find((candidate) => candidate.id === ballId);
+  const shownBallId = displayedBallId(ballId, reference, saveGame?.versionGroupId ?? null);
+  const ball = reference.balls.find((candidate) => candidate.id === shownBallId);
+  const trueBall =
+    shownBallId !== ballId ? reference.balls.find((candidate) => candidate.id === ballId) : undefined;
 
   const dirty =
     nickname !== (pokemon.nickname ?? '') ||
@@ -226,12 +229,10 @@ function PokemonDetailsForm({
       : baseDexOptions;
   const chosenDex = dexOptions.some((dex) => dex.id === originPokedexId) ? originPokedexId : null;
   const useNational = !inSave && (originDexNational || chosenDex === null);
-  const ballOptions = ballsForGame(
-    reference.balls,
-    reference,
-    saveGame?.versionGroupId ?? null,
-    pokemon.ballId,
-  );
+  const keptBallId = displayedBallId(pokemon.ballId, reference, saveGame?.versionGroupId ?? null);
+  const ballOptions = ballsForGame(reference.balls, reference, saveGame?.versionGroupId ?? null, keptBallId);
+  const ballName = (option: Ball) =>
+    ballLabelIsHisuian(option) ? t('boxes.pokemon.hisuianBall', { name: option.name }) : option.name;
 
   function dexLabel(dex: OriginPokedex) {
     const number = form ? reference.dexNumbers.get(dex.id)?.get(form.speciesId) : undefined;
@@ -333,14 +334,15 @@ function PokemonDetailsForm({
       node: (
         <SelectField
           label={t('boxes.pokemon.ball')}
-          value={ballId}
+          value={shownBallId}
           placeholder={t('boxes.pokemon.notSet')}
+          hint={trueBall ? t('boxes.pokemon.originalBall', { name: ballName(trueBall) }) : undefined}
           options={ballOptions.map((ball) => ({
             value: ball.id,
-            label: ballLabelIsHisuian(ball) ? t('boxes.pokemon.hisuianBall', { name: ball.name }) : ball.name,
+            label: ballName(ball),
             icon: <BallIcon slug={ball.slug} size={22} />,
           }))}
-          onChange={setBallId}
+          onChange={(value) => setBallId(value === keptBallId ? pokemon.ballId : value)}
           testID="pokemon-ball"
         />
       ),

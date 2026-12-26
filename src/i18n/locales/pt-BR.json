@@ -266,6 +266,7 @@
       "genderUnknown": "Não informado",
       "ball": "Poké Ball",
       "hisuianBall": "{{name}} (Hisui)",
+      "originalBall": "Bola original: {{name}}",
       "origin": "Jogo de origem",
       "generation": "Geração {{number}}",
       "notSet": "Não informado",
