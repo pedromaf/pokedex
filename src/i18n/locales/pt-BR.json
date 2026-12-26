@@ -213,7 +213,7 @@
       "button": "{{action}} · {{count}} Pokémon na lista {{list}}"
     },
     "mega": {
-      "chip": "Mega",
+      "chip": "Mega Evolution",
       "hint": "Marcação manual: no jogo, uma Mega conta como capturada quando a espécie já está capturada e você tem a Mega Stone dela."
     }
   },
