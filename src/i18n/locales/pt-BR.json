@@ -179,8 +179,18 @@
     "search": "Buscar por nome ou número",
     "catchAll": "Marcar todas como capturadas",
     "emptyHint": {
-      "pointer": "Clique num Pokémon para marcar como visto, de novo para capturado e mais uma vez para limpar. Use o botão direito para abrir as formas e o shiny.",
-      "touch": "Toque num Pokémon para marcar como visto, de novo para capturado e mais uma vez para limpar. Segure para abrir as formas e o shiny."
+      "pointer": "Use o olho para marcar como visto e a Poké Ball para capturado. Clicar no Pokémon também alterna entre visto, capturado e limpo. Use o botão direito para abrir as formas e o shiny.",
+      "touch": "Use o olho para marcar como visto e a Poké Ball para capturado. Tocar no Pokémon também alterna entre visto, capturado e limpo. Segure para abrir as formas e o shiny."
+    },
+    "toggle": {
+      "seen": {
+        "on": "Marcar {{name}} como visto",
+        "off": "Desmarcar {{name}} como visto"
+      },
+      "caught": {
+        "on": "Marcar {{name}} como capturado",
+        "off": "Desmarcar {{name}} como capturado"
+      }
     }
   },
   "boxes": {

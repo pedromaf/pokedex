@@ -11,6 +11,7 @@ import {
   groupFormsBySpecies,
   hasShinyCaught,
   nextQuickProgress,
+  toggleEntryStatus,
   withShiny,
 } from './dex';
 
@@ -129,5 +130,48 @@ describe('withShiny', () => {
   it('keeps the catch when removing the shiny', () => {
     expect(withShiny(shiny, false)).toEqual(caught);
     expect(withShiny(undefined, false)).toBeNull();
+  });
+});
+
+describe('toggleEntryStatus', () => {
+  it('marks the first form when nothing is marked', () => {
+    expect(toggleEntryStatus(wooper, progress([]), 'seen')).toEqual([{ formId: 194, progress: seen }]);
+    expect(toggleEntryStatus(wooper, progress([]), 'caught')).toEqual([{ formId: 194, progress: caught }]);
+  });
+
+  it('catches the form already seen', () => {
+    expect(toggleEntryStatus(wooper, progress([[10422, seen]]), 'caught')).toEqual([
+      { formId: 10422, progress: caught },
+    ]);
+  });
+
+  it('turns a catch back into seen and clears the shiny', () => {
+    expect(toggleEntryStatus(tauros, progress([[10421, shiny]]), 'caught')).toEqual([
+      { formId: 10421, progress: seen },
+    ]);
+  });
+
+  it('clears everything when unmarking seen', () => {
+    expect(toggleEntryStatus(tauros, progress([[10421, caught]]), 'seen')).toEqual([
+      { formId: 10421, progress: null },
+    ]);
+  });
+
+  it('asks for a choice when more than one form would change', () => {
+    const both = progress([
+      [194, caught],
+      [10422, caught],
+    ]);
+    expect(toggleEntryStatus(wooper, both, 'caught')).toBeNull();
+    expect(
+      toggleEntryStatus(
+        wooper,
+        progress([
+          [194, caught],
+          [10422, seen],
+        ]),
+        'seen',
+      ),
+    ).toBeNull();
   });
 });

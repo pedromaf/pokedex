@@ -136,3 +136,28 @@ export function withShiny(current: FormProgress | undefined, shinyCaught: boolea
   if (shinyCaught) return { status: 'caught', shinyCaught: true };
   return current ? { ...current, shinyCaught: false } : null;
 }
+
+export type FormChange = {
+  formId: number;
+  progress: FormProgress | null;
+};
+
+export function toggleEntryStatus(
+  entry: DexEntry,
+  progress: ProgressMap,
+  target: DexStatus,
+): FormChange[] | null {
+  const status = entryStatus(entry, progress);
+  const marked = entry.formIds.filter((formId) =>
+    target === 'seen' ? progress.has(formId) : progress.get(formId)?.status === 'caught',
+  );
+  const active = target === 'seen' ? status !== 'none' : status === 'caught';
+
+  if (!active) {
+    const formId = entry.formIds.find((id) => progress.get(id)?.status === 'seen') ?? entry.formIds[0];
+    return [{ formId, progress: { status: target, shinyCaught: false } }];
+  }
+  if (marked.length !== 1) return null;
+  const next: FormProgress | null = target === 'seen' ? null : { status: 'seen', shinyCaught: false };
+  return [{ formId: marked[0], progress: next }];
+}

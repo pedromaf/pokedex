@@ -1,11 +1,14 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { PokeballSilhouette } from '@/components/pokeball-silhouette';
 import { useWebContextMenu } from '@/components/use-web-context-menu';
 import { useWebTitle } from '@/components/use-web-title';
 import { ShinyIcon } from '@/components/shiny-icon';
-import { type DexEntry, type EntryStatus } from '@/domain/dex';
+import { type DexEntry, type DexStatus, type EntryStatus } from '@/domain/dex';
+import { BallIcon } from '@/features/assets/ball-icon';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { colors, radius, spacing } from '@/theme';
 
@@ -20,6 +23,7 @@ type SpeciesCardProps = {
   statusLabel?: string;
   onPress: (entry: DexEntry) => void;
   onLongPress: (entry: DexEntry) => void;
+  onToggle?: (entry: DexEntry, status: DexStatus) => void;
 };
 
 function SpeciesCardView({
@@ -33,6 +37,7 @@ function SpeciesCardView({
   statusLabel,
   onPress,
   onLongPress,
+  onToggle,
 }: SpeciesCardProps) {
   const { t } = useTranslation();
   const formsTotal = entry.formIds.length;
@@ -73,19 +78,76 @@ function SpeciesCardView({
         ) : (
           <View />
         )}
-        <View
-          style={[
-            styles.dot,
-            status === 'seen' && styles.dotSeen,
-            status === 'caught' && (partial ? styles.dotPartial : styles.dotCaught),
-          ]}
-        />
+        {onToggle ? (
+          <View style={styles.toggles}>
+            <StatusToggle
+              status="seen"
+              active={status !== 'none'}
+              name={name}
+              onPress={() => onToggle(entry, 'seen')}
+              testID={`species-seen-${entry.speciesId}`}
+            />
+            <StatusToggle
+              status="caught"
+              active={status === 'caught'}
+              name={name}
+              onPress={() => onToggle(entry, 'caught')}
+              testID={`species-caught-${entry.speciesId}`}
+            />
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.dot,
+              status === 'seen' && styles.dotSeen,
+              status === 'caught' && (partial ? styles.dotPartial : styles.dotCaught),
+            ]}
+          />
+        )}
       </View>
     </Pressable>
   );
 }
 
 export const SpeciesCard = memo(SpeciesCardView);
+
+type StatusToggleProps = {
+  status: DexStatus;
+  active: boolean;
+  name: string;
+  onPress: () => void;
+  testID: string;
+};
+
+function StatusToggle({ status, active, name, onPress, testID }: StatusToggleProps) {
+  const { t } = useTranslation();
+  const label = t(`dex.toggle.${status}.${active ? 'off' : 'on'}`, { name });
+  const ref = useWebTitle(label);
+
+  return (
+    <Pressable
+      ref={ref}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: active }}
+      accessibilityLabel={label}
+      hitSlop={4}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}>
+      {status === 'seen' ? (
+        <MaterialCommunityIcons
+          name={active ? 'eye' : 'eye-outline'}
+          size={17}
+          color={active ? colors.text : colors.textMuted}
+        />
+      ) : active ? (
+        <BallIcon slug="poke-ball" size={22} />
+      ) : (
+        <PokeballSilhouette size={14} color={colors.textMuted} />
+      )}
+    </Pressable>
+  );
+}
 
 const styles = StyleSheet.create({
   card: {
@@ -147,6 +209,18 @@ const styles = StyleSheet.create({
   },
   formsComplete: {
     color: colors.caught,
+  },
+  toggles: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  toggle: {
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.sm,
   },
   dot: {
     width: 10,
