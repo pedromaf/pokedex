@@ -24,6 +24,7 @@ type SelectFieldProps<T extends string | number> = {
   onChange: (value: T | null) => void;
   clearable?: boolean;
   hint?: string;
+  required?: boolean;
   testID?: string;
 };
 
@@ -35,6 +36,7 @@ export function SelectField<T extends string | number>({
   onChange,
   clearable = true,
   hint,
+  required,
   testID,
 }: SelectFieldProps<T>) {
   const { t } = useTranslation();
@@ -56,7 +58,10 @@ export function SelectField<T extends string | number>({
 
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>
+        {label}
+        {required ? <Text style={styles.required}> *</Text> : null}
+      </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -157,6 +162,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 13,
     fontFamily: fonts.medium,
+  },
+  required: {
+    color: colors.accent,
   },
   input: {
     flexDirection: 'row',
