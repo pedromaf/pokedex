@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { type Ref, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { FilterMenu } from '@/components/filter-menu';
-import { SearchField } from '@/components/search-field';
+import { SearchField, type SearchFieldHandle } from '@/components/search-field';
 import { type Save } from '@/data/saves';
 import { type CatalogGame, type GamePlatform } from '@/domain/catalog';
 import { MAX_SAVES_PER_GAME } from '@/domain/game-limits';
@@ -29,9 +29,10 @@ type GameCatalogProps = {
   saves: Save[];
   onPick: (game: CatalogGame) => void;
   onFull: () => void;
+  searchRef?: Ref<SearchFieldHandle>;
 };
 
-export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps) {
+export function GameCatalog({ entries, saves, onPick, onFull, searchRef }: GameCatalogProps) {
   const { t } = useTranslation();
   const { desktop, contentWidth } = useLayout();
   const [query, setQuery] = useState('');
@@ -111,7 +112,7 @@ export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps
         {desktop ? (
           <View style={styles.toolbarRow}>
             <View style={styles.search}>
-              <Search query={query} onChange={setQuery} />
+              <Search query={query} onChange={setQuery} searchRef={searchRef} />
             </View>
             {filters}
             <View style={styles.spacer} />
@@ -119,7 +120,7 @@ export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps
           </View>
         ) : (
           <>
-            <Search query={query} onChange={setQuery} />
+            <Search query={query} onChange={setQuery} searchRef={searchRef} />
             <View style={styles.toolbarRow}>{filters}</View>
             <View style={styles.countMobile}>{count}</View>
           </>
@@ -146,7 +147,13 @@ export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps
   );
 }
 
-function Search({ query, onChange }: { query: string; onChange: (value: string) => void }) {
+type SearchProps = {
+  query: string;
+  onChange: (value: string) => void;
+  searchRef?: Ref<SearchFieldHandle>;
+};
+
+function Search({ query, onChange, searchRef }: SearchProps) {
   const { t } = useTranslation();
 
   return (
@@ -156,6 +163,7 @@ function Search({ query, onChange }: { query: string; onChange: (value: string) 
       placeholder={t('games.searchGames')}
       clearLabel={t('common.clear')}
       testID="games-search"
+      ref={searchRef}
     />
   );
 }

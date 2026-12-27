@@ -157,7 +157,8 @@
     "allGenerations": "Todas as gerações",
     "allPlatforms": "Todas as plataformas",
     "gamesCount_one": "{{count}} jogo",
-    "gamesCount_other": "{{count}} jogos"
+    "gamesCount_other": "{{count}} jogos",
+    "addSave": "Adicionar um save"
   },
   "saveForm": {
     "titleNew": "Novo save",

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Notice, useNotice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { type SearchFieldHandle } from '@/components/search-field';
 import { useCatalog } from '@/data/catalog';
 import { useSaves } from '@/data/saves';
 import { useStorages } from '@/data/storage';
@@ -15,6 +16,7 @@ import { type CatalogGame, findGroupByGame } from '@/domain/catalog';
 import { catalogEntries } from '@/domain/game-catalog';
 import { MAX_SAVES_PER_GAME } from '@/domain/game-limits';
 import { sortSavesByRecent } from '@/domain/save-order';
+import { AddSaveCard } from '@/features/games/add-save-card';
 import { GameCatalog } from '@/features/games/game-catalog';
 import { SaveCard, SaveHero } from '@/features/games/save-card';
 import { SaveModal } from '@/features/saves/save-modal';
@@ -31,6 +33,7 @@ export default function GamesScreen() {
   const { desktop, contentWidth } = useLayout();
   const [creating, setCreating] = useState<CatalogGame | null>(null);
   const notice = useNotice();
+  const searchRef = useRef<SearchFieldHandle>(null);
 
   if (catalog.error || saves.error)
     return (
@@ -85,21 +88,23 @@ export default function GamesScreen() {
               {t('games.emptySaves')}
             </Text>
           )}
-          {others.length > 0 ? (
-            <View style={[styles.grid, { gap }]}>
-              {others.map(({ save, group, game }) => (
-                <View key={save.id} style={{ width: cardWidth }}>
-                  <SaveCard save={save} group={group} game={game} connectedTo={connected(save.id)} />
-                </View>
-              ))}
+          <View style={[styles.grid, { gap }]}>
+            {others.map(({ save, group, game }) => (
+              <View key={save.id} style={{ width: cardWidth }}>
+                <SaveCard save={save} group={group} game={game} connectedTo={connected(save.id)} />
+              </View>
+            ))}
+            <View style={{ width: cardWidth }}>
+              <AddSaveCard onPress={() => searchRef.current?.focus()} />
             </View>
-          ) : null}
+          </View>
         </View>
         <GameCatalog
           entries={entries}
           saves={saves.data}
           onPick={setCreating}
           onFull={() => notice.show(t('games.saveLimitReached', { max: MAX_SAVES_PER_GAME }))}
+          searchRef={searchRef}
         />
       </View>
       <SaveModal
