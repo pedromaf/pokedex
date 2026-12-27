@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/button';
 import { useHover } from '@/components/use-hover';
 import { type Save } from '@/data/saves';
 import { type CatalogGame, type CatalogGroup } from '@/domain/catalog';
@@ -32,6 +31,7 @@ function useProgress(save: Save, group: CatalogGroup) {
 export function SaveHero({ save, group, game, connectedTo }: SaveCardProps) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
+  const { hovered, hoverProps } = useHover();
   const { caught, ratio } = useProgress(save, group);
   const coverWidth = desktop ? 160 : 112;
 
@@ -40,13 +40,18 @@ export function SaveHero({ save, group, game, connectedTo }: SaveCardProps) {
       accessibilityRole="link"
       accessibilityLabel={`${save.name}, ${game.name}`}
       onPress={() => openSave(save.id)}
-      style={[styles.hero, desktop && styles.heroDesktop]}
+      {...hoverProps}
+      style={({ pressed }) => [
+        styles.hero,
+        desktop && styles.heroDesktop,
+        hovered && styles.heroHovered,
+        pressed && styles.pressed,
+      ]}
       testID={`save-${save.id}`}>
       <CoverBackdrop slug={game.slug} opacity={0.5} />
       <View style={styles.heroShade} pointerEvents="none" />
       <GameCover slug={game.slug} name={game.name} size={coverWidth} radius={radius.lg - 4} />
       <View style={styles.heroBody}>
-        <Text style={styles.eyebrow}>{t('games.continuePlaying')}</Text>
         <Text style={[styles.heroName, desktop && styles.heroNameDesktop]} numberOfLines={1}>
           {save.trainerName}
         </Text>
@@ -65,14 +70,6 @@ export function SaveHero({ save, group, game, connectedTo }: SaveCardProps) {
           <View style={[styles.fill, styles.heroFill, { width: `${ratio * 100}%` }]} />
         </View>
         {connectedTo ? <Connected save={save} storage={connectedTo} /> : null}
-        <View style={styles.heroActions}>
-          <Button
-            label={t('games.continue')}
-            icon="play-outline"
-            onPress={() => openSave(save.id)}
-            testID="games-continue"
-          />
-        </View>
       </View>
     </Pressable>
   );
@@ -106,9 +103,7 @@ export function SaveCard({ save, group, game, connectedTo }: SaveCardProps) {
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
           </View>
-          <Text style={styles.status}>
-            {caught && caught.done > 0 ? `${caught.done} / ${caught.total}` : t('games.notStarted')}
-          </Text>
+          <Text style={styles.status}>{caught ? `${caught.done} / ${caught.total}` : null}</Text>
         </View>
         {connectedTo ? <Connected save={save} storage={connectedTo} /> : null}
       </View>
@@ -146,6 +141,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     overflow: 'hidden',
   },
+  heroHovered: {
+    borderColor: colors.input,
+  },
   heroDesktop: {
     gap: spacing.xl,
     padding: spacing.xl,
@@ -158,13 +156,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     gap: 2,
-  },
-  eyebrow: {
-    color: colors.textMuted,
-    fontFamily: fonts.semibold,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
   },
   heroName: {
     color: colors.text,
@@ -213,10 +204,6 @@ const styles = StyleSheet.create({
   },
   heroFill: {
     backgroundColor: colors.accent,
-  },
-  heroActions: {
-    marginTop: spacing.lg,
-    alignItems: 'flex-start',
   },
   card: {
     flexDirection: 'row',

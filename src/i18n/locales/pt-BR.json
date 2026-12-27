@@ -151,12 +151,9 @@
       "switch": "Switch",
       "mobile": "Celular"
     },
-    "subtitle": "Continue um save de onde parou ou comece um novo pelo catálogo.",
-    "continuePlaying": "Continuar jogando",
-    "continue": "Continuar",
+    "subtitle": "Acompanhe a Pokédex de cada save ou crie um novo pelo catálogo.",
     "trainerId": "ID {{id}}",
     "caughtOf": "{{done}} / {{total}} capturados",
-    "notStarted": "Não iniciado",
     "allGenerations": "Todas as gerações",
     "allPlatforms": "Todas as plataformas",
     "gamesCount_one": "{{count}} jogo",
