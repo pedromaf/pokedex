@@ -9,7 +9,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { queryClient } from "@/data/query-client";
 import { SessionProvider, useSession } from "@/features/auth/session-provider";
 import { SplashScreenController } from "@/features/auth/splash-screen-controller";
-import { colors, navigationTheme } from "@/theme";
+import { colors, navigationTheme, useAppFonts } from "@/theme";
 
 export { RouteErrorScreen as ErrorBoundary } from "@/features/navigation/fallback-screens";
 
@@ -31,8 +31,9 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { session, isLoading } = useSession();
+  const fontsReady = useAppFonts();
 
-  if (isLoading) return <View style={styles.loading} />;
+  if (isLoading || !fontsReady) return <View style={styles.loading} />;
 
   return (
     <Stack

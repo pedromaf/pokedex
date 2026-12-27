@@ -1,4 +1,5 @@
 export { colors, type ColorToken } from './colors';
+export { fonts, useAppFonts } from './fonts';
 export {
   type ContentSize,
   contentMaxWidth,

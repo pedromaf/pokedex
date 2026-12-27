@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { RouteErrorScreen } from '@/features/navigation/fallback-screens';
 import { Sidebar } from '@/features/navigation/sidebar';
-import { colors, useLayout } from '@/theme';
+import { colors, fonts, useLayout } from '@/theme';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -39,10 +39,10 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: [
-          { backgroundColor: colors.surface, borderTopColor: colors.border },
+          { backgroundColor: colors.sidebar, borderTopColor: colors.border },
           Platform.OS === 'web' && { height: 72, paddingTop: 6, paddingBottom: 10 },
         ],
-        tabBarLabelStyle: { fontSize: 11, lineHeight: 14 },
+        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14 },
         sceneStyle: { backgroundColor: colors.background },
       }}>
       <Tabs.Screen

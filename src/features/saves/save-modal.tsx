@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ModalBody, ModalCard, ModalFooter, ModalHeader } from '@/components/modal-card';
+import { SelectField, type SelectOption } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
 import { useReferenceData } from '@/data/reference';
 import { type Save, useCreateSave, useDeleteSave, useUpdateSave } from '@/data/saves';
@@ -17,8 +18,11 @@ import {
 } from '@/domain/game-limits';
 import { colors, spacing } from '@/theme';
 
+type ModalGame = { id: number; name: string };
+
 type SaveModalProps = {
-  game: { id: number; name: string } | null;
+  game: ModalGame | null;
+  choices?: (SelectOption<number> & ModalGame)[];
   save?: Save;
   boxedCount?: number;
   connected?: boolean;
@@ -29,6 +33,7 @@ type SaveModalProps = {
 
 export function SaveModal({
   game,
+  choices,
   save,
   boxedCount = 0,
   connected = false,
@@ -38,11 +43,12 @@ export function SaveModal({
 }: SaveModalProps) {
   const { t } = useTranslation();
   return (
-    <ModalCard visible={game !== null} onRequestClose={onClose} size="sm" testID="save-modal">
-      {game ? (
+    <ModalCard visible={game !== null || !!choices} onRequestClose={onClose} size="sm" testID="save-modal">
+      {game || choices ? (
         <SaveModalContent
-          key={save?.id ?? game.id}
+          key={save?.id ?? game?.id ?? 'choose'}
           game={game}
+          choices={choices}
           save={save}
           boxedCount={boxedCount}
           connected={connected}
@@ -57,7 +63,8 @@ export function SaveModal({
 }
 
 function SaveModalContent({
-  game,
+  game: initialGame,
+  choices,
   save,
   boxedCount,
   connected,
@@ -65,8 +72,7 @@ function SaveModalContent({
   onCreated,
   onDeleted,
   title,
-}: Omit<SaveModalProps, 'game'> & {
-  game: { id: number; name: string };
+}: SaveModalProps & {
   boxedCount: number;
   connected: boolean;
   title: string;
@@ -78,14 +84,16 @@ function SaveModalContent({
   const [trainerName, setTrainerName] = useState(save?.trainerName ?? '');
   const [trainerId, setTrainerId] = useState(save?.trainerId ?? '');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const game = initialGame ?? choices?.find((choice) => choice.value === chosen) ?? null;
   const reference = useReferenceData();
-  const generationId = reference.data?.games.find((candidate) => candidate.id === game.id)?.generationId;
+  const generationId = reference.data?.games.find((candidate) => candidate.id === game?.id)?.generationId;
   const nameLimit = trainerNameMaxLength(generationId);
   const idLimit = trainerIdMaxLength(generationId);
   const idInvalid = !trainerIdFits(trainerId, generationId);
   const nameTooLong = trainerName.trim().length > nameLimit;
   const pending = createSave.isPending || updateSave.isPending || deleteSave.isPending;
-  const valid = trainerName.trim() !== '' && trainerId !== '' && !nameTooLong && !idInvalid;
+  const valid = !!game && trainerName.trim() !== '' && trainerId !== '' && !nameTooLong && !idInvalid;
   const failure = createSave.error ?? updateSave.error ?? deleteSave.error;
   const error = failure
     ? errorHint(failure) === 'save_limit'
@@ -98,7 +106,7 @@ function SaveModalContent({
     : null;
 
   function submit() {
-    if (!valid || pending) return;
+    if (!valid || pending || !game) return;
     const input = { trainerName: trainerName.trim(), trainerId };
     if (save) updateSave.mutate({ id: save.id, ...input }, { onSuccess: onClose });
     else createSave.mutate({ gameId: game.id, ...input }, { onSuccess: (id) => onCreated?.(id) });
@@ -106,15 +114,32 @@ function SaveModalContent({
 
   return (
     <>
-      <ModalHeader title={title} subtitle={game.name} onClose={onClose} closeTestID="save-modal-close" />
+      <ModalHeader
+        title={title}
+        subtitle={choices ? undefined : game?.name}
+        onClose={onClose}
+        closeTestID="save-modal-close"
+      />
       <ModalBody contentContainerStyle={styles.body}>
+        {choices ? (
+          <SelectField
+            label={t('saveForm.game')}
+            value={chosen}
+            options={choices}
+            placeholder={t('saveForm.chooseGame')}
+            onChange={setChosen}
+            clearable={false}
+            testID="save-game"
+          />
+        ) : null}
         <TextField
           label={t('saveForm.trainerName')}
           value={trainerName}
           onChangeText={setTrainerName}
           maxLength={nameLimit}
           error={nameTooLong ? t('saveForm.trainerNameTooLong', { max: nameLimit }) : null}
-          autoFocus
+          autoFocus={!choices}
+          editable={!!game}
           onSubmitEditing={submit}
           testID="save-trainer-name"
         />
@@ -125,6 +150,7 @@ function SaveModalContent({
           inputMode="numeric"
           maxLength={idLimit}
           error={idInvalid ? t('saveForm.trainerIdOutOfRange') : null}
+          editable={!!game}
           onSubmitEditing={submit}
           testID="save-trainer-id"
         />

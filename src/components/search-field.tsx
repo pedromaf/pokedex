@@ -1,8 +1,9 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useIsFocused } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { colors, radius, spacing, useLayout } from '@/theme';
+import { colors, fonts, radius, spacing, useLayout } from '@/theme';
 
 const webInput = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
@@ -51,6 +52,7 @@ export function SearchField({
 
   return (
     <View style={[styles.field, focused && styles.focused]}>
+      <MaterialCommunityIcons name="magnify" size={18} color={colors.textMuted} style={styles.icon} />
       <TextInput
         ref={inputRef}
         value={value}
@@ -94,33 +96,39 @@ const styles = StyleSheet.create({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
+    minHeight: 40,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.input,
+    borderRadius: radius.pill,
     minWidth: 200,
   },
   focused: {
     borderColor: colors.accent,
+  },
+  icon: {
+    marginLeft: spacing.md + 2,
   },
   input: {
     flex: 1,
     minWidth: 0,
     backgroundColor: 'transparent',
     color: colors.text,
-    paddingVertical: spacing.xs + 3,
-    paddingHorizontal: spacing.md,
+    fontFamily: fonts.regular,
+    paddingVertical: spacing.sm,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.md,
     fontSize: 14,
   },
   clear: {
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
   clearGlyph: {
     color: colors.textMuted,
     fontSize: 18,
   },
   hint: {
-    marginRight: spacing.sm,
+    marginRight: spacing.md,
     paddingHorizontal: 6,
     borderRadius: radius.sm,
     borderWidth: 1,

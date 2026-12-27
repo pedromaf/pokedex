@@ -135,7 +135,6 @@
     "searchGames": "Buscar jogo ou região",
     "filterGeneration": "Geração",
     "filterPlatform": "Plataforma",
-    "all": "Todas",
     "savesCount_one": "{{count}} save",
     "savesCount_other": "{{count}} saves",
     "emptySaves": "Nenhum save ainda. Escolha um jogo no catálogo abaixo para criar o primeiro.",
@@ -151,7 +150,15 @@
       "3ds": "3DS",
       "switch": "Switch",
       "mobile": "Celular"
-    }
+    },
+    "subtitle": "Acompanhe a Pokédex de cada save ou crie um novo pelo catálogo.",
+    "trainerId": "ID {{id}}",
+    "caughtOf": "{{done}} / {{total}} capturados",
+    "allGenerations": "Todas as gerações",
+    "allPlatforms": "Todas as plataformas",
+    "gamesCount_one": "{{count}} jogo",
+    "gamesCount_other": "{{count}} jogos",
+    "addSave": "Adicionar um save"
   },
   "saveForm": {
     "titleNew": "Novo save",
@@ -169,7 +176,9 @@
     "confirmDeleteWithPokemon_other": "Confirmar exclusão (apaga o progresso e {{count}} Pokémon das caixas)",
     "openBoxes": "Abrir caixas",
     "trainerNameTooLong": "Neste jogo o nome do treinador tem no máximo {{max}} caracteres.",
-    "trainerIdOutOfRange": "Neste jogo o TID vai de 0 a 65535, com até 5 dígitos."
+    "trainerIdOutOfRange": "Neste jogo o TID vai de 0 a 65535, com até 5 dígitos.",
+    "game": "Jogo",
+    "chooseGame": "Escolha o jogo"
   },
   "dex": {
     "selectorLabel": "Pokédex:",

@@ -1,8 +1,12 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, radius, spacing, useLayout } from '@/theme';
+import { colors, fonts, radius, spacing, useLayout } from '@/theme';
 
 import { useHover } from './use-hover';
+
+type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 type ButtonProps = {
   label: string;
@@ -10,12 +14,22 @@ type ButtonProps = {
   disabled?: boolean;
   variant?: 'primary' | 'secondary';
   block?: boolean;
+  icon?: IconName;
   testID?: string;
 };
 
-export function Button({ label, onPress, disabled = false, variant = 'primary', block = false, testID }: ButtonProps) {
+export function Button({
+  label,
+  onPress,
+  disabled = false,
+  variant = 'primary',
+  block = false,
+  icon,
+  testID,
+}: ButtonProps) {
   const { desktop } = useLayout();
   const { hovered, hoverProps } = useHover();
+  const primary = variant === 'primary';
 
   return (
     <Pressable
@@ -26,26 +40,33 @@ export function Button({ label, onPress, disabled = false, variant = 'primary', 
       {...hoverProps}
       style={({ pressed }) => [
         styles.button,
-        variant === 'primary' ? styles.primary : styles.secondary,
+        primary ? styles.primary : styles.secondary,
         desktop && !block && styles.inline,
-        hovered && !disabled && (variant === 'primary' ? styles.primaryHovered : styles.secondaryHovered),
+        hovered && !disabled && (primary ? styles.primaryHovered : styles.secondaryHovered),
         (pressed || disabled) && styles.dimmed,
       ]}>
-      <Text style={[styles.label, variant === 'primary' && styles.labelPrimary]}>{label}</Text>
+      {icon ? (
+        <MaterialCommunityIcons name={icon} size={16} color={primary ? colors.onAccent : colors.text} />
+      ) : null}
+      <Text style={[styles.label, primary && styles.labelPrimary]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    paddingVertical: spacing.sm + 2,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    minHeight: 36,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   inline: {
     alignSelf: 'flex-start',
-    minWidth: 140,
+    minWidth: 120,
   },
   primary: {
     backgroundColor: colors.accentFill,
@@ -54,19 +75,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentFillHovered,
   },
   secondary: {
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.input,
   },
   secondaryHovered: {
-    borderColor: colors.textMuted,
+    backgroundColor: colors.surfaceRaised,
   },
   dimmed: {
     opacity: 0.6,
   },
   label: {
     color: colors.text,
-    fontWeight: '600',
+    fontFamily: fonts.medium,
+    fontSize: 14,
   },
   labelPrimary: {
     color: colors.onAccent,

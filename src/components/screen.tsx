@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { type PropsWithChildren, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, type ContentSize, contentMaxWidth, spacing, useLayout } from '@/theme';
+import { colors, type ContentSize, contentMaxWidth, fonts, spacing, useLayout } from '@/theme';
 
 import { useDocumentTitle } from './use-document-title';
 import { useHover } from './use-hover';
@@ -16,6 +16,8 @@ type ScreenProps = PropsWithChildren<{
   backTo?: string;
   actions?: ReactNode;
   size?: ContentSize;
+  scroll?: boolean;
+  overlay?: ReactNode;
 }>;
 
 export function Screen({
@@ -25,34 +27,45 @@ export function Screen({
   backTo,
   actions,
   size = 'wide',
+  scroll = false,
+  overlay,
   children,
 }: ScreenProps) {
   const { desktop, padding } = useLayout(size);
   useDocumentTitle(documentTitle ?? title);
 
+  const body = (
+    <View style={[styles.content, { maxWidth: contentMaxWidth[size] ?? undefined }]}>
+      {title || backTo ? (
+        <View style={[styles.header, desktop && styles.headerDesktop]}>
+          {backTo ? <BackButton backTo={backTo} /> : null}
+          <View style={styles.titles}>
+            {title ? (
+              <Text
+                style={[styles.title, desktop && styles.titleDesktop, backTo && styles.titleCompact]}
+                numberOfLines={1}>
+                {title}
+              </Text>
+            ) : null}
+            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          </View>
+          {actions}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <View style={[styles.frame, { padding }]}>
-        <View style={[styles.content, { maxWidth: contentMaxWidth[size] ?? undefined }]}>
-          {title || backTo ? (
-            <View style={[styles.header, desktop && styles.headerDesktop]}>
-              {backTo ? <BackButton backTo={backTo} /> : null}
-              <View style={styles.titles}>
-                {title ? (
-                  <Text
-                    style={[styles.title, backTo && styles.titleCompact, desktop && styles.titleDesktop]}
-                    numberOfLines={1}>
-                    {title}
-                  </Text>
-                ) : null}
-                {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-              </View>
-              {actions}
-            </View>
-          ) : null}
-          {children}
-        </View>
-      </View>
+      {scroll ? (
+        <ScrollView style={styles.frame} contentContainerStyle={[styles.scrollContent, { padding }]}>
+          {body}
+        </ScrollView>
+      ) : (
+        <View style={[styles.frame, { padding }]}>{body}</View>
+      )}
+      {overlay}
     </SafeAreaView>
   );
 }
@@ -89,6 +102,9 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
   },
+  scrollContent: {
+    flexGrow: 1,
+  },
   content: {
     flex: 1,
     width: '100%',
@@ -100,9 +116,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   headerDesktop: {
+    paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
   back: {
     width: 36,
@@ -124,16 +139,20 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '700',
+    fontFamily: fonts.display,
+    fontSize: 30,
+    letterSpacing: -0.5,
   },
   titleCompact: {
-    fontSize: 22,
-  },
-  titleDesktop: {
     fontSize: 24,
   },
+  titleDesktop: {
+    fontSize: 36,
+  },
   subtitle: {
+    marginTop: 2,
     color: colors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 14,
   },
 });
