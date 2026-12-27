@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { FilterMenu } from '@/components/filter-menu';
+import { GroupHeader } from '@/components/group-header';
 import { SearchField } from '@/components/search-field';
 import { type Save } from '@/data/saves';
 import { type CatalogGame, type GamePlatform } from '@/domain/catalog';
@@ -129,16 +130,11 @@ export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps
       {visible.length === 0 ? <EmptyState message={t('games.emptyFilter')} /> : null}
       {sections.map((section) => (
         <View key={section.id} style={styles.section} testID={`games-generation-${section.id}`}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{t('games.generation', { number: numeral(section.id) })}</Text>
-            <Text style={styles.sectionRegions} numberOfLines={1}>
-              {section.regions.join(' · ')}
-            </Text>
-            <View style={styles.sectionLine} />
-            <Text style={styles.sectionCount}>
-              {t('games.gamesCount', { count: section.entries.length })}
-            </Text>
-          </View>
+          <GroupHeader
+            title={t('games.generation', { number: numeral(section.id) })}
+            detail={section.regions.join(' · ')}
+            count={t('games.gamesCount', { count: section.entries.length })}
+          />
           <View style={[styles.grid, { gap }]}>{section.entries.map(poster)}</View>
         </View>
       ))}
@@ -200,33 +196,6 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.md,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  sectionTitle: {
-    color: colors.text,
-    fontFamily: fonts.displaySemibold,
-    fontSize: 14,
-  },
-  sectionRegions: {
-    flexShrink: 1,
-    color: colors.textMuted,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-  },
-  sectionLine: {
-    flex: 1,
-    height: 1,
-    minWidth: spacing.lg,
-    backgroundColor: colors.border,
-  },
-  sectionCount: {
-    color: colors.textMuted,
-    fontFamily: fonts.regular,
-    fontSize: 12,
   },
   grid: {
     flexDirection: 'row',
