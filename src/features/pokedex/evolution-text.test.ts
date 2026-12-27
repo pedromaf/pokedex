@@ -39,6 +39,12 @@ describe('evolutionTexts', () => {
     ]);
   });
 
+  it('names the region a regional evolution needs', () => {
+    expect(
+      evolutionTexts([{ trigger: 'use-item', item: 'Thunder Stone', region: 'Alola' }], t, names),
+    ).toEqual(['triggers.useItem(item=Thunder Stone), modifiers.region(region=Alola)']);
+  });
+
   it('collapses conditions that read the same', () => {
     expect(
       evolutionTexts(

@@ -697,7 +697,8 @@
         "attackHigher": "Ataque maior que Defesa",
         "attackLower": "Ataque menor que Defesa",
         "attackEqual": "Ataque igual à Defesa",
-        "steps": "após andar {{steps}} passos com ele"
+        "steps": "após andar {{steps}} passos com ele",
+        "region": "em {{region}}"
       },
       "more_one": "+{{count}} variação",
       "more_other": "+{{count}} variações"

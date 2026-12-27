@@ -78,6 +78,7 @@ function modifierTexts(condition: PokedataEvolutionCondition, t: TFunction, name
   if (condition.relativeStats === -1) add('attackLower');
   if (condition.relativeStats === 0) add('attackEqual');
   if (condition.minSteps) add('steps', { steps: condition.minSteps });
+  if (condition.region) add('region', { region: condition.region });
   return parts;
 }
 
