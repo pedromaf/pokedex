@@ -17,7 +17,6 @@ import { nationalLabel } from './pokedex-screen';
 import { TypeBadge } from './type-badge';
 
 const MAX_CONDITIONS = 3;
-const FAN_OUT = 4;
 const LINE = 2;
 
 type Context = {
@@ -83,9 +82,7 @@ export function EvolutionSection({
           lines.map((line, index) => (
             <Fragment key={`${line.speciesId}:${line.pokemonId ?? ''}`}>
               {index > 0 ? <View style={styles.divider} /> : null}
-              {horizontal && fansOut(line) ? (
-                <RowBranch node={line} context={context} />
-              ) : horizontal ? (
+              {horizontal ? (
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -103,27 +100,10 @@ export function EvolutionSection({
   );
 }
 
-const fansOut = (node: EvolutionLineNode) =>
-  node.children.length >= FAN_OUT && node.children.every((child) => child.children.length === 0);
-
 const nodeKey = (node: EvolutionLineNode) => `${node.speciesId}:${node.pokemonId ?? ''}`;
 
 function RowBranch({ node, context }: { node: EvolutionLineNode; context: Context }) {
   const { children } = node;
-  if (fansOut(node))
-    return (
-      <View style={styles.fan}>
-        <SpeciesCard node={node} context={context} />
-        <View style={styles.fanGrid}>
-          {children.map((child) => (
-            <View key={nodeKey(child)} style={styles.fanItem}>
-              <Conditions node={child} context={context} placement="fan" />
-              <SpeciesCard node={child} context={context} />
-            </View>
-          ))}
-        </View>
-      </View>
-    );
   const branched = children.length > 1;
   return (
     <View style={styles.branchRow}>
@@ -186,7 +166,7 @@ function Conditions({
 }: {
   node: EvolutionLineNode;
   context: Context;
-  placement: 'row' | 'column' | 'tree' | 'fan';
+  placement: 'row' | 'column' | 'tree';
 }) {
   const { t } = useTranslation();
   const texts = evolutionTexts(node.conditions, t, { species: context.speciesName, type: context.typeName });
@@ -211,15 +191,7 @@ function Conditions({
       </View>
     );
   return (
-    <View
-      style={[
-        styles.conditions,
-        placement === 'row'
-          ? styles.conditionsRow
-          : placement === 'fan'
-            ? styles.conditionsFan
-            : styles.conditionsColumn,
-      ]}>
+    <View style={[styles.conditions, placement === 'row' ? styles.conditionsRow : styles.conditionsColumn]}>
       {pills}
       <MaterialCommunityIcons
         name={placement === 'row' ? 'arrow-right' : 'arrow-down'}
@@ -342,23 +314,6 @@ const styles = StyleSheet.create({
     marginTop: -LINE / 2,
     backgroundColor: colors.input,
   },
-  fan: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  fanGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'stretch',
-    gap: spacing.lg,
-    paddingTop: spacing.lg,
-  },
-  fanItem: {
-    width: 200,
-    justifyContent: 'flex-end',
-    gap: spacing.sm,
-  },
   tree: {
     marginTop: spacing.md,
     marginLeft: spacing.xl,
@@ -382,10 +337,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     paddingVertical: spacing.md,
-  },
-  conditionsFan: {
-    flexGrow: 1,
-    justifyContent: 'flex-end',
   },
   conditionsTree: {
     flexDirection: 'row',
