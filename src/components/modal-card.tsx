@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 import { useHover } from './use-hover';
 import { useWebTitle } from './use-web-title';
@@ -160,7 +160,7 @@ export function ModalFooter({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: 'rgba(5, 6, 10, 0.7)',
     alignItems: 'center',
   },
   backdropCentered: {
@@ -172,19 +172,20 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: colors.popover,
+    borderWidth: 1,
     borderColor: colors.border,
+    boxShadow: '0 24px 64px -24px rgba(0, 0, 0, 0.8)',
     overflow: 'hidden',
   },
   cardCentered: {
     maxHeight: '88%',
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
   },
   cardSheet: {
     maxHeight: '92%',
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
   },
   fillCentered: {
     height: '88%',
@@ -207,20 +208,22 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontVariant: ['tabular-nums'],
   },
   title: {
     color: colors.text,
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: 22,
+    fontFamily: fonts.display,
   },
   subtitle: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
   },
   close: {
     width: 36,
     height: 36,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'flex-start',
@@ -231,7 +234,7 @@ const styles = StyleSheet.create({
   closeGlyph: {
     color: colors.textMuted,
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   closeGlyphActive: {
     color: colors.text,
@@ -246,7 +249,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     paddingVertical: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
     borderTopColor: colors.border,
   },
   footerWide: {

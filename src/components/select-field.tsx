@@ -1,8 +1,9 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 import { ModalCard, ModalHeader, useModalLayout } from './modal-card';
 import { TextField } from './text-field';
@@ -40,6 +41,7 @@ export function SelectField<T extends string | number>({
   const { padding, wide } = useModalLayout();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const { hovered, hoverProps } = useHover();
   const selected = options.find((option) => option.value === value);
   const normalized = query.trim().toLowerCase();
   const visible = normalized
@@ -59,7 +61,8 @@ export function SelectField<T extends string | number>({
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={() => setOpen(true)}
-        style={styles.input}
+        {...hoverProps}
+        style={[styles.input, hovered && styles.inputHovered]}
         testID={testID}>
         <View style={styles.inputContent}>
           {selected?.icon}
@@ -67,7 +70,7 @@ export function SelectField<T extends string | number>({
             {selected?.label ?? placeholder}
           </Text>
         </View>
-        <Text style={styles.chevron}>▾</Text>
+        <MaterialCommunityIcons name="chevron-down" size={18} color={colors.textMuted} />
       </Pressable>
       {hint ? <Text style={styles.detail}>{hint}</Text> : null}
       <ModalCard visible={open} onRequestClose={() => setOpen(false)} size="sm">
@@ -148,26 +151,31 @@ const styles = StyleSheet.create({
   label: {
     color: colors.textMuted,
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: fonts.medium,
   },
   input: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.input,
+    borderRadius: radius.md,
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.md,
   },
+  inputHovered: {
+    backgroundColor: colors.surfaceRaised,
+  },
   value: {
     color: colors.text,
-    fontSize: 16,
+    fontFamily: fonts.regular,
+    fontSize: 15,
   },
   placeholder: {
     color: colors.textMuted,
-    fontSize: 16,
+    fontFamily: fonts.regular,
+    fontSize: 15,
   },
   inputContent: {
     flex: 1,
@@ -186,27 +194,23 @@ const styles = StyleSheet.create({
   optionText: {
     flex: 1,
   },
-  chevron: {
-    color: colors.textMuted,
-  },
   list: {
     flexShrink: 1,
   },
   option: {
     paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
   },
   optionHovered: {
     backgroundColor: colors.surfaceRaised,
   },
   optionSelected: {
-    backgroundColor: colors.surfaceRaised,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.accent,
+    backgroundColor: colors.accentTint,
   },
   detail: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 12,
   },
 });

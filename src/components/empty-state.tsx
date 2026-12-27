@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 import { Button } from './button';
 
@@ -29,6 +29,7 @@ const styles = StyleSheet.create({
   },
   message: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 16,
     textAlign: 'center',
   },
