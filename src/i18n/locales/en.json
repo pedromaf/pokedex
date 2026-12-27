@@ -28,6 +28,7 @@
     "closeMenu": "Close menu"
   },
   "settings": {
+    "subtitle": "App and account preferences",
     "assets": {
       "title": "Sprites and sounds",
       "previewHint": "Tap the Pokémon to hear its cry.",

@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Section } from '@/components/section';
 import { type BackupSummary, exportBackup, readBackup, useImportBackup } from '@/data/backup';
 import { type Json } from '@/data/database.types';
-import { colors, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 import { backupFilesSupported, pickTextFile, saveTextFile } from './backup-file';
 
@@ -55,13 +55,16 @@ export function BackupSection() {
   }
 
   return (
-    <Section title={t('settings.backup.title')}>
-      <Text style={styles.hint}>{t('settings.backup.intro')}</Text>
+    <Section
+      title={t('settings.backup.title')}
+      icon="database-export-outline"
+      description={t('settings.backup.intro')}>
       {backupFilesSupported ? (
         <View style={styles.actions}>
           <Button
             label={t('settings.backup.export')}
             variant="secondary"
+            icon="download"
             onPress={() => void runExport()}
             disabled={exporting}
             testID="backup-export"
@@ -69,6 +72,7 @@ export function BackupSection() {
           <Button
             label={t('settings.backup.import')}
             variant="secondary"
+            icon="upload"
             onPress={() => void chooseFile()}
             disabled={importBackup.isPending}
             testID="backup-import"
@@ -105,12 +109,15 @@ const styles = StyleSheet.create({
   },
   hint: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 13,
   },
   ok: {
     color: colors.caught,
+    fontFamily: fonts.medium,
   },
   error: {
     color: colors.accent,
+    fontFamily: fonts.medium,
   },
 });

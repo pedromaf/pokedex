@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { AccountSection } from '@/features/settings/account-section';
@@ -13,21 +13,22 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
 
   return (
-    <Screen title={t('tabs.settings')} size="narrow">
-      <ScrollView contentContainerStyle={styles.content}>
+    <Screen title={t('tabs.settings')} subtitle={t('settings.subtitle')} size="narrow" scroll>
+      <View style={styles.content}>
         <LivingDexSection />
         <AssetsSection />
         <BackupSection />
         <LanguageSection />
         <AccountSection />
-      </ScrollView>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   content: {
-    gap: spacing.xl,
+    gap: spacing.lg,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.xxl,
   },
 });
