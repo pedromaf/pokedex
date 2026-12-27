@@ -425,14 +425,14 @@ isOneToOne: false
                   ]
                 },"saves": {
                   Row: {
-                    "created_at": string,"game_id": number,"id": string,"name": string | null,"trainer_id": string,"trainer_name": string,"updated_at": string,"user_id": string
+                    "created_at": string,"game_id": number,"id": string,"last_opened_at": string,"name": string | null,"trainer_id": string,"trainer_name": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"game_id": number,"id"?: string,"name"?: never,"trainer_id": string,"trainer_name": string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"game_id": number,"id"?: string,"last_opened_at"?: string,"name"?: never,"trainer_id": string,"trainer_name": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"game_id"?: number,"id"?: string,"name"?: never,"trainer_id"?: string,"trainer_name"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"game_id"?: number,"id"?: string,"last_opened_at"?: string,"name"?: never,"trainer_id"?: string,"trainer_name"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -651,6 +651,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"transfer_lock_check":
+{ Args: { "first_box": string,"second_box": string }; Returns: undefined
+                           },
 "update_transfer_session":
 { Args: { "expected_revision": number,"new_moves": Json,"new_renames": Json }; Returns: number
                            }
