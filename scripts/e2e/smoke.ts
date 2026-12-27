@@ -12,7 +12,7 @@ const port = 8095;
 const baseUrl = `http://localhost:${port}`;
 const routes = ['/', '/games', '/living-dex', '/home-dex', '/pokedex', '/storage', '/settings'];
 const forbiddenHosts = ['pokeapi.co', 'raw.githubusercontent.com', 'github.com', 'api.github.com'];
-const darkBackground = 'rgb(14, 16, 20)';
+const darkBackground = 'rgb(11, 12, 17)';
 const email = `e2e-${Date.now()}@example.com`;
 const password = 'e2e-password';
 
@@ -262,9 +262,11 @@ try {
   await page.waitForURL((url) => url.pathname === '/games/save', { timeout: 15000 });
   await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
   await expectAttribute(firstSave(), 'aria-label', 'Ash (456), Emerald');
+  await page.getByTestId('games-platform').click();
   await page.getByTestId('games-platform-switch').click();
   await page.getByTestId('game-emerald').waitFor({ state: 'detached', timeout: 5000 });
   await page.getByTestId('game-firered-switch').waitFor({ timeout: 5000 });
+  await page.getByTestId('games-platform').click();
   await page.getByTestId('games-platform-all').click();
   await firstSave().click();
   await page.waitForURL((url) => url.pathname === '/games/save', { timeout: 15000 });

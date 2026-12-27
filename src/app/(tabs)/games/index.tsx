@@ -16,11 +16,11 @@ import { catalogEntries } from '@/domain/game-catalog';
 import { MAX_SAVES_PER_GAME } from '@/domain/game-limits';
 import { sortSavesByRecent } from '@/domain/save-order';
 import { GameCatalog } from '@/features/games/game-catalog';
-import { SaveCard } from '@/features/games/save-card';
+import { SaveCard, SaveHero } from '@/features/games/save-card';
 import { SaveModal } from '@/features/saves/save-modal';
-import { colors, spacing, useLayout } from '@/theme';
+import { colors, fonts, radius, spacing, useLayout } from '@/theme';
 
-const SAVE_CARD_MIN_WIDTH = 340;
+const SAVE_CARD_MIN_WIDTH = 420;
 
 export default function GamesScreen() {
   const { t } = useTranslation();
@@ -56,33 +56,40 @@ export default function GamesScreen() {
     const game = group?.games.find((candidate) => candidate.id === save.gameId);
     return group && game ? [{ save, group, game }] : [];
   });
+  const [latest, ...others] = mine;
+  const connected = (saveId: string) => (session.data?.saveId === saveId ? connectedTo : null);
   const entries = catalogEntries(groups, new Set(saves.data.map((save) => save.gameId)));
 
   return (
-    <Screen title={t('tabs.games')}>
+    <Screen title={t('tabs.games')} subtitle={t('games.subtitle')}>
       <ScrollView contentContainerStyle={styles.list}>
         <View style={styles.section} testID="games-my-saves">
-          <Text style={styles.title} accessibilityRole="header">
-            {t('games.mySaves')}
-          </Text>
-          {mine.length === 0 ? (
+          <View style={styles.titleRow}>
+            <Text style={styles.title} accessibilityRole="header">
+              {t('games.mySaves')}
+            </Text>
+            {mine.length > 0 ? (
+              <View style={styles.countPill}>
+                <Text style={styles.countText}>{mine.length}</Text>
+              </View>
+            ) : null}
+          </View>
+          {latest ? (
+            <SaveHero {...latest} connectedTo={connected(latest.save.id)} />
+          ) : (
             <Text style={styles.empty} testID="games-no-saves">
               {t('games.emptySaves')}
             </Text>
-          ) : (
+          )}
+          {others.length > 0 ? (
             <View style={[styles.grid, { gap }]}>
-              {mine.map(({ save, group, game }) => (
+              {others.map(({ save, group, game }) => (
                 <View key={save.id} style={{ width: cardWidth }}>
-                  <SaveCard
-                    save={save}
-                    group={group}
-                    game={game}
-                    connectedTo={session.data?.saveId === save.id ? connectedTo : null}
-                  />
+                  <SaveCard save={save} group={group} game={game} connectedTo={connected(save.id)} />
                 </View>
               ))}
             </View>
-          )}
+          ) : null}
         </View>
         <GameCatalog
           entries={entries}
@@ -106,19 +113,37 @@ export default function GamesScreen() {
 
 const styles = StyleSheet.create({
   list: {
-    gap: spacing.xl,
+    gap: spacing.xxl,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.xxl,
   },
   section: {
     gap: spacing.md,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   title: {
     color: colors.text,
+    fontFamily: fonts.displaySemibold,
     fontSize: 18,
-    fontWeight: '700',
+  },
+  countPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceRaised,
+  },
+  countText: {
+    color: colors.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 12,
   },
   empty: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
   },
   grid: {
     flexDirection: 'row',

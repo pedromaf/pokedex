@@ -1,9 +1,9 @@
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
+import { FilterMenu } from '@/components/filter-menu';
 import { SearchField } from '@/components/search-field';
 import { type Save } from '@/data/saves';
 import { type CatalogGame, type GamePlatform } from '@/domain/catalog';
@@ -14,13 +14,15 @@ import {
   catalogPlatforms,
   filterCatalog,
 } from '@/domain/game-catalog';
+import { gameRegion } from '@/domain/game-regions';
 import { GENERATION_NUMERALS } from '@/domain/generations';
-import { colors, spacing, useLayout } from '@/theme';
+import { colors, fonts, spacing, useLayout } from '@/theme';
 
 import { GamePoster } from './game-poster';
 
-const POSTER_MIN_WIDTH = 180;
+const POSTER_MIN_WIDTH = 170;
 const MOBILE_COLUMNS = 2;
+const SEARCH_WIDTH = 384;
 
 type GameCatalogProps = {
   entries: CatalogEntry[];
@@ -42,14 +44,15 @@ export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps
     : MOBILE_COLUMNS;
   const width = Math.floor((contentWidth - gap * (columns - 1)) / columns);
   const visible = filterCatalog(entries, { query, generation, platform });
-  const sections =
-    generation === null
-      ? catalogGenerations(visible).map((id) => ({
-          id,
-          entries: visible.filter(({ group }) => group.generationId === id),
-        }))
-      : [{ id: generation, entries: visible }];
   const numeral = (id: number) => GENERATION_NUMERALS[id - 1] ?? String(id);
+  const sections = catalogGenerations(visible).map((id) => {
+    const sectionEntries = visible.filter(({ group }) => group.generationId === id);
+    return {
+      id,
+      entries: sectionEntries,
+      regions: [...new Set(sectionEntries.map(({ group }) => gameRegion(group)))],
+    };
+  });
 
   const poster = ({ group, game }: CatalogEntry) => {
     const count = saves.filter((save) => save.gameId === game.id).length;
@@ -67,64 +70,75 @@ export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps
     );
   };
 
+  const filters = (
+    <>
+      <View style={desktop ? null : styles.menuMobile}>
+        <FilterMenu
+          label={t('games.filterGeneration')}
+          allLabel={t('games.allGenerations')}
+          value={generation}
+          options={catalogGenerations(entries)
+            .reverse()
+            .map((id) => ({ value: id, label: t('games.generation', { number: numeral(id) }) }))}
+          onChange={setGeneration}
+          testID="games-generation"
+        />
+      </View>
+      <View style={desktop ? null : styles.menuMobile}>
+        <FilterMenu
+          label={t('games.filterPlatform')}
+          allLabel={t('games.allPlatforms')}
+          value={platform}
+          options={catalogPlatforms(entries).map((id) => ({ value: id, label: t(`games.platforms.${id}`) }))}
+          onChange={setPlatform}
+          testID="games-platform"
+        />
+      </View>
+    </>
+  );
+  const count = (
+    <Text style={styles.count} testID="games-count">
+      {t('games.gamesCount', { count: visible.length })}
+    </Text>
+  );
+
   return (
     <View style={styles.catalog} testID="games-catalog">
-      <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">
-          {t('games.catalog')}
-        </Text>
-        <View style={styles.search}>
-          <SearchField
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('games.searchGames')}
-            clearLabel={t('common.clear')}
-            testID="games-search"
-          />
-        </View>
+      <Text style={styles.title} accessibilityRole="header">
+        {t('games.catalog')}
+      </Text>
+      <View style={styles.toolbar}>
+        {desktop ? (
+          <View style={styles.toolbarRow}>
+            <View style={styles.search}>
+              <Search query={query} onChange={setQuery} />
+            </View>
+            {filters}
+            <View style={styles.spacer} />
+            {count}
+          </View>
+        ) : (
+          <>
+            <Search query={query} onChange={setQuery} />
+            <View style={styles.toolbarRow}>{filters}</View>
+            <View style={styles.countMobile}>{count}</View>
+          </>
+        )}
       </View>
-      <FilterRow label={t('games.filterGeneration')}>
-        <Chip
-          label={t('games.all')}
-          selected={generation === null}
-          onPress={() => setGeneration(null)}
-          testID="games-generation-all"
-        />
-        {catalogGenerations(entries)
-          .reverse()
-          .map((id) => (
-            <Chip
-              key={id}
-              label={numeral(id)}
-              selected={generation === id}
-              onPress={() => setGeneration(generation === id ? null : id)}
-              testID={`games-generation-filter-${id}`}
-            />
-          ))}
-      </FilterRow>
-      <FilterRow label={t('games.filterPlatform')}>
-        <Chip
-          label={t('games.all')}
-          selected={platform === null}
-          onPress={() => setPlatform(null)}
-          testID="games-platform-all"
-        />
-        {catalogPlatforms(entries).map((id) => (
-          <Chip
-            key={id}
-            label={t(`games.platformsShort.${id}`)}
-            selected={platform === id}
-            onPress={() => setPlatform(platform === id ? null : id)}
-            testID={`games-platform-${id}`}
-          />
-        ))}
-      </FilterRow>
+      <View style={styles.divider} />
       {visible.length === 0 ? <EmptyState message={t('games.emptyFilter')} /> : null}
       {sections.map((section) => (
         <View key={section.id} style={styles.section} testID={`games-generation-${section.id}`}>
-          {generation === null ? (
+          <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>{t('games.generation', { number: numeral(section.id) })}</Text>
-          ) : null}
+            <Text style={styles.sectionRegions} numberOfLines={1}>
+              {section.regions.join(' · ')}
+            </Text>
+            <View style={styles.sectionLine} />
+            <Text style={styles.sectionCount}>
+              {t('games.gamesCount', { count: section.entries.length })}
+            </Text>
+          </View>
           <View style={[styles.grid, { gap }]}>{section.entries.map(poster)}</View>
         </View>
       ))}
@@ -132,57 +146,87 @@ export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps
   );
 }
 
-function FilterRow({ label, children }: { label: string; children: ReactNode }) {
+function Search({ query, onChange }: { query: string; onChange: (value: string) => void }) {
+  const { t } = useTranslation();
+
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={styles.filterRow}
-      contentContainerStyle={styles.filters}>
-      <Text style={styles.filterLabel}>{label}</Text>
-      {children}
-    </ScrollView>
+    <SearchField
+      value={query}
+      onChangeText={onChange}
+      placeholder={t('games.searchGames')}
+      clearLabel={t('common.clear')}
+      testID="games-search"
+    />
   );
 }
 
 const styles = StyleSheet.create({
   catalog: {
-    gap: spacing.md,
-  },
-  header: {
-    gap: spacing.sm,
+    gap: spacing.lg,
   },
   title: {
     color: colors.text,
+    fontFamily: fonts.displaySemibold,
     fontSize: 18,
-    fontWeight: '700',
   },
-  search: {
-    width: '100%',
-    maxWidth: 420,
+  toolbar: {
+    gap: spacing.sm,
   },
-  filterRow: {
-    flexGrow: 0,
-    flexShrink: 0,
-  },
-  filters: {
+  toolbarRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  filterLabel: {
-    minWidth: 84,
+  search: {
+    width: SEARCH_WIDTH,
+  },
+  menuMobile: {
+    flex: 1,
+  },
+  spacer: {
+    flex: 1,
+  },
+  count: {
     color: colors.textMuted,
-    fontWeight: '600',
+    fontFamily: fonts.regular,
+    fontSize: 13,
+  },
+  countMobile: {
+    alignItems: 'flex-end',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
   },
   section: {
+    gap: spacing.md,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
   },
   sectionTitle: {
+    color: colors.text,
+    fontFamily: fonts.displaySemibold,
+    fontSize: 14,
+  },
+  sectionRegions: {
+    flexShrink: 1,
     color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+  },
+  sectionLine: {
+    flex: 1,
+    height: 1,
+    minWidth: spacing.lg,
+    backgroundColor: colors.border,
+  },
+  sectionCount: {
+    color: colors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 12,
   },
   grid: {
     flexDirection: 'row',

@@ -135,7 +135,6 @@
     "searchGames": "Buscar jogo ou região",
     "filterGeneration": "Geração",
     "filterPlatform": "Plataforma",
-    "all": "Todas",
     "savesCount_one": "{{count}} save",
     "savesCount_other": "{{count}} saves",
     "emptySaves": "Nenhum save ainda. Escolha um jogo no catálogo abaixo para criar o primeiro.",
@@ -151,7 +150,17 @@
       "3ds": "3DS",
       "switch": "Switch",
       "mobile": "Celular"
-    }
+    },
+    "subtitle": "Continue um save de onde parou ou comece um novo pelo catálogo.",
+    "continuePlaying": "Continuar jogando",
+    "continue": "Continuar",
+    "trainerId": "ID {{id}}",
+    "caughtOf": "{{done}} / {{total}} capturados",
+    "notStarted": "Não iniciado",
+    "allGenerations": "Todas as gerações",
+    "allPlatforms": "Todas as plataformas",
+    "gamesCount_one": "{{count}} jogo",
+    "gamesCount_other": "{{count}} jogos"
   },
   "saveForm": {
     "titleNew": "Novo save",
