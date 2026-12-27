@@ -89,7 +89,7 @@ export default function SaveScreen() {
   const header = (
     <View style={styles.header}>
       <Breadcrumb
-        parent={{ label: t('tabs.games'), href: '/games' }}
+        trail={[{ label: t('tabs.games'), href: '/games' }]}
         current={save.name}
         testID="save-breadcrumb"
       />

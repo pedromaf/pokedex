@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { type ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, spacing } from '@/theme';
@@ -7,36 +7,51 @@ import { colors, fonts, spacing } from '@/theme';
 import { BackButton } from './screen';
 import { useHover } from './use-hover';
 
+type Crumb = { label: string; href: string };
+
 type BreadcrumbProps = {
-  parent: { label: string; href: string };
+  trail: readonly Crumb[];
   current: string;
   actions?: ReactNode;
   testID?: string;
 };
 
-export function Breadcrumb({ parent, current, actions, testID }: BreadcrumbProps) {
-  const { hovered, hoverProps } = useHover();
+export function Breadcrumb({ trail, current, actions, testID }: BreadcrumbProps) {
+  const back = trail[trail.length - 1];
 
   return (
     <View style={styles.header}>
-      <BackButton backTo={parent.href} />
+      {back ? <BackButton backTo={back.href} /> : null}
       <View style={styles.crumbs}>
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => router.navigate(parent.href as never)}
-          {...hoverProps}
-          testID={testID}>
-          <Text style={[styles.crumb, hovered && styles.crumbHovered]} numberOfLines={1}>
-            {parent.label}
-          </Text>
-        </Pressable>
-        <Text style={styles.separator}>/</Text>
+        {trail.map((crumb, index) => (
+          <Fragment key={crumb.href}>
+            <CrumbLink crumb={crumb} testID={index === 0 ? testID : undefined} />
+            <Text style={styles.separator}>/</Text>
+          </Fragment>
+        ))}
         <Text style={styles.current} numberOfLines={1}>
           {current}
         </Text>
       </View>
       {actions}
     </View>
+  );
+}
+
+function CrumbLink({ crumb, testID }: { crumb: Crumb; testID?: string }) {
+  const { hovered, hoverProps } = useHover();
+
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.navigate(crumb.href as never)}
+      {...hoverProps}
+      style={styles.link}
+      testID={testID}>
+      <Text style={[styles.crumb, hovered && styles.crumbHovered]} numberOfLines={1}>
+        {crumb.label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -51,6 +66,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    minWidth: 0,
+  },
+  link: {
+    flexShrink: 1,
     minWidth: 0,
   },
   crumb: {
