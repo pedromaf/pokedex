@@ -17,7 +17,7 @@ export function PokemonSprite({ formId, shiny = false, size = 64, accessibilityL
   const { data: manifest } = useAssetManifest();
   const [failed, setFailed] = useState(false);
   const assets = manifest?.forms[String(formId)];
-  const uri = assetUri('sprites', shiny ? assets?.shiny : assets?.sprite);
+  const uri = assetUri(manifest, 'sprites', shiny ? assets?.shiny : assets?.sprite);
 
   if (!uri || failed) {
     return (

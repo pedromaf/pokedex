@@ -16,7 +16,7 @@ type MarkProps = {
 function MarkImage({ name, size = 14, muted = false }: MarkProps & { name: MarkName }) {
   const { data: manifest } = useAssetManifest();
   const [failed, setFailed] = useState<string | null>(null);
-  const uri = assetUri('sprites', manifest?.marks?.[name]);
+  const uri = assetUri(manifest, 'sprites', manifest?.marks?.[name]);
 
   if (!uri || failed === uri) return <View style={{ width: size, height: size }} />;
 

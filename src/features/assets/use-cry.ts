@@ -10,7 +10,7 @@ export function useCry(formId: number) {
   const { cryStyle } = usePreferences();
   const assets = manifest?.forms[String(formId)];
   const path = cryStyle === 'legacy' ? (assets?.cryLegacy ?? assets?.cry) : assets?.cry;
-  const uri = assetUri('cries', path);
+  const uri = assetUri(manifest, 'cries', path);
   const player = useRef<{ uri: string; instance: AudioPlayer } | null>(null);
 
   useEffect(
