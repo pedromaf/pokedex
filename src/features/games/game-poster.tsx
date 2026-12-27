@@ -42,7 +42,7 @@ export function GamePoster({ group, game, width, savesCount, full, onPress }: Ga
             </View>
           ) : null}
         </View>
-        <Text style={styles.name} numberOfLines={2}>
+        <Text style={styles.name} numberOfLines={1}>
           {game.name}
         </Text>
         <Text style={styles.platform} numberOfLines={1}>
