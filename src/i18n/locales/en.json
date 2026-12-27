@@ -20,11 +20,12 @@
     "livingDex": "Living Dex",
     "storage": "Boxes",
     "settings": "Settings",
-    "settingsShort": "Settings",
     "pokedex": "Pokémon Data",
-    "pokedexShort": "Data",
-    "homeDex": "Dex",
-    "livingDexShort": "Living"
+    "homeDex": "Dex"
+  },
+  "navigation": {
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "settings": {
     "assets": {
