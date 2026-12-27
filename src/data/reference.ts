@@ -42,6 +42,7 @@ export type Game = {
   versionGroupSlug: string;
   generationId: number;
   bankCompatible: boolean;
+  offeredAsOrigin: boolean;
   sortOrder: number;
 };
 
@@ -103,14 +104,16 @@ async function fetchReferenceData(): Promise<ReferenceData> {
     fetchAll((from, to) =>
       supabase
         .from('version_groups')
-        .select('id, slug, name, short_name, generation_id, bank_compatible, substitute_ball_id')
+        .select(
+          'id, slug, name, short_name, generation_id, bank_compatible, substitute_ball_id, supports_saves',
+        )
         .order('id')
         .range(from, to),
     ),
     fetchAll((from, to) =>
       supabase
         .from('games')
-        .select('id, slug, name, version_group_id, sort_order, platform')
+        .select('id, slug, name, version_group_id, sort_order, platform, supports_saves')
         .order('id')
         .range(from, to),
     ),
@@ -209,6 +212,7 @@ async function fetchReferenceData(): Promise<ReferenceData> {
         generationId: versionGroup?.generation_id ?? 0,
         bankCompatible:
           (versionGroup?.bank_compatible ?? false) && row.platform !== 'switch' && row.platform !== 'mobile',
+        offeredAsOrigin: row.supports_saves || !(versionGroup?.supports_saves ?? false),
         sortOrder: row.sort_order,
       };
     })
