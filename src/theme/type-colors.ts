@@ -38,3 +38,27 @@ export function typeGlow(slug: string | undefined, alpha: number): string {
   const [r, g, b] = [red, green, blue].map((channel) => Math.round(channel + (255 - channel) * lift));
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
+
+export const LIGHT_TEXT = '#FFFFFF';
+const DARK_TEXT = '#111318';
+
+function luminance(hex: string): number {
+  const weights = [0.2126, 0.7152, 0.0722];
+  return channels(hex).reduce((sum, channel, index) => {
+    const value = channel / 255;
+    const linear = value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    return sum + linear * weights[index];
+  }, 0);
+}
+
+export function contrastRatio(first: string, second: string): number {
+  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+export function typeTextColor(slug: string | undefined): string {
+  const background = typeColor(slug);
+  return contrastRatio(background, LIGHT_TEXT) >= contrastRatio(background, DARK_TEXT)
+    ? LIGHT_TEXT
+    : DARK_TEXT;
+}
