@@ -22,6 +22,10 @@ const GROUP_REGIONS: Record<string, string> = {
   'legends-za': 'Kalos',
 };
 
+export function generationRegion(generationId: number): string {
+  return GENERATION_REGIONS[generationId] ?? '';
+}
+
 export function gameRegion(group: RegionGroup): string {
-  return GROUP_REGIONS[group.slug] ?? GENERATION_REGIONS[group.generationId] ?? '';
+  return GROUP_REGIONS[group.slug] ?? generationRegion(group.generationId);
 }
