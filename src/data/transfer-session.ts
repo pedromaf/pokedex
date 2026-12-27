@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { type BoxRenames, type SessionMove } from '@/domain/transfer-session';
 import { type Connection } from '@/domain/transfer';
@@ -72,8 +72,33 @@ async function fetchSession(): Promise<TransferSession | null> {
   return data ? toSession(data) : null;
 }
 
-export function useTransferSession() {
-  return useQuery({ queryKey: transferSessionKey, queryFn: fetchSession });
+const WATCH_MS = 4000;
+
+const sessionMutations = {
+  predicate: (mutation: { options: { scope?: { id: string } } }) =>
+    mutation.options.scope?.id === 'transfer-session',
+};
+
+async function watchSession(queryClient: QueryClient): Promise<TransferSession | null> {
+  const previous = queryClient.getQueryData<TransferSession | null>(transferSessionKey);
+  if (previous !== undefined && queryClient.isMutating(sessionMutations) > 0) return previous;
+  const next = await fetchSession();
+  if (previous && (next === null || next.saveId !== previous.saveId)) {
+    void queryClient.invalidateQueries({ queryKey: pokemonKey });
+    void queryClient.invalidateQueries({ queryKey: storagesKey });
+    void queryClient.invalidateQueries({ queryKey: saveProgressPrefix });
+  }
+  return next;
+}
+
+export function useTransferSession({ watch = false }: { watch?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: transferSessionKey,
+    queryFn: () => watchSession(queryClient),
+    refetchInterval: watch ? WATCH_MS : false,
+    refetchOnWindowFocus: watch,
+  });
 }
 
 export function useStartTransferSession() {

@@ -13,6 +13,7 @@ type ConfirmDialogProps = {
   confirmLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
+  hideCancel?: boolean;
 };
 
 export function ConfirmDialog({
@@ -22,6 +23,7 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
   onCancel,
+  hideCancel = false,
 }: ConfirmDialogProps) {
   const { t } = useTranslation();
   if (!visible) return null;
@@ -31,15 +33,17 @@ export function ConfirmDialog({
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.message}>{message}</Text>
         <View style={styles.actions}>
-          <View style={styles.action}>
-            <Button
-              label={t('common.cancel')}
-              variant="secondary"
-              onPress={onCancel}
-              block
-              testID="confirm-cancel"
-            />
-          </View>
+          {hideCancel ? null : (
+            <View style={styles.action}>
+              <Button
+                label={t('common.cancel')}
+                variant="secondary"
+                onPress={onCancel}
+                block
+                testID="confirm-cancel"
+              />
+            </View>
+          )}
           <View style={styles.action}>
             <Button label={confirmLabel} onPress={onConfirm} block testID="confirm-accept" />
           </View>

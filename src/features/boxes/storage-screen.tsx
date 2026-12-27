@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -133,6 +133,7 @@ type SessionStep = 'save' | 'cancel';
 type PendingSwap = { pokemon: OwnedPokemon[]; renames: BoxRenames; from: Storage; to: Storage };
 
 const FOCUS_MS = 2500;
+const REDIRECT_MS = 4000;
 
 export function StorageScreen({ scope }: { scope: BoxScope }) {
   const { t } = useTranslation();
@@ -171,7 +172,8 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
   const createDraft = useCreateDraft();
   const deleteDraft = useDeleteDraft();
   const applyDraft = useApplyDraft();
-  const sessionQuery = useTransferSession();
+  const sessionQuery = useTransferSession({ watch: true });
+  const isFocused = useIsFocused();
   const startSession = useStartTransferSession();
   const stageSession = useStageTransferSession();
   const commitSession = useCommitTransferSession();
@@ -231,6 +233,20 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
       ),
     [kind, ownStorageId, storageList],
   );
+  const ownSaveId = kind === null ? current?.save?.id : undefined;
+  const connectedElsewhere =
+    ownSaveId !== undefined &&
+    sessionData?.saveId === ownSaveId &&
+    !startSession.isPending &&
+    !startSession.isSuccess;
+  const leaveToSave = useCallback(() => {
+    if (ownSaveId) router.replace({ pathname: '/games/save', params: { id: ownSaveId } });
+  }, [ownSaveId]);
+  useEffect(() => {
+    if (!connectedElsewhere || !isFocused) return;
+    const timer = setTimeout(leaveToSave, REDIRECT_MS);
+    return () => clearTimeout(timer);
+  }, [connectedElsewhere, isFocused, leaveToSave]);
   const sandbox = useSandbox(scope, current, realPokemon);
   const pokemon = sandbox.view?.pokemon ?? basePokemon;
   const sessionBoxIds = useMemo(
@@ -1165,6 +1181,18 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           setPendingMove(null);
         }}
         onCancel={() => setPendingMove(null)}
+      />
+      <ConfirmDialog
+        visible={connectedElsewhere && isFocused}
+        title={t('boxes.session.redirectTitle')}
+        message={t('boxes.session.redirectMessage', {
+          save: current.save?.name ?? '',
+          storage: t(connection === 'bank' ? 'boxes.bank' : 'boxes.home'),
+        })}
+        confirmLabel={t('boxes.session.redirectNow')}
+        hideCancel
+        onConfirm={leaveToSave}
+        onCancel={leaveToSave}
       />
       <ConfirmDialog
         visible={pendingSwap !== null}

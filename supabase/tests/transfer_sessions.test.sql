@@ -128,24 +128,21 @@ select public.update_transfer_session(
     'from', jsonb_build_object('box', save_box, 'slot', 0), 'to', jsonb_build_object('box', home_box, 'slot', 6))),
   '{}', 1)
 from slots;
-update public.owned_pokemon set slot_index = 1 where id = '00000000-0000-0000-0000-0000000000d3';
-
 select throws_ok(
-  $$ select public.commit_transfer_session(2) $$,
+  $$ update public.owned_pokemon set slot_index = 1 where id = '00000000-0000-0000-0000-0000000000d3' $$,
   'P0001',
   null,
-  'a Pokémon moved outside the session is a conflict'
+  'a Pokémon in a connected save cannot move outside the session'
 );
 
 select lives_ok($$ select public.cancel_transfer_session() $$, 'the session is canceled');
 
 select public.start_transfer_session('00000000-0000-0000-0000-0000000000d1', 'home');
-delete from public.saves where id = '00000000-0000-0000-0000-0000000000d1';
-
-select is(
-  (select count(*)::integer from public.transfer_sessions),
-  0,
-  'deleting the save closes its session'
+select throws_ok(
+  $$ delete from public.saves where id = '00000000-0000-0000-0000-0000000000d1' $$,
+  'P0001',
+  null,
+  'a connected save cannot be deleted'
 );
 
 select * from finish();

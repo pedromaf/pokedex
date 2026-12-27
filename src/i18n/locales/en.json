@@ -237,7 +237,8 @@
       "wrong_connection": "This save connects to the other service: Switch games use HOME, the others use Bank.",
       "game_not_receiving": "This game does not receive Pokémon from outside.",
       "form_not_in_game": "This form does not exist in this game.",
-      "origin_not_in_game": "This game only receives Pokémon from Let's Go or GO."
+      "origin_not_in_game": "This game only receives Pokémon from Let's Go or GO.",
+      "session_locked": "These boxes are connected to a save. Save or cancel the connection first."
     },
     "oneWay": {
       "title": "Send to HOME?",
@@ -446,6 +447,9 @@
         "stale": "The connection changed in another window. The boxes were reloaded.",
         "conflict": "The boxes changed outside the connection. Cancel and connect again.",
         "swapNoRoom": "The boxes have different sizes and a Pokémon would have no slot.",
+      "redirectTitle": "Save connected",
+      "redirectMessage": "{{save}} was just connected to {{storage}}. While the connection is open, the save boxes only change there. You will be taken to the save page.",
+      "redirectNow": "Go now",
         "openBoxesTitle": "Save connected",
         "openBoxesMessage": "{{save}} is connected to {{storage}}. Save or cancel the connection before opening the save's boxes.",
       "openHome": "Go to HOME",

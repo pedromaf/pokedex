@@ -561,6 +561,17 @@ try {
   console.log('checked save boxes');
 
   step = 'transfer session';
+  const { data: homeBoxes } = await admin
+    .from('boxes')
+    .select('id, position, storages!inner(kind), owned_pokemon(id)')
+    .eq('user_id', await userId())
+    .eq('storages.kind', 'home')
+    .gte('position', 2)
+    .lt('position', 30)
+    .order('position');
+  const emptyBox = homeBoxes?.find((box) => box.owned_pokemon.length === 0);
+  if (!emptyBox) throw new Error('no empty HOME box on the first page');
+  await admin.from('owned_pokemon').insert({ user_id: await userId(), form_id: 906, box_id: emptyBox.id, slot_index: 0 });
   await page.getByTestId('save-open-boxes').click();
   await page.getByTestId('connect-to-storage').click();
   await page.waitForURL((url) => url.pathname === '/storage/home', { timeout: 15000 });
@@ -573,17 +584,12 @@ try {
   if ((await pokemonStorage(25))?.kind !== 'save') {
     failures.push('transfer session: Pikachu left the save before saving');
   }
-  const { data: homeBoxes } = await admin
-    .from('boxes')
-    .select('id, position, storages!inner(kind), owned_pokemon(id)')
-    .eq('user_id', await userId())
-    .eq('storages.kind', 'home')
-    .gte('position', 2)
-    .lt('position', 30)
-    .order('position');
-  const emptyBox = homeBoxes?.find((box) => box.owned_pokemon.length === 0);
-  if (!emptyBox) throw new Error('no empty HOME box on the first page');
-  await admin.from('owned_pokemon').insert({ user_id: await userId(), form_id: 906, box_id: emptyBox.id, slot_index: 0 });
+  const outside = await admin
+    .from('owned_pokemon')
+    .insert({ user_id: await userId(), form_id: 1, box_id: emptyBox.id, slot_index: 1 });
+  if (outside.error?.hint !== 'session_locked') {
+    failures.push('transfer session: HOME accepted a change outside the session');
+  }
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByTestId(`home-overview-box-${emptyBox.position}`).waitFor({ timeout: 15000 });
   await page.getByTestId('save-split-box-title').click();

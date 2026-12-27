@@ -18,7 +18,8 @@ export type MoveBlock =
   | 'wrong_connection'
   | 'game_not_receiving'
   | 'form_not_in_game'
-  | 'origin_not_in_game';
+  | 'origin_not_in_game'
+  | 'session_locked';
 
 export type PlacementFacts = {
   formBankCompatible: boolean;
@@ -108,6 +109,7 @@ const knownBlocks: readonly MoveBlock[] = [
   'game_not_receiving',
   'form_not_in_game',
   'origin_not_in_game',
+  'session_locked',
 ];
 
 export function moveBlockFromHint(hint: string | null | undefined): MoveBlock | null {
