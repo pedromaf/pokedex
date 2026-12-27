@@ -1,4 +1,5 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { saveScope } from '@/domain/box-workspace';
 import { type FormProgress, type ProgressMap } from '@/domain/dex';
@@ -18,6 +19,7 @@ export type Save = {
   trainerName: string;
   trainerId: string;
   createdAt: string;
+  lastOpenedAt: string;
 };
 
 export type SaveInput = {
@@ -40,7 +42,7 @@ function refreshSaves(queryClient: QueryClient, removedPokemon = false) {
 async function fetchSaves(): Promise<Save[]> {
   const { data, error } = await supabase
     .from('saves')
-    .select('id, game_id, name, trainer_name, trainer_id, created_at')
+    .select('id, game_id, name, trainer_name, trainer_id, created_at, last_opened_at')
     .order('created_at');
   if (error) throw error;
   return data.map((row) => ({
@@ -50,11 +52,30 @@ async function fetchSaves(): Promise<Save[]> {
     trainerName: row.trainer_name,
     trainerId: row.trainer_id,
     createdAt: row.created_at,
+    lastOpenedAt: row.last_opened_at,
   }));
 }
 
 export function useSaves() {
   return useQuery({ queryKey: savesKey, queryFn: fetchSaves });
+}
+
+export function useTouchSave(saveId: string | undefined) {
+  const queryClient = useQueryClient();
+  const { mutate } = useMutation({
+    mutationFn: async (id: string) => {
+      const openedAt = new Date().toISOString();
+      queryClient.setQueryData<Save[]>(savesKey, (saves) =>
+        saves?.map((save) => (save.id === id ? { ...save, lastOpenedAt: openedAt } : save)),
+      );
+      const { error } = await supabase.from('saves').update({ last_opened_at: openedAt }).eq('id', id);
+      if (error) throw error;
+    },
+  });
+
+  useEffect(() => {
+    if (saveId) mutate(saveId);
+  }, [saveId, mutate]);
 }
 
 export function useCreateSave() {

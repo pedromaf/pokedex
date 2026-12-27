@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
+import { useTouchSave } from '@/data/saves';
 import { useStorages } from '@/data/storage';
 import { type TransferSession, transferSessionKey, useTransferSession } from '@/data/transfer-session';
 import { saveScope } from '@/domain/box-workspace';
@@ -20,6 +21,7 @@ export default function SaveBoxesScreen() {
   const storage = storages.data?.find((candidate) => candidate.save?.id === id);
   const queryClient = useQueryClient();
   const sessionReady = session.data !== undefined || session.isError;
+  useTouchSave(id);
 
   useFocusEffect(
     useCallback(() => {

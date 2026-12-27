@@ -11,7 +11,7 @@ import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
-import { useSaves } from '@/data/saves';
+import { useSaves, useTouchSave } from '@/data/saves';
 import { pokemonInStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import { useTransferSession } from '@/data/transfer-session';
 import { findGroupByGame } from '@/domain/catalog';
@@ -35,6 +35,7 @@ export default function SaveScreen() {
   const owned = useOwnedPokemon();
   const session = useTransferSession({ watch: true });
   const [warning, setWarning] = useState(false);
+  useTouchSave(id);
 
   const save = saves.data?.find((candidate) => candidate.id === id);
   const group = save && catalog.data ? findGroupByGame(catalog.data, save.gameId) : undefined;
