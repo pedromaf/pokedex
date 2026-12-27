@@ -9,7 +9,7 @@ import {
   type PokedataPokemon,
   type PokedataSpecies,
 } from '@/domain/pokedata';
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 import { typeColor } from '@/theme/type-colors';
 
 import { TypeBadge } from './type-badge';
@@ -289,21 +289,19 @@ export function EntriesPanel({ species, common }: { species: PokedataSpecies; co
 
 const styles = StyleSheet.create({
   panel: {
-    gap: spacing.sm,
+    gap: spacing.md,
     flexGrow: 1,
   },
   panelTitle: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    color: colors.text,
+    fontSize: 18,
+    fontFamily: fonts.displaySemibold,
   },
   panelBody: {
     flexGrow: 1,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.lg,
+    borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.sm,
@@ -320,6 +318,7 @@ const styles = StyleSheet.create({
   rowLabel: {
     width: 128,
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 13,
     paddingTop: 1,
   },
@@ -328,6 +327,7 @@ const styles = StyleSheet.create({
   },
   value: {
     color: colors.text,
+    fontFamily: fonts.regular,
     fontSize: 14,
   },
   muted: {
@@ -335,10 +335,11 @@ const styles = StyleSheet.create({
   },
   number: {
     fontVariant: ['tabular-nums'],
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   hint: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
   },
@@ -358,13 +359,14 @@ const styles = StyleSheet.create({
   statLabel: {
     width: 128,
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 13,
   },
   statValue: {
     width: 36,
     color: colors.text,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },
@@ -384,7 +386,7 @@ const styles = StyleSheet.create({
   },
   total: {
     color: colors.text,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
   defenses: {
     flexDirection: 'row',
@@ -406,7 +408,7 @@ const styles = StyleSheet.create({
   defenseTypeLabel: {
     color: '#FFFFFF',
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
   defenseValue: {
     height: 24,
@@ -417,7 +419,7 @@ const styles = StyleSheet.create({
   defenseValueLabel: {
     color: colors.text,
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
   entry: {
     gap: 2,
@@ -428,10 +430,11 @@ const styles = StyleSheet.create({
   entryVersions: {
     color: colors.textMuted,
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   entryText: {
     color: colors.text,
+    fontFamily: fonts.regular,
     fontSize: 14,
     lineHeight: 20,
   },

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { useHover } from '@/components/use-hover';
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 export function openPokedexDetail(speciesId: number, formSlug?: string) {
   router.push(
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
   label: {
     color: colors.accent,
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   hovered: {
     textDecorationLine: 'underline',

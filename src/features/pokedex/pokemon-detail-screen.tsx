@@ -1,9 +1,10 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Chip } from '@/components/chip';
+import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { LoadError } from '@/components/load-error';
 import { LoadingState } from '@/components/loading-state';
@@ -17,7 +18,8 @@ import { type ReferenceData, useReferenceData } from '@/data/reference';
 import { type PokedataPokemon } from '@/domain/pokedata';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
-import { colors, radius, spacing, useLayout } from '@/theme';
+import { colors, fonts, radius, spacing, useLayout } from '@/theme';
+import { typeColor } from '@/theme/type-colors';
 
 import {
   BreedingPanel,
@@ -151,11 +153,13 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
       documentTitle={name}
       subtitle={[nationalLabel(speciesId), data.genus].filter(Boolean).join(' · ')}
       backTo="/pokedex"
+      scroll
       actions={
         <View style={styles.pager}>
           {previous ? (
             <PagerButton
-              label={`‹ ${nationalLabel(previous.id)}`}
+              label={nationalLabel(previous.id)}
+              direction="previous"
               hint={previous.name}
               onPress={() => open(previous.id)}
               testID="pokedex-previous"
@@ -163,7 +167,8 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
           ) : null}
           {next ? (
             <PagerButton
-              label={`${nationalLabel(next.id)} ›`}
+              label={nationalLabel(next.id)}
+              direction="next"
               hint={next.name}
               onPress={() => open(next.id)}
               testID="pokedex-next"
@@ -171,7 +176,7 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
           ) : null}
         </View>
       }>
-      <ScrollView contentContainerStyle={styles.content}>
+      <View style={styles.content}>
         {pokemon ? (
           <>
             <View style={[styles.row, !desktop && styles.column]}>
@@ -215,7 +220,7 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
         {pokemon ? <MovesPanel key={`moves-${pokemon.id}`} pokemon={pokemon} common={common.data} /> : null}
         {pokemon ? <LocationsPanel key={pokemon.id} pokemon={pokemon} common={common.data} /> : null}
         <EntriesPanel species={data} common={common.data} />
-      </ScrollView>
+      </View>
     </Screen>
   );
 }
@@ -237,9 +242,11 @@ function Hero({
 }) {
   const { t } = useTranslation();
   const cry = useCry(formId);
+  const tint = typeColor(types[0]);
 
   return (
     <View style={[styles.hero, wide && styles.heroWide]}>
+      <View style={[styles.heroTint, { backgroundColor: tint }]} />
       {formPicker ? <View style={styles.formPicker}>{formPicker}</View> : null}
       <Pressable
         accessibilityRole="button"
@@ -254,9 +261,10 @@ function Hero({
         ))}
       </View>
       <View style={styles.heroActions}>
-        <Chip
+        <Button
           label={t('settings.assets.playCry')}
-          selected={false}
+          variant="secondary"
+          icon="volume-high"
           onPress={cry.play}
           testID="pokedex-play-cry"
         />
@@ -276,11 +284,13 @@ function Hero({
 function PagerButton({
   label,
   hint,
+  direction,
   onPress,
   testID,
 }: {
   label: string;
   hint: string;
+  direction: 'previous' | 'next';
   onPress: () => void;
   testID: string;
 }) {
@@ -292,13 +302,21 @@ function PagerButton({
       accessibilityLabel={`${label} ${hint}`}
       onPress={onPress}
       {...hoverProps}
-      style={[styles.pagerButton, hovered && styles.pagerButtonHovered]}
+      style={[styles.pagerButton, !desktop && styles.pagerButtonRound, hovered && styles.pagerButtonHovered]}
       testID={testID}>
-      <Text style={styles.pagerLabel}>{label}</Text>
+      {direction === 'previous' ? (
+        <MaterialCommunityIcons name="chevron-left" size={desktop ? 18 : 22} color={colors.textMuted} />
+      ) : null}
       {desktop ? (
-        <Text style={styles.pagerHint} numberOfLines={1}>
-          {hint}
-        </Text>
+        <View style={styles.pagerText}>
+          <Text style={styles.pagerLabel}>{label}</Text>
+          <Text style={styles.pagerHint} numberOfLines={1}>
+            {hint}
+          </Text>
+        </View>
+      ) : null}
+      {direction === 'next' ? (
+        <MaterialCommunityIcons name="chevron-right" size={desktop ? 18 : 22} color={colors.textMuted} />
       ) : null}
     </Pressable>
   );
@@ -306,8 +324,8 @@ function PagerButton({
 
 const styles = StyleSheet.create({
   content: {
-    gap: spacing.lg,
-    paddingBottom: spacing.xxl,
+    gap: spacing.xl,
+    paddingTop: spacing.sm,
   },
   formPicker: {
     alignSelf: 'stretch',
@@ -337,15 +355,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  heroTint: {
+    ...StyleSheet.absoluteFill,
+    opacity: 0.12,
+    pointerEvents: 'none',
   },
   heroWide: {
-    width: 260,
+    width: 280,
     alignSelf: 'flex-start',
-    marginTop: 26,
+    marginTop: 35,
   },
   heroTypes: {
     flexDirection: 'row',
@@ -358,41 +382,58 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   shinyToggle: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: 999,
+    minHeight: 36,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.input,
+    backgroundColor: colors.surface,
     justifyContent: 'center',
   },
   shinyToggleActive: {
     borderColor: colors.shiny,
+    backgroundColor: 'rgba(250, 204, 21, 0.12)',
   },
   pager: {
     flexDirection: 'row',
     gap: spacing.xs,
   },
   pagerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 40,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    alignItems: 'center',
-    maxWidth: 140,
+    borderWidth: 1,
+    borderColor: colors.input,
+    maxWidth: 170,
+  },
+  pagerButtonRound: {
+    width: 40,
+    height: 40,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    justifyContent: 'center',
   },
   pagerButtonHovered: {
-    borderColor: colors.textMuted,
+    backgroundColor: colors.surfaceRaised,
+  },
+  pagerText: {
+    alignItems: 'center',
+    flexShrink: 1,
   },
   pagerLabel: {
     color: colors.text,
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     fontVariant: ['tabular-nums'],
   },
   pagerHint: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 11,
   },
 });

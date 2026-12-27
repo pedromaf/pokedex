@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { SelectField } from '@/components/select-field';
 import { type DamageClass, type PokedataCommon, type PokedataPokemon } from '@/domain/pokedata';
-import { colors, radius, spacing, useLayout } from '@/theme';
+import { colors, fonts, radius, spacing, useLayout } from '@/theme';
 
 import { NoData, Panel } from './detail-panels';
 import { hasMoves, type MoveRow, moveSections } from './moves';
@@ -191,6 +191,7 @@ function MoveTable({
 const styles = StyleSheet.create({
   hint: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
   },
@@ -215,7 +216,7 @@ const styles = StyleSheet.create({
   tableTitle: {
     color: colors.text,
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     marginBottom: spacing.xs,
   },
   row: {
@@ -232,11 +233,12 @@ const styles = StyleSheet.create({
   header: {
     color: colors.textMuted,
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     textTransform: 'uppercase',
   },
   cell: {
     color: colors.text,
+    fontFamily: fonts.regular,
     fontSize: 13,
     fontVariant: ['tabular-nums'],
   },
@@ -247,7 +249,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   moveName: {
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   type: {
     width: 76,
@@ -272,7 +274,7 @@ const styles = StyleSheet.create({
   categoryLabel: {
     color: '#FFFFFF',
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
   compact: {
     flex: 1,
@@ -286,6 +288,7 @@ const styles = StyleSheet.create({
   },
   compactNumbers: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 12,
     fontVariant: ['tabular-nums'],
   },
