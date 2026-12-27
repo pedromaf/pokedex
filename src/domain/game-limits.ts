@@ -37,6 +37,7 @@ export function digitsOnly(value: string): string {
 }
 
 export const MAX_LEVEL = 100;
+export const DEFAULT_LEVEL = 50;
 
 export function levelInput(value: string): string {
   const digits = digitsOnly(value).replace(/^0+/, '');
