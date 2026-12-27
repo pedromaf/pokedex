@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { useDocumentTitle } from '@/components/use-document-title';
-import { colors, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 export function NotFoundScreen() {
   const { t } = useTranslation();
@@ -77,16 +77,22 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 440,
     gap: spacing.md,
+    padding: spacing.xl,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   title: {
     color: colors.text,
-    fontSize: 22,
-    fontWeight: '700',
+    fontFamily: fonts.display,
+    fontSize: 26,
   },
   message: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 15,
     lineHeight: 21,
   },
