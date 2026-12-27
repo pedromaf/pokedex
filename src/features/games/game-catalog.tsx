@@ -104,6 +104,7 @@ export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps
 
   return (
     <View style={styles.catalog} testID="games-catalog">
+      <View style={styles.divider} />
       <Text style={styles.title} accessibilityRole="header">
         {t('games.catalog')}
       </Text>
@@ -125,7 +126,6 @@ export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps
           </>
         )}
       </View>
-      <View style={styles.divider} />
       {visible.length === 0 ? <EmptyState message={t('games.emptyFilter')} /> : null}
       {sections.map((section) => (
         <View key={section.id} style={styles.section} testID={`games-generation-${section.id}`}>
