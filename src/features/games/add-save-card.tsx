@@ -8,7 +8,7 @@ import { colors, fonts, radius, spacing } from '@/theme';
 export function AddSaveCard({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   const { hovered, hoverProps } = useHover();
-  const color = hovered ? colors.text : colors.textMuted;
+  const color = hovered ? colors.accent : colors.textMuted;
 
   return (
     <Pressable
@@ -37,8 +37,8 @@ const styles = StyleSheet.create({
     borderColor: colors.input,
   },
   hovered: {
-    borderColor: colors.textMuted,
-    backgroundColor: colors.surface,
+    borderColor: colors.accent,
+    backgroundColor: colors.accentTint,
   },
   pressed: {
     opacity: 0.7,

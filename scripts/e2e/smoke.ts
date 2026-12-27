@@ -255,6 +255,11 @@ try {
   const firstSave = () => page.getByTestId('games-my-saves').locator('[data-testid^="save-"]').first();
   await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
   await expectAttribute(firstSave(), 'aria-label', 'E2E (12345), Scarlet');
+  await page.getByTestId('games-add-save').click();
+  await page.getByTestId('save-game').waitFor();
+  if (await page.getByTestId('save-trainer-name').isEditable())
+    failures.push('games screen: trainer name editable before choosing a game');
+  await page.getByTestId('save-modal-close').click();
   await page.getByTestId('new-save-emerald').click();
   await page.getByTestId('save-trainer-name').fill('Ash');
   await page.getByTestId('save-trainer-id').fill('456');
