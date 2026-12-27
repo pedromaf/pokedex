@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { digitsOnly, levelInput, parseLevel, trainerNameMaxLength } from './game-limits';
+import {
+  digitsOnly,
+  levelInput,
+  parseLevel,
+  trainerIdFits,
+  trainerIdMaxLength,
+  trainerNameMaxLength,
+} from './game-limits';
 
 describe('digitsOnly', () => {
   it('keeps only the digits of a trainer id', () => {
@@ -37,5 +44,22 @@ describe('trainerNameMaxLength', () => {
   it('allows 12 characters when the game is unknown', () => {
     expect(trainerNameMaxLength(null)).toBe(12);
     expect(trainerNameMaxLength(undefined)).toBe(12);
+  });
+});
+
+describe('trainer id limits', () => {
+  it('allows 5 digits up to 65535 through Generation VI', () => {
+    expect(trainerIdMaxLength(6)).toBe(5);
+    expect(trainerIdFits('65535', 3)).toBe(true);
+    expect(trainerIdFits('00042', 1)).toBe(true);
+    expect(trainerIdFits('65536', 6)).toBe(false);
+    expect(trainerIdFits('123456', 4)).toBe(false);
+  });
+
+  it('allows 6 digits from Generation VII on, or when the game is unknown', () => {
+    expect(trainerIdMaxLength(7)).toBe(6);
+    expect(trainerIdFits('999999', 9)).toBe(true);
+    expect(trainerIdFits('999999', null)).toBe(true);
+    expect(trainerIdFits('', 3)).toBe(true);
   });
 });

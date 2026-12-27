@@ -11,7 +11,8 @@ import { errorHint } from '@/data/storage';
 import {
   digitsOnly,
   MAX_SAVES_PER_GAME,
-  TRAINER_ID_MAX_LENGTH,
+  trainerIdFits,
+  trainerIdMaxLength,
   trainerNameMaxLength,
 } from '@/domain/game-limits';
 import { colors, spacing } from '@/theme';
@@ -78,19 +79,22 @@ function SaveModalContent({
   const [trainerId, setTrainerId] = useState(save?.trainerId ?? '');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const reference = useReferenceData();
-  const nameLimit = trainerNameMaxLength(
-    reference.data?.games.find((candidate) => candidate.id === game.id)?.generationId,
-  );
+  const generationId = reference.data?.games.find((candidate) => candidate.id === game.id)?.generationId;
+  const nameLimit = trainerNameMaxLength(generationId);
+  const idLimit = trainerIdMaxLength(generationId);
+  const idInvalid = !trainerIdFits(trainerId, generationId);
   const nameTooLong = trainerName.trim().length > nameLimit;
   const pending = createSave.isPending || updateSave.isPending || deleteSave.isPending;
-  const valid = trainerName.trim() !== '' && trainerId !== '' && !nameTooLong;
+  const valid = trainerName.trim() !== '' && trainerId !== '' && !nameTooLong && !idInvalid;
   const failure = createSave.error ?? updateSave.error ?? deleteSave.error;
   const error = failure
     ? errorHint(failure) === 'save_limit'
       ? t('games.saveLimitReached', { max: MAX_SAVES_PER_GAME })
       : errorHint(failure) === 'trainer_name_too_long'
         ? t('saveForm.trainerNameTooLong', { max: nameLimit })
-        : t('common.saveError')
+        : errorHint(failure) === 'trainer_id_out_of_range'
+          ? t('saveForm.trainerIdOutOfRange')
+          : t('common.saveError')
     : null;
 
   function submit() {
@@ -119,7 +123,8 @@ function SaveModalContent({
           value={trainerId}
           onChangeText={(value) => setTrainerId(digitsOnly(value))}
           inputMode="numeric"
-          maxLength={TRAINER_ID_MAX_LENGTH}
+          maxLength={idLimit}
+          error={idInvalid ? t('saveForm.trainerIdOutOfRange') : null}
           onSubmitEditing={submit}
           testID="save-trainer-id"
         />
