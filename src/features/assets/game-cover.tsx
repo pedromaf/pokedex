@@ -74,12 +74,11 @@ export function CoverBackdrop({ slug, opacity }: { slug: string; opacity: number
   return (
     <Image
       source={{ uri }}
-      style={[StyleSheet.absoluteFill, { opacity }]}
+      style={[StyleSheet.absoluteFill, { opacity, pointerEvents: 'none' }]}
       contentFit="cover"
       cachePolicy="disk"
       blurRadius={BACKDROP_BLUR}
       recyclingKey={`${uri}-glow`}
-      pointerEvents="none"
     />
   );
 }

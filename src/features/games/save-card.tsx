@@ -49,7 +49,7 @@ export function SaveHero({ save, group, game, connectedTo }: SaveCardProps) {
       ]}
       testID={`save-${save.id}`}>
       <CoverBackdrop slug={game.slug} opacity={0.5} />
-      <View style={styles.heroShade} pointerEvents="none" />
+      <View style={styles.heroShade} />
       <GameCover slug={game.slug} name={game.name} size={coverWidth} radius={radius.lg - 4} />
       <View style={styles.heroBody}>
         <Text style={[styles.heroName, desktop && styles.heroNameDesktop]} numberOfLines={1}>
@@ -150,6 +150,7 @@ const styles = StyleSheet.create({
   },
   heroShade: {
     ...StyleSheet.absoluteFill,
+    pointerEvents: 'none',
     backgroundColor: 'rgba(22, 24, 32, 0.4)',
   },
   heroBody: {
