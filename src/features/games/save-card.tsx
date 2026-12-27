@@ -177,7 +177,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
     marginTop: spacing.md,
-    maxWidth: 576,
   },
   percent: {
     color: colors.text,
@@ -198,7 +197,6 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     flexBasis: 'auto',
     height: 8,
-    maxWidth: 576,
     marginTop: spacing.sm,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
