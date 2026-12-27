@@ -149,12 +149,14 @@ function buildCommon(data: Data): PokedataCommon {
   }
 
   const versionNames = englishNames(data.version_names, 'version_id');
+  const groupGenerations = new Map(data.version_groups.map((row) => [Number(row.id), Number(row.generation_id)]));
   const versions: PokedataCommon['versions'] = {};
   for (const row of data.versions) {
     const id = Number(row.id);
     versions[id] = {
       name: versionNames.get(id) ?? row.identifier,
       versionGroupId: Number(row.version_group_id),
+      generationId: groupGenerations.get(Number(row.version_group_id)) ?? 0,
     };
   }
 
@@ -175,6 +177,7 @@ function buildCommon(data: Data): PokedataCommon {
     versions,
     machines,
     catchable: buildCatchable(data, versions),
+    speciesTypes: {},
   };
 }
 
@@ -433,6 +436,8 @@ export async function buildPokedata(): Promise<Pokedata> {
         .map(pokemonEntry),
     };
   });
+
+  for (const entry of species) common.speciesTypes[entry.id] = entry.pokemon[0]?.types ?? [];
 
   return { common, species };
 }
