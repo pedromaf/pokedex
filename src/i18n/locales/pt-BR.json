@@ -176,7 +176,9 @@
     "confirmDeleteWithPokemon_other": "Confirmar exclusão (apaga o progresso e {{count}} Pokémon das caixas)",
     "openBoxes": "Abrir caixas",
     "trainerNameTooLong": "Neste jogo o nome do treinador tem no máximo {{max}} caracteres.",
-    "trainerIdOutOfRange": "Neste jogo o TID vai de 0 a 65535, com até 5 dígitos."
+    "trainerIdOutOfRange": "Neste jogo o TID vai de 0 a 65535, com até 5 dígitos.",
+    "game": "Jogo",
+    "chooseGame": "Escolha o jogo"
   },
   "dex": {
     "selectorLabel": "Pokédex:",

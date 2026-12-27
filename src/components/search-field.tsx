@@ -1,15 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useIsFocused } from 'expo-router';
-import { type ComponentRef, type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, fonts, radius, spacing, useLayout } from '@/theme';
 
 const webInput = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
-
-export type SearchFieldHandle = {
-  focus: () => void;
-};
 
 type SearchFieldProps = {
   value: string;
@@ -18,7 +14,6 @@ type SearchFieldProps = {
   clearLabel: string;
   shortcut?: boolean;
   testID?: string;
-  ref?: Ref<SearchFieldHandle>;
 };
 
 export function SearchField({
@@ -28,11 +23,9 @@ export function SearchField({
   clearLabel,
   shortcut = false,
   testID,
-  ref,
 }: SearchFieldProps) {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
-  useImperativeHandle(ref, () => ({ focus: () => inputRef.current?.focus() }), []);
   const screenFocused = useIsFocused();
   const shortcutActive = Platform.OS === 'web' && shortcut && screenFocused;
   const { desktop } = useLayout();

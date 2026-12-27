@@ -14,7 +14,7 @@ export function TextField({ label, error, style, onFocus, onBlur, ...props }: Te
   const [focused, setFocused] = useState(false);
 
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, props.editable === false && styles.disabled]}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
@@ -48,6 +48,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 13,
     fontWeight: '600',
+  },
+  disabled: {
+    opacity: 0.4,
   },
   input: {
     color: colors.text,
