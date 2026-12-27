@@ -168,7 +168,8 @@
     "confirmDeleteWithPokemon_one": "Confirm deletion (erases progress and {{count}} Pokémon in its boxes)",
     "confirmDeleteWithPokemon_other": "Confirm deletion (erases progress and {{count}} Pokémon in its boxes)",
     "openBoxes": "Open boxes",
-    "trainerNameTooLong": "This game allows trainer names of up to {{max}} characters."
+    "trainerNameTooLong": "This game allows trainer names of up to {{max}} characters.",
+    "trainerIdOutOfRange": "This game uses trainer IDs from 0 to 65535, up to 5 digits."
   },
   "dex": {
     "selectorLabel": "Pokédex:",
