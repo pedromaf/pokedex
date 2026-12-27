@@ -167,7 +167,8 @@
     "backToGames": "See games",
     "confirmDeleteWithPokemon_one": "Confirm deletion (erases progress and {{count}} Pokémon in its boxes)",
     "confirmDeleteWithPokemon_other": "Confirm deletion (erases progress and {{count}} Pokémon in its boxes)",
-    "openBoxes": "Open boxes"
+    "openBoxes": "Open boxes",
+    "trainerNameTooLong": "This game allows trainer names of up to {{max}} characters."
   },
   "dex": {
     "selectorLabel": "Pokédex:",

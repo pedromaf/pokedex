@@ -5,13 +5,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { ModalBody, ModalCard, ModalFooter, ModalHeader } from '@/components/modal-card';
 import { TextField } from '@/components/text-field';
+import { useReferenceData } from '@/data/reference';
 import { type Save, useCreateSave, useDeleteSave, useUpdateSave } from '@/data/saves';
 import { errorHint } from '@/data/storage';
 import {
   digitsOnly,
   MAX_SAVES_PER_GAME,
   TRAINER_ID_MAX_LENGTH,
-  TRAINER_NAME_MAX_LENGTH,
+  trainerNameMaxLength,
 } from '@/domain/game-limits';
 import { colors, spacing } from '@/theme';
 
@@ -76,13 +77,20 @@ function SaveModalContent({
   const [trainerName, setTrainerName] = useState(save?.trainerName ?? '');
   const [trainerId, setTrainerId] = useState(save?.trainerId ?? '');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const reference = useReferenceData();
+  const nameLimit = trainerNameMaxLength(
+    reference.data?.games.find((candidate) => candidate.id === game.id)?.generationId,
+  );
+  const nameTooLong = trainerName.trim().length > nameLimit;
   const pending = createSave.isPending || updateSave.isPending || deleteSave.isPending;
-  const valid = trainerName.trim() !== '' && trainerId !== '';
+  const valid = trainerName.trim() !== '' && trainerId !== '' && !nameTooLong;
   const failure = createSave.error ?? updateSave.error ?? deleteSave.error;
   const error = failure
     ? errorHint(failure) === 'save_limit'
       ? t('games.saveLimitReached', { max: MAX_SAVES_PER_GAME })
-      : t('common.saveError')
+      : errorHint(failure) === 'trainer_name_too_long'
+        ? t('saveForm.trainerNameTooLong', { max: nameLimit })
+        : t('common.saveError')
     : null;
 
   function submit() {
@@ -100,7 +108,8 @@ function SaveModalContent({
           label={t('saveForm.trainerName')}
           value={trainerName}
           onChangeText={setTrainerName}
-          maxLength={TRAINER_NAME_MAX_LENGTH}
+          maxLength={nameLimit}
+          error={nameTooLong ? t('saveForm.trainerNameTooLong', { max: nameLimit }) : null}
           autoFocus
           onSubmitEditing={submit}
           testID="save-trainer-name"

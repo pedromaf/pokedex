@@ -22,7 +22,7 @@ import {
   parseLevel,
   NICKNAME_MAX_LENGTH,
   TRAINER_ID_MAX_LENGTH,
-  TRAINER_NAME_MAX_LENGTH,
+  trainerNameMaxLength,
 } from '@/domain/game-limits';
 import { ballLabelIsHisuian, ballsForGame, displayedBallId } from '@/domain/balls';
 import { originDexOptions, type OriginPokedex } from '@/domain/origin';
@@ -192,6 +192,8 @@ function PokemonDetailsForm({
   const chooseGender = form?.gender === null && genderRate > 0 && genderRate < 8;
   const canGigantamax = form !== undefined && reference.gigantamaxSpecies.has(form.speciesId);
   const originGame = reference.games.find((game) => game.id === originGameId);
+  const otLimit = trainerNameMaxLength(originGame?.generationId);
+  const otTooLong = otName.trim().length > otLimit;
   const alphaAllowed =
     form !== undefined &&
     reference.alphaSpecies.has(form.speciesId) &&
@@ -413,7 +415,8 @@ function PokemonDetailsForm({
           label={t('boxes.pokemon.otName')}
           value={otName}
           onChangeText={setOtName}
-          maxLength={TRAINER_NAME_MAX_LENGTH}
+          maxLength={otLimit}
+          error={otTooLong ? t('saveForm.trainerNameTooLong', { max: otLimit }) : null}
         />
       ),
     },
@@ -533,11 +536,17 @@ function PokemonDetailsForm({
           <>
             {sideActions}
             <View style={styles.spacer} />
-            <Button label={t('common.save')} onPress={save} testID="pokemon-save" />
+            <Button label={t('common.save')} onPress={save} disabled={otTooLong} testID="pokemon-save" />
           </>
         ) : (
           <View style={styles.spacer}>
-            <Button label={t('common.save')} onPress={save} block testID="pokemon-save" />
+            <Button
+              label={t('common.save')}
+              onPress={save}
+              disabled={otTooLong}
+              block
+              testID="pokemon-save"
+            />
           </View>
         )}
       </ModalFooter>
