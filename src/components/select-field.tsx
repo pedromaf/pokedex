@@ -25,6 +25,7 @@ type SelectFieldProps<T extends string | number> = {
   clearable?: boolean;
   hint?: string;
   required?: boolean;
+  error?: string | null;
   testID?: string;
 };
 
@@ -37,6 +38,7 @@ export function SelectField<T extends string | number>({
   clearable = true,
   hint,
   required,
+  error,
   testID,
 }: SelectFieldProps<T>) {
   const { t } = useTranslation();
@@ -67,7 +69,7 @@ export function SelectField<T extends string | number>({
         accessibilityLabel={label}
         onPress={() => setOpen(true)}
         {...hoverProps}
-        style={[styles.input, hovered && styles.inputHovered]}
+        style={[styles.input, hovered && styles.inputHovered, error ? styles.invalid : null]}
         testID={testID}>
         <View style={styles.inputContent}>
           {selected?.icon}
@@ -78,6 +80,11 @@ export function SelectField<T extends string | number>({
         <MaterialCommunityIcons name="chevron-down" size={18} color={colors.textMuted} />
       </Pressable>
       {hint ? <Text style={styles.detail}>{hint}</Text> : null}
+      {error ? (
+        <Text style={styles.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
       <ModalCard visible={open} onRequestClose={() => setOpen(false)} size="sm">
         <ModalHeader title={label} onClose={() => setOpen(false)}>
           {options.length > 12 ? (
@@ -176,6 +183,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.md,
+  },
+  invalid: {
+    borderColor: colors.accent,
+  },
+  error: {
+    color: colors.accent,
+    fontFamily: fonts.regular,
+    fontSize: 12,
   },
   inputHovered: {
     backgroundColor: colors.surfaceRaised,

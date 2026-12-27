@@ -213,13 +213,14 @@ function PokemonDetailsForm({
     ? reference.games.filter(
         (game) =>
           game.id === pokemon.originGameId ||
-          canOriginateIn(
-            { id: form.id, speciesId: form.speciesId, regional: form.kind === 'regional' },
-            game.versionGroupId,
-            availability,
-          ),
+          (game.offeredAsOrigin &&
+            canOriginateIn(
+              { id: form.id, speciesId: form.speciesId, regional: form.kind === 'regional' },
+              game.versionGroupId,
+              availability,
+            )),
       )
-    : reference.games;
+    : reference.games.filter((game) => game.id === pokemon.originGameId || game.offeredAsOrigin);
   const inSave = saveGame !== undefined;
   const dexOptionsFor = (versionGroupId: number | undefined) =>
     versionGroupId !== undefined && form
@@ -241,6 +242,7 @@ function PokemonDetailsForm({
   const dexValue = useNational ? NATIONAL_DEX : (chosenDex ?? dexOptions[0]?.id ?? null);
   const missing = {
     level: parseLevel(level) === null,
+    origin: originGameId === null,
     gender: chooseGender && gender === null,
     ball: ballId === null,
     otName: otName.trim() === '',
@@ -396,6 +398,9 @@ function PokemonDetailsForm({
           label={t('boxes.pokemon.origin')}
           value={originGameId}
           placeholder={t('boxes.pokemon.notSet')}
+          clearable={false}
+          required
+          error={requiredError('origin')}
           options={originGames.map((game) => ({
             value: game.id,
             label: game.name,
