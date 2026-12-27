@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useHover } from '@/components/use-hover';
 import { type Save } from '@/data/saves';
 import { type CatalogGame, type CatalogGroup } from '@/domain/catalog';
+import { gameRegion } from '@/domain/game-regions';
 import { GameCover } from '@/features/assets/game-cover';
 import { useSaveSummary } from '@/features/dex/use-save-summary';
 import { colors, radius, spacing } from '@/theme';
@@ -46,8 +47,8 @@ export function SaveCard({ save, group, game, connectedTo }: SaveCardProps) {
         <Text style={styles.game} numberOfLines={1}>
           {game.name} · {t(`games.platforms.${game.platform}`)}
         </Text>
-        <Text style={styles.dexes} numberOfLines={1}>
-          {group.pokedexes.map((dex) => dex.name).join(' · ')}
+        <Text style={styles.region} numberOfLines={1}>
+          {gameRegion(group)}
         </Text>
         <View style={styles.track}>
           <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
@@ -104,7 +105,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 13,
   },
-  dexes: {
+  region: {
     color: colors.textMuted,
     fontSize: 12,
   },

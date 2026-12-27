@@ -1,9 +1,8 @@
 import { router } from 'expo-router';
-import { type ComponentRef, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/button';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Notice, useNotice } from '@/components/notice';
@@ -32,8 +31,6 @@ export default function GamesScreen() {
   const { desktop, contentWidth } = useLayout();
   const [creating, setCreating] = useState<CatalogGame | null>(null);
   const notice = useNotice();
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const catalogTop = useRef(0);
 
   if (catalog.error || saves.error)
     return (
@@ -62,17 +59,8 @@ export default function GamesScreen() {
   const entries = catalogEntries(groups, new Set(saves.data.map((save) => save.gameId)));
 
   return (
-    <Screen
-      title={t('tabs.games')}
-      actions={
-        <Button
-          label={t('games.newSave')}
-          variant="secondary"
-          onPress={() => scroll.current?.scrollTo({ y: catalogTop.current, animated: true })}
-          testID="games-new-save"
-        />
-      }>
-      <ScrollView ref={scroll} contentContainerStyle={styles.list}>
+    <Screen title={t('tabs.games')}>
+      <ScrollView contentContainerStyle={styles.list}>
         <View style={styles.section} testID="games-my-saves">
           <Text style={styles.title} accessibilityRole="header">
             {t('games.mySaves')}
@@ -96,14 +84,12 @@ export default function GamesScreen() {
             </View>
           )}
         </View>
-        <View onLayout={(event) => (catalogTop.current = event.nativeEvent.layout.y)}>
-          <GameCatalog
-            entries={entries}
-            saves={saves.data}
-            onPick={setCreating}
-            onFull={() => notice.show(t('games.saveLimitReached', { max: MAX_SAVES_PER_GAME }))}
-          />
-        </View>
+        <GameCatalog
+          entries={entries}
+          saves={saves.data}
+          onPick={setCreating}
+          onFull={() => notice.show(t('games.saveLimitReached', { max: MAX_SAVES_PER_GAME }))}
+        />
       </ScrollView>
       <Notice message={notice.message} />
       <SaveModal

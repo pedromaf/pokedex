@@ -1,4 +1,5 @@
 import { type CatalogGame, type CatalogGroup, type GamePlatform } from './catalog';
+import { gameRegion } from './game-regions';
 import { normalizeSearch } from './search';
 
 export type CatalogEntry = { group: CatalogGroup; game: CatalogGame };
@@ -27,7 +28,7 @@ export function filterCatalog(entries: readonly CatalogEntry[], filter: CatalogF
       (filter.generation === null || group.generationId === filter.generation) &&
       (filter.platform === null || game.platform === filter.platform) &&
       (!query ||
-        [game.name, ...group.pokedexes.map((dex) => dex.name)].some((text) =>
+        [game.name, gameRegion(group), ...group.pokedexes.map((dex) => dex.name)].some((text) =>
           normalizeSearch(text).includes(query),
         )),
   );
