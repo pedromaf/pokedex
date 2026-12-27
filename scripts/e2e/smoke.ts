@@ -497,6 +497,15 @@ try {
   await expectSignedIn();
   console.log('checked sign in');
 
+  step = 'mobile drawer';
+  await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
+  await page.getByTestId('app-bar-menu').click();
+  await page.getByTestId('app-drawer').waitFor({ timeout: 15000 });
+  await page.getByTestId('sidebar-settings').click();
+  await page.getByTestId('account-email').waitFor({ timeout: 15000 });
+  await page.getByTestId('app-drawer').waitFor({ state: 'detached', timeout: 15000 });
+  console.log('checked mobile drawer');
+
   step = 'desktop sidebar';
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
