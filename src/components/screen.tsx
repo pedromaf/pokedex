@@ -89,7 +89,7 @@ export function ScreenHeader({ title, subtitle, backTo, actions }: ScreenHeaderP
   );
 }
 
-function BackButton({ backTo }: { backTo: string }) {
+export function BackButton({ backTo }: { backTo: string }) {
   const { t } = useTranslation();
   const { hovered, hoverProps } = useHover();
 

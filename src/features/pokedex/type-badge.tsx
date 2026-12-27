@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fonts, radius } from '@/theme';
+import { fonts, radius, spacing } from '@/theme';
 import { typeColor } from '@/theme/type-colors';
 
 export function TypeBadge({ slug, compact = false }: { slug: string; compact?: boolean }) {
@@ -25,9 +25,9 @@ const styles = StyleSheet.create({
     minWidth: 72,
   },
   compact: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    minWidth: 0,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    minWidth: 64,
   },
   label: {
     color: '#FFFFFF',
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
   },
   compactLabel: {
-    fontFamily: fonts.regular,
-    fontSize: 11,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
   },
 });
