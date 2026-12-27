@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, type ContentSize, contentMaxWidth, spacing, useLayout } from '@/theme';
+import { colors, type ContentSize, contentMaxWidth, fonts, spacing, useLayout } from '@/theme';
 
 import { useDocumentTitle } from './use-document-title';
 import { useHover } from './use-hover';
@@ -40,7 +40,7 @@ export function Screen({
               <View style={styles.titles}>
                 {title ? (
                   <Text
-                    style={[styles.title, backTo && styles.titleCompact, desktop && styles.titleDesktop]}
+                    style={[styles.title, desktop && styles.titleDesktop, backTo && styles.titleCompact]}
                     numberOfLines={1}>
                     {title}
                   </Text>
@@ -100,9 +100,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   headerDesktop: {
+    paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
   back: {
     width: 36,
@@ -124,16 +123,20 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '700',
+    fontFamily: fonts.display,
+    fontSize: 30,
+    letterSpacing: -0.5,
   },
   titleCompact: {
-    fontSize: 22,
-  },
-  titleDesktop: {
     fontSize: 24,
   },
+  titleDesktop: {
+    fontSize: 36,
+  },
   subtitle: {
+    marginTop: 2,
     color: colors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 14,
   },
 });

@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
+
+import { useHover } from './use-hover';
 
 type ChipProps = {
   label: string;
@@ -10,13 +12,21 @@ type ChipProps = {
 };
 
 export function Chip({ label, selected, onPress, testID }: ChipProps) {
+  const { hovered, hoverProps } = useHover();
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      {...hoverProps}
       testID={testID}
-      style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}>
+      style={({ pressed }) => [
+        styles.chip,
+        hovered && styles.hovered,
+        selected && styles.selected,
+        pressed && styles.pressed,
+      ]}>
       <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
     </Pressable>
   );
@@ -25,14 +35,17 @@ export function Chip({ label, selected, onPress, testID }: ChipProps) {
 const styles = StyleSheet.create({
   chip: {
     paddingVertical: spacing.xs + 2,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    paddingHorizontal: spacing.md + 2,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.input,
     backgroundColor: colors.surface,
   },
-  selected: {
+  hovered: {
     backgroundColor: colors.surfaceRaised,
+  },
+  selected: {
+    backgroundColor: colors.accentTint,
     borderColor: colors.accent,
   },
   pressed: {
@@ -40,7 +53,8 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.textMuted,
-    fontWeight: '500',
+    fontFamily: fonts.medium,
+    fontSize: 14,
   },
   selectedLabel: {
     color: colors.text,
