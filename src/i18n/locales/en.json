@@ -557,6 +557,7 @@
     "searchSpecies": "Search every copy in HOME"
   },
   "dashboard": {
+    "subtitle": "Your progress at a glance",
     "livingDex": "Living Dex",
     "normal": "Normal",
     "shiny": "Shiny",
