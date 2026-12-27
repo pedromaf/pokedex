@@ -738,7 +738,8 @@
       "train": "Golpes disponíveis"
     },
     "form": "Forma",
-    "game": "Jogo"
+    "game": "Jogo",
+    "subtitle": "Tipos, atributos, evolução, golpes e onde encontrar cada Pokémon."
   },
   "homeDex": {
     "subtitle": "Registros do HOME. A National conta qualquer cópia no HOME; a dex de cada jogo só conta cópias cujo jogo de origem é aquele jogo.",
