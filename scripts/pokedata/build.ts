@@ -27,6 +27,8 @@ const tables = [
   'ability_names',
   'ability_prose',
   'pokemon_evolution',
+  'pokemon_forms',
+  'regions',
   'evolution_triggers',
   'pokemon_species_flavor_text',
   'pokemon_moves',
@@ -178,11 +180,16 @@ function buildCommon(data: Data): PokedataCommon {
     machines,
     catchable: buildCatchable(data, versions),
     speciesTypes: {},
+    varieties: {},
   };
 }
 
 function evolutionConditions(rows: CsvRow[], data: Data, names: NameMaps): PokedataEvolutionCondition[] {
   const triggers = new Map(data.evolution_triggers.map((row) => [row.id, row.identifier]));
+  const variety = (formId: string) => {
+    const pokemonId = names.formPokemon.get(Number(formId));
+    return pokemonId !== undefined && !names.defaultPokemon.has(pokemonId) ? pokemonId : null;
+  };
   const seen = new Set<string>();
   const conditions: PokedataEvolutionCondition[] = [];
   for (const row of rows) {
@@ -216,6 +223,9 @@ function evolutionConditions(rows: CsvRow[], data: Data, names: NameMaps): Poked
     set('minMoveCount', numberOrNull(row.minimum_move_count));
     set('minSteps', numberOrNull(row.minimum_steps));
     set('minDamageTaken', numberOrNull(row.minimum_damage_taken));
+    set('fromPokemon', row.required_pokemon_form_id ? variety(row.required_pokemon_form_id) : null);
+    set('toPokemon', row.evolved_pokemon_form_id ? variety(row.evolved_pokemon_form_id) : null);
+    set('region', row.region_id ? (names.regions.get(Number(row.region_id)) ?? null) : null);
     const key = JSON.stringify(condition);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -228,6 +238,9 @@ type NameMaps = {
   items: Map<number, string>;
   moves: Map<number, string>;
   locations: Map<number, string>;
+  regions: Map<number, string>;
+  formPokemon: Map<number, number>;
+  defaultPokemon: Set<number>;
 };
 
 function buildEvolutionTrees(data: Data, names: NameMaps): Map<number, PokedataEvolutionNode> {
@@ -361,6 +374,11 @@ export async function buildPokedata(): Promise<Pokedata> {
     items: englishNames(data.item_names, 'item_id'),
     moves: englishNames(data.move_names, 'move_id'),
     locations: englishNames(data.location_names, 'location_id'),
+    regions: new Map(
+      data.regions.map((row) => [Number(row.id), row.identifier[0].toUpperCase() + row.identifier.slice(1)]),
+    ),
+    formPokemon: new Map(data.pokemon_forms.map((row) => [Number(row.id), Number(row.pokemon_id)])),
+    defaultPokemon: new Set(data.pokemon.filter((row) => row.is_default === '1').map((row) => Number(row.id))),
   };
   const evolution = buildEvolutionTrees(data, names);
   const encounters = buildEncounters(data);
@@ -437,7 +455,11 @@ export async function buildPokedata(): Promise<Pokedata> {
     };
   });
 
-  for (const entry of species) common.speciesTypes[entry.id] = entry.pokemon[0]?.types ?? [];
+  for (const entry of species) {
+    common.speciesTypes[entry.id] = entry.pokemon[0]?.types ?? [];
+    for (const pokemon of entry.pokemon)
+      if (!pokemon.isDefault) common.varieties[pokemon.id] = { slug: pokemon.slug, types: pokemon.types };
+  }
 
   return { common, species };
 }
