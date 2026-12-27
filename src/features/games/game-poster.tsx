@@ -7,8 +7,6 @@ import { gameRegion } from '@/domain/game-regions';
 import { GameCover } from '@/features/assets/game-cover';
 import { colors, radius, spacing } from '@/theme';
 
-const NAME_LINE_HEIGHT = 18;
-
 type GamePosterProps = {
   group: CatalogGroup;
   game: CatalogGame;
@@ -45,7 +43,7 @@ export function GamePoster({ group, game, width, savesCount, full, onPress }: Ga
             </View>
           ) : null}
         </View>
-        <Text style={styles.name} numberOfLines={2}>
+        <Text style={styles.name} numberOfLines={1} testID={`game-name-${game.slug}`}>
           {game.name}
         </Text>
         <Text style={styles.platform} numberOfLines={1}>
@@ -93,10 +91,8 @@ const styles = StyleSheet.create({
   },
   name: {
     marginTop: spacing.xs,
-    height: NAME_LINE_HEIGHT * 2,
     color: colors.text,
     fontSize: 14,
-    lineHeight: NAME_LINE_HEIGHT,
     fontWeight: '700',
   },
   platform: {

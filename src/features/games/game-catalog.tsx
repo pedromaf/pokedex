@@ -19,8 +19,8 @@ import { colors, spacing, useLayout } from '@/theme';
 
 import { GamePoster } from './game-poster';
 
-const POSTER_MIN_WIDTH = 140;
-const MOBILE_COLUMNS = 3;
+const POSTER_MIN_WIDTH = 180;
+const MOBILE_COLUMNS = 2;
 
 type GameCatalogProps = {
   entries: CatalogEntry[];
@@ -90,15 +90,17 @@ export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps
           onPress={() => setGeneration(null)}
           testID="games-generation-all"
         />
-        {catalogGenerations(entries).map((id) => (
-          <Chip
-            key={id}
-            label={numeral(id)}
-            selected={generation === id}
-            onPress={() => setGeneration(generation === id ? null : id)}
-            testID={`games-generation-filter-${id}`}
-          />
-        ))}
+        {catalogGenerations(entries)
+          .reverse()
+          .map((id) => (
+            <Chip
+              key={id}
+              label={numeral(id)}
+              selected={generation === id}
+              onPress={() => setGeneration(generation === id ? null : id)}
+              testID={`games-generation-filter-${id}`}
+            />
+          ))}
       </FilterRow>
       <FilterRow label={t('games.filterPlatform')}>
         <Chip
