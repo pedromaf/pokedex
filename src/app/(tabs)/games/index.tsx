@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
@@ -61,8 +61,12 @@ export default function GamesScreen() {
   const entries = catalogEntries(groups, new Set(saves.data.map((save) => save.gameId)));
 
   return (
-    <Screen title={t('tabs.games')} subtitle={t('games.subtitle')}>
-      <ScrollView contentContainerStyle={styles.list}>
+    <Screen
+      title={t('tabs.games')}
+      subtitle={t('games.subtitle')}
+      scroll
+      overlay={<Notice message={notice.message} />}>
+      <View style={styles.list}>
         <View style={styles.section} testID="games-my-saves">
           <View style={styles.titleRow}>
             <Text style={styles.title} accessibilityRole="header">
@@ -97,8 +101,7 @@ export default function GamesScreen() {
           onPick={setCreating}
           onFull={() => notice.show(t('games.saveLimitReached', { max: MAX_SAVES_PER_GAME }))}
         />
-      </ScrollView>
-      <Notice message={notice.message} />
+      </View>
       <SaveModal
         game={creating}
         onClose={() => setCreating(null)}
