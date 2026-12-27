@@ -138,8 +138,16 @@ function MenuItem({ label, detail, selected, onPress, testID }: MenuItemProps) {
       accessibilityState={{ selected }}
       onPress={onPress}
       {...hoverProps}
-      style={[styles.item, hovered && styles.itemHovered]}
+      style={[
+        styles.item,
+        hovered && styles.itemHovered,
+        selected && styles.itemSelectedBackground,
+        selected && hovered && styles.itemSelectedHovered,
+      ]}
       testID={testID}>
+      <View style={styles.check}>
+        {selected ? <MaterialCommunityIcons name="check" size={16} color={colors.accent} /> : null}
+      </View>
       <View style={styles.itemText}>
         <Text style={[styles.itemLabel, selected && styles.itemSelected]} numberOfLines={1}>
           {label}
@@ -150,7 +158,6 @@ function MenuItem({ label, detail, selected, onPress, testID }: MenuItemProps) {
           </Text>
         ) : null}
       </View>
-      {selected ? <MaterialCommunityIcons name="check" size={16} color={colors.accent} /> : null}
     </Pressable>
   );
 }
@@ -197,17 +204,27 @@ const styles = StyleSheet.create({
     minHeight: ITEM_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: spacing.sm,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.md,
     borderRadius: radius.sm,
   },
   itemHovered: {
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.hover,
+  },
+  itemSelectedBackground: {
+    backgroundColor: colors.accentTint,
+  },
+  itemSelectedHovered: {
+    backgroundColor: colors.accentTintHovered,
+  },
+  check: {
+    width: 16,
+    alignItems: 'center',
   },
   itemText: {
-    flexShrink: 1,
+    flex: 1,
   },
   itemLabel: {
     color: colors.textMuted,

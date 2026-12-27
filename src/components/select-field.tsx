@@ -138,7 +138,12 @@ function Option({
       onPress={onPress}
       testID={testID}
       {...hoverProps}
-      style={[styles.option, hovered && styles.optionHovered, selected && styles.optionSelected]}>
+      style={[
+        styles.option,
+        hovered && styles.optionHovered,
+        selected && styles.optionSelected,
+        selected && hovered && styles.optionSelectedHovered,
+      ]}>
       {children}
     </Pressable>
   );
@@ -203,10 +208,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   optionHovered: {
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.hover,
   },
   optionSelected: {
     backgroundColor: colors.accentTint,
+  },
+  optionSelectedHovered: {
+    backgroundColor: colors.accentTintHovered,
   },
   detail: {
     color: colors.textMuted,
