@@ -12,12 +12,15 @@ const webInput = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : 
 
 export function TextField({ label, error, style, onFocus, onBlur, ...props }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
+  const disabled = props.editable === false;
 
   return (
-    <View style={[styles.field, props.editable === false && styles.disabled]}>
+    <View style={[styles.field, disabled && styles.disabled]}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
+        aria-disabled={disabled}
+        focusable={!disabled}
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.accent}
         style={[styles.input, webInput, focused && styles.focused, error ? styles.invalid : null, style]}
@@ -51,6 +54,7 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.4,
+    pointerEvents: 'none',
   },
   input: {
     color: colors.text,
