@@ -57,6 +57,7 @@ import {
   syncConnection,
   tabCount,
 } from '@/domain/box-workspace';
+import { defaultBallId } from '@/domain/balls';
 import { moveBoxes } from '@/domain/box-order';
 import { isFilterActive, searchStorage } from '@/domain/box-search';
 import {
@@ -66,6 +67,7 @@ import {
   occupiedInBox,
   planGroupMove,
 } from '@/domain/group-move';
+import { DEFAULT_LEVEL } from '@/domain/game-limits';
 import { applyMove, findAt, firstFreeSlotInBox, type SlotRef } from '@/domain/layout';
 import { originDexOptions } from '@/domain/origin';
 import { diffDraft } from '@/domain/sandbox';
@@ -1128,12 +1130,13 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
               formId,
               isShiny,
               target: adding.target,
+              level: DEFAULT_LEVEL,
+              ballId: defaultBallId(referenceData.balls),
               ...(addingGame ? { originGameId: addingGame.id, originPokedexId: saveDex?.id ?? null } : {}),
               ...(save
                 ? {
                     otName: save.trainerName,
                     otId: save.trainerId,
-                    ballId: referenceData.balls.find((ball) => ball.slug === 'poke-ball')?.id ?? null,
                   }
                 : {}),
             },
