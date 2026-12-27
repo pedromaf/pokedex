@@ -617,7 +617,9 @@
       "entries": "Entradas da Pokédex",
       "evolution": "Evolução",
       "moves": "Golpes",
-      "locations": "Onde encontrar"
+      "locations": "Onde encontrar",
+      "abilities": "Habilidades",
+      "regionalNumbers": "Números nas Pokédex regionais"
     },
     "fields": {
       "national": "Nº nacional",
@@ -635,7 +637,8 @@
       "growthRate": "Crescimento",
       "eggGroups": "Grupos de ovo",
       "gender": "Gênero",
-      "eggCycles": "Ciclos de ovo"
+      "eggCycles": "Ciclos de ovo",
+      "baseStatTotal": "Total de atributos"
     },
     "genderless": "Sem gênero",
     "genderRatio": "{{male}}% ♂ · {{female}}% ♀",
@@ -648,7 +651,7 @@
       "speed": "Velocidade",
       "total": "Total"
     },
-    "defensesHint": "Multiplicador do dano recebido de cada tipo de golpe.",
+    "defensesHint": "Dano recebido por tipo de golpe",
     "evolution": {
       "none": "Este Pokémon não evolui.",
       "triggers": {
@@ -700,15 +703,16 @@
       "more_other": "+{{count}} variações"
     },
     "locations": {
-      "hint": "Lugares onde dá para encontrar ou receber este Pokémon em cada jogo. Os dados vêm da PokeAPI e cobrem até Sword/Shield e suas DLCs; jogos sem dados não aparecem.",
+      "hint": "Cobre os jogos até Sword/Shield e suas DLCs. Jogos sem dados não aparecem.",
       "level": "Nv. {{level}}",
       "levels": "Nv. {{min}}–{{max}}",
       "chance": "{{chance}}% de chance",
       "japanese": "{{name}} (Japão)",
-      "showAll": "Mostrar todos ({{count}})"
+      "count_one": "{{count}} local em {{game}}",
+      "count_other": "{{count}} locais em {{game}}"
     },
     "moves": {
-      "hint": "Golpes que este Pokémon aprende em cada jogo. Os nomes seguem os dados oficiais em inglês; poder, precisão e PP são os valores atuais.",
+      "hint": "Poder, precisão e PP são os valores atuais. Os nomes seguem os dados oficiais em inglês.",
       "levelUp": "Por nível",
       "machine": "Por MT, MO e DT",
       "egg": "Golpes de ovo",
@@ -735,11 +739,46 @@
         "TR": "DT"
       },
       "reminder": "Com o Relembrador",
-      "train": "Golpes disponíveis"
+      "train": "Golpes disponíveis",
+      "search": "Buscar golpe ou tipo",
+      "noResults": "Nenhum golpe encontrado.",
+      "tabs": {
+        "levelUp": "Por nível",
+        "machine": "Máquinas",
+        "egg": "Ovo",
+        "tutor": "Tutor",
+        "reminder": "Relembrador",
+        "train": "Disponíveis"
+      }
     },
     "form": "Forma",
     "game": "Jogo",
-    "subtitle": "Tipos, atributos, evolução, golpes e onde encontrar cada Pokémon."
+    "subtitle": "Tipos, atributos, evolução, golpes e onde encontrar cada Pokémon.",
+    "nav": {
+      "overview": "Visão geral",
+      "stats": "Atributos",
+      "evolution": "Evolução",
+      "moves": "Golpes",
+      "locations": "Onde encontrar",
+      "entries": "Entradas da Pokédex"
+    },
+    "hidden": "Oculta",
+    "nationalNumber": "Nacional {{number}}",
+    "eggCyclesSteps": "{{cycles}} · ≈{{steps}} passos",
+    "statsHint": "Mínimo e máximo no nível 100",
+    "statRange": {
+      "min": "Mín.",
+      "max": "Máx."
+    },
+    "defenses": {
+      "weak": "Fraco contra",
+      "resist": "Resiste a",
+      "immune": "Imune a",
+      "normal": "Dano normal"
+    },
+    "showAll": "Mostrar todos ({{count}})",
+    "entriesOlder_one": "Mostrar {{count}} geração mais antiga",
+    "entriesOlder_other": "Mostrar {{count}} gerações mais antigas"
   },
   "homeDex": {
     "subtitle": "Registros do HOME. A National conta qualquer cópia no HOME; a dex de cada jogo só conta cópias cujo jogo de origem é aquele jogo.",

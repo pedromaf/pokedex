@@ -617,7 +617,9 @@
       "entries": "Pokédex entries",
       "evolution": "Evolution",
       "moves": "Moves",
-      "locations": "Where to find"
+      "locations": "Where to find",
+      "abilities": "Abilities",
+      "regionalNumbers": "Regional Pokédex numbers"
     },
     "fields": {
       "national": "National №",
@@ -635,7 +637,8 @@
       "growthRate": "Growth rate",
       "eggGroups": "Egg groups",
       "gender": "Gender",
-      "eggCycles": "Egg cycles"
+      "eggCycles": "Egg cycles",
+      "baseStatTotal": "Base stat total"
     },
     "genderless": "Genderless",
     "genderRatio": "{{male}}% ♂ · {{female}}% ♀",
@@ -648,7 +651,7 @@
       "speed": "Speed",
       "total": "Total"
     },
-    "defensesHint": "Damage multiplier taken from each move type.",
+    "defensesHint": "Damage taken by move type",
     "evolution": {
       "none": "This Pokémon does not evolve.",
       "triggers": {
@@ -700,15 +703,16 @@
       "more_other": "+{{count}} variations"
     },
     "locations": {
-      "hint": "Places where this Pokémon can be found or received in each game. Data comes from PokeAPI and covers up to Sword/Shield and its DLCs; games without data are not listed.",
+      "hint": "Covers games up to Sword/Shield and its DLCs. Games without data are not listed.",
       "level": "Lv. {{level}}",
       "levels": "Lv. {{min}}–{{max}}",
       "chance": "{{chance}}% chance",
       "japanese": "{{name}} (Japan)",
-      "showAll": "Show all ({{count}})"
+      "count_one": "{{count}} location in {{game}}",
+      "count_other": "{{count}} locations in {{game}}"
     },
     "moves": {
-      "hint": "Moves this Pokémon learns in each game. Power, accuracy and PP are the current values.",
+      "hint": "Power, accuracy and PP are the current values. Names follow the official English data.",
       "levelUp": "By level up",
       "machine": "By TM, HM and TR",
       "egg": "Egg moves",
@@ -735,11 +739,46 @@
         "TR": "TR"
       },
       "reminder": "Move Reminder",
-      "train": "Available moves"
+      "train": "Available moves",
+      "search": "Search by move or type",
+      "noResults": "No moves found.",
+      "tabs": {
+        "levelUp": "Level up",
+        "machine": "Machines",
+        "egg": "Egg",
+        "tutor": "Tutor",
+        "reminder": "Reminder",
+        "train": "Available"
+      }
     },
     "form": "Form",
     "game": "Game",
-    "subtitle": "Types, stats, evolution, moves and where to find every Pokémon."
+    "subtitle": "Types, stats, evolution, moves and where to find every Pokémon.",
+    "nav": {
+      "overview": "Overview",
+      "stats": "Stats",
+      "evolution": "Evolution",
+      "moves": "Moves",
+      "locations": "Where to find",
+      "entries": "Pokédex entries"
+    },
+    "hidden": "Hidden",
+    "nationalNumber": "National {{number}}",
+    "eggCyclesSteps": "{{cycles}} · ≈{{steps}} steps",
+    "statsHint": "Min and max at level 100",
+    "statRange": {
+      "min": "Min",
+      "max": "Max"
+    },
+    "defenses": {
+      "weak": "Weak to",
+      "resist": "Resists",
+      "immune": "Immune to",
+      "normal": "Normal damage"
+    },
+    "showAll": "Show all ({{count}})",
+    "entriesOlder_one": "Show {{count}} older generation",
+    "entriesOlder_other": "Show {{count}} older generations"
   },
   "homeDex": {
     "subtitle": "HOME registrations. The National dex counts any copy in HOME; each game dex only counts copies whose origin game is that game.",
