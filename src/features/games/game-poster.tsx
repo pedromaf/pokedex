@@ -40,7 +40,7 @@ export function GamePoster({ group, game, width, savesCount, full, onPress }: Ga
           <GameCover slug={game.slug} name={game.name} size={coverWidth} radius={radius.lg - 4} />
           {full ? null : hovered ? (
             <View style={[styles.corner, styles.newSave]}>
-              <MaterialCommunityIcons name="plus" size={16} color={colors.onAccent} />
+              <MaterialCommunityIcons name="plus" size={16} color={colors.text} />
               <Text style={styles.newSaveLabel}>{t('games.newSave')}</Text>
             </View>
           ) : (
@@ -105,10 +105,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.accentFill,
+    borderWidth: 1,
+    borderColor: colors.input,
+    backgroundColor: colors.scrim,
   },
   newSaveLabel: {
-    color: colors.onAccent,
+    color: colors.text,
     fontFamily: fonts.semibold,
     fontSize: 12,
   },
