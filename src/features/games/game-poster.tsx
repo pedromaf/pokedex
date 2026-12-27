@@ -3,8 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useHover } from '@/components/use-hover';
 import { type CatalogGame, type CatalogGroup } from '@/domain/catalog';
+import { gameRegion } from '@/domain/game-regions';
 import { GameCover } from '@/features/assets/game-cover';
 import { colors, radius, spacing } from '@/theme';
+
+const NAME_LINE_HEIGHT = 18;
 
 type GamePosterProps = {
   group: CatalogGroup;
@@ -42,14 +45,14 @@ export function GamePoster({ group, game, width, savesCount, full, onPress }: Ga
             </View>
           ) : null}
         </View>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text style={styles.name} numberOfLines={2}>
           {game.name}
         </Text>
         <Text style={styles.platform} numberOfLines={1}>
           {t(`games.platformsShort.${game.platform}`)}
         </Text>
-        <Text style={styles.dexes} numberOfLines={1}>
-          {group.pokedexes.map((dex) => dex.name).join(' · ')}
+        <Text style={styles.region} numberOfLines={1}>
+          {gameRegion(group)}
         </Text>
       </Pressable>
     </View>
@@ -90,8 +93,10 @@ const styles = StyleSheet.create({
   },
   name: {
     marginTop: spacing.xs,
+    height: NAME_LINE_HEIGHT * 2,
     color: colors.text,
     fontSize: 14,
+    lineHeight: NAME_LINE_HEIGHT,
     fontWeight: '700',
   },
   platform: {
@@ -101,7 +106,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
-  dexes: {
+  region: {
     color: colors.textMuted,
     fontSize: 12,
   },
