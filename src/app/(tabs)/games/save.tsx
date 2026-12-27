@@ -1,24 +1,25 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
+import { Breadcrumb } from '@/components/breadcrumb';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
+import { Tabs } from '@/components/tabs';
 import { useCatalog } from '@/data/catalog';
 import { useSaves, useTouchSave } from '@/data/saves';
 import { pokemonInStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import { useTransferSession } from '@/data/transfer-session';
 import { findGroupByGame } from '@/domain/catalog';
 import { type DexSource, DexView } from '@/features/dex/dex-view';
+import { SaveHeader } from '@/features/games/save-header';
 import { SaveModal } from '@/features/saves/save-modal';
 import { storageHref } from '@/features/boxes/storage-nav';
-import { colors, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 const MEGA_DEX_GROUP = 'legends-za';
 
@@ -73,59 +74,45 @@ export default function SaveScreen() {
   const current = selection === 'mega' && !hasMegaDex ? dexes[0].id : (selection ?? dexes[0].id);
   const source: DexSource = current === 'mega' ? { kind: 'mega' } : { kind: 'dex', pokedexIds: [current] };
 
+  const openBoxes = () =>
+    connected ? setWarning(true) : router.navigate({ pathname: '/games/boxes', params: { id: save.id } });
+  const tabs = [
+    ...dexes.map((dex) => ({
+      value: dex.id as DexSelection,
+      label: dex.name,
+      testID: `dex-tab-${dex.slug}`,
+    })),
+    ...(hasMegaDex
+      ? [{ value: 'mega' as DexSelection, label: t('dex.mega.chip'), testID: 'dex-tab-mega' }]
+      : []),
+  ];
+  const header = (
+    <View style={styles.header}>
+      <Breadcrumb
+        parent={{ label: t('tabs.games'), href: '/games' }}
+        current={save.name}
+        testID="save-breadcrumb"
+      />
+      <SaveHeader
+        save={save}
+        group={group}
+        game={game}
+        connectedTo={connected ? storageName : null}
+        onOpenBoxes={openBoxes}
+        onEdit={() => setEditing(true)}
+      />
+      <Tabs
+        items={tabs}
+        value={current}
+        onChange={setSelection}
+        leading={<Text style={styles.dexLabel}>{t('dex.selectorLabel')}</Text>}
+      />
+    </View>
+  );
+
   return (
-    <Screen
-      title={save.name}
-      subtitle={game?.name}
-      backTo="/games"
-      actions={
-        <View style={styles.actions}>
-          {game ? (
-            <Button
-              label={t('saveForm.openBoxes')}
-              variant="secondary"
-              onPress={() =>
-                connected
-                  ? setWarning(true)
-                  : router.navigate({ pathname: '/games/boxes', params: { id: save.id } })
-              }
-              testID="save-open-boxes"
-            />
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => setEditing(true)}
-            testID="save-edit">
-            <Text style={styles.edit}>{t('saveForm.edit')}</Text>
-          </Pressable>
-        </View>
-      }>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.chipRow}
-        contentContainerStyle={styles.dexes}>
-        <Text style={styles.dexLabel}>{t('dex.selectorLabel')}</Text>
-        {dexes.map((dex) => (
-          <Chip
-            key={dex.id}
-            label={dex.name}
-            selected={current === dex.id}
-            onPress={() => setSelection(dex.id)}
-            testID={`dex-tab-${dex.slug}`}
-          />
-        ))}
-        {hasMegaDex ? (
-          <Chip
-            label={t('dex.mega.chip')}
-            selected={current === 'mega'}
-            onPress={() => setSelection('mega')}
-            testID="dex-tab-mega"
-          />
-        ) : null}
-      </ScrollView>
-      <DexView key={current} saveId={save.id} source={source} />
+    <Screen documentTitle={save.name} flush>
+      <DexView key={current} saveId={save.id} source={source} header={header} />
       <SaveModal
         game={editing && game ? game : null}
         save={save}
@@ -150,25 +137,14 @@ export default function SaveScreen() {
 }
 
 const styles = StyleSheet.create({
-  chipRow: {
-    flexGrow: 0,
-    flexShrink: 0,
-  },
-  dexes: {
-    alignItems: 'center',
-    gap: spacing.sm,
+  header: {
+    gap: spacing.lg,
   },
   dexLabel: {
     color: colors.textMuted,
-    fontWeight: '600',
-  },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  edit: {
-    color: colors.textMuted,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
 });
