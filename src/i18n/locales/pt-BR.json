@@ -721,7 +721,7 @@
       "evolve": "Evo.",
       "columns": {
         "level": "Nv.",
-        "machine": "Máq.",
+        "machine": "MT",
         "move": "Golpe",
         "type": "Tipo",
         "category": "Cat.",
@@ -745,7 +745,7 @@
       "noResults": "Nenhum golpe encontrado.",
       "tabs": {
         "levelUp": "Por nível",
-        "machine": "Máquinas",
+        "machine": "MTs",
         "egg": "Ovo",
         "tutor": "Tutor",
         "reminder": "Relembrador",

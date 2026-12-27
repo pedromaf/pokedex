@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SearchField } from '@/components/search-field';
 import { SelectField } from '@/components/select-field';
@@ -79,18 +79,6 @@ export function MovesSection({ pokemon, common }: { pokemon: PokedataPokemon; co
                   testID="pokedex-moves-game"
                 />
               </View>
-              <View style={styles.segments}>
-                {available.map((key) => (
-                  <Segment
-                    key={key}
-                    label={t(`pokedex.moves.tabs.${key}`)}
-                    count={sections[key].length}
-                    active={key === section}
-                    onPress={() => setSelectedSection(key)}
-                    testID={`pokedex-moves-tab-${key}`}
-                  />
-                ))}
-              </View>
               <View style={[styles.search, desktop && styles.searchDesktop]}>
                 <SearchField
                   value={query}
@@ -100,6 +88,23 @@ export function MovesSection({ pokemon, common }: { pokemon: PokedataPokemon; co
                   testID="pokedex-moves-search"
                 />
               </View>
+            </View>
+            <View style={styles.tabs}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.tabsRow}>
+                {available.map((key) => (
+                  <Tab
+                    key={key}
+                    label={t(`pokedex.moves.tabs.${key}`)}
+                    count={sections[key].length}
+                    active={key === section}
+                    onPress={() => setSelectedSection(key)}
+                    testID={`pokedex-moves-tab-${key}`}
+                  />
+                ))}
+              </ScrollView>
             </View>
             {section ? <MoveTable rows={rows} first={FIRST_COLUMN[section]} common={common} /> : null}
             {section && rows.length === 0 ? (
@@ -112,7 +117,7 @@ export function MovesSection({ pokemon, common }: { pokemon: PokedataPokemon; co
   );
 }
 
-function Segment({
+function Tab({
   label,
   count,
   active,
@@ -132,11 +137,11 @@ function Segment({
       accessibilityState={{ selected: active }}
       onPress={onPress}
       {...hoverProps}
-      style={[styles.segment, hovered && !active && styles.segmentHovered, active && styles.segmentActive]}
+      style={[styles.tab, active && styles.tabActive]}
       testID={testID}>
-      <Text style={[styles.segmentLabel, active && styles.segmentLabelActive]}>{label}</Text>
-      <View style={[styles.segmentCount, active && styles.segmentCountActive]}>
-        <Text style={[styles.segmentCountLabel, active && styles.segmentCountLabelActive]}>{count}</Text>
+      <Text style={[styles.tabLabel, (active || hovered) && styles.tabLabelActive]}>{label}</Text>
+      <View style={[styles.tabCount, active && styles.tabCountActive]}>
+        <Text style={[styles.tabCountLabel, active && styles.tabCountLabelActive]}>{count}</Text>
       </View>
     </Pressable>
   );
@@ -171,9 +176,13 @@ function MoveTable({ rows, first, common }: { rows: MoveRow[]; first: FirstColum
           <Text style={[styles.header, styles.category, styles.centered]}>
             {t('pokedex.moves.columns.category')}
           </Text>
-          <Text style={[styles.header, styles.number]}>{t('pokedex.moves.columns.power')}</Text>
-          <Text style={[styles.header, styles.number]}>{t('pokedex.moves.columns.accuracy')}</Text>
-          <Text style={[styles.header, styles.pp]}>{t('pokedex.moves.columns.pp')}</Text>
+          <Text style={[styles.header, styles.number, styles.centered]}>
+            {t('pokedex.moves.columns.power')}
+          </Text>
+          <Text style={[styles.header, styles.number, styles.centered]}>
+            {t('pokedex.moves.columns.accuracy')}
+          </Text>
+          <Text style={[styles.header, styles.pp, styles.centered]}>{t('pokedex.moves.columns.pp')}</Text>
         </View>
       ) : null}
       {rows.map((row) => {
@@ -196,9 +205,9 @@ function MoveTable({ rows, first, common }: { rows: MoveRow[]; first: FirstColum
               <TypeBadge slug={typeSlug} compact />
             </View>
             <View style={styles.category}>{category}</View>
-            <Text style={[styles.cell, styles.number]}>{dash(row.power)}</Text>
-            <Text style={[styles.cell, styles.number]}>{dash(row.accuracy)}</Text>
-            <Text style={[styles.cell, styles.pp]}>{dash(row.pp)}</Text>
+            <Text style={[styles.cell, styles.number, styles.centered]}>{dash(row.power)}</Text>
+            <Text style={[styles.cell, styles.number, styles.centered]}>{dash(row.accuracy, '%')}</Text>
+            <Text style={[styles.cell, styles.pp, styles.centered]}>{dash(row.pp)}</Text>
           </View>
         ) : (
           <View key={`${row.moveId}-${row.level ?? ''}`} style={styles.row}>
@@ -241,40 +250,36 @@ const styles = StyleSheet.create({
   gameSelectDesktop: {
     width: 260,
   },
-  segments: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignSelf: 'flex-start',
-    gap: 4,
-    padding: 4,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.input,
-    backgroundColor: colors.background,
+  tabs: {
+    marginTop: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
-  segment: {
+  tabsRow: {
+    gap: spacing.xs,
+  },
+  tab: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 36,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+    marginBottom: -1,
   },
-  segmentHovered: {
-    backgroundColor: colors.hover,
+  tabActive: {
+    borderBottomColor: colors.accent,
   },
-  segmentActive: {
-    backgroundColor: colors.surfaceRaised,
-  },
-  segmentLabel: {
+  tabLabel: {
     color: colors.textMuted,
     fontFamily: fonts.medium,
     fontSize: 14,
   },
-  segmentLabelActive: {
+  tabLabelActive: {
     color: colors.text,
   },
-  segmentCount: {
+  tabCount: {
     minWidth: 24,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -282,16 +287,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.hover,
   },
-  segmentCountActive: {
+  tabCountActive: {
     backgroundColor: colors.accentTint,
   },
-  segmentCountLabel: {
+  tabCountLabel: {
     color: colors.textMuted,
     fontFamily: fonts.semibold,
     fontSize: 12,
     fontVariant: ['tabular-nums'],
   },
-  segmentCountLabelActive: {
+  tabCountLabelActive: {
     color: colors.accent,
   },
   search: {
@@ -334,35 +339,39 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   first: {
-    width: 56,
+    flex: 0.7,
+    minWidth: 48,
   },
   firstCompact: {
     width: 44,
   },
   name: {
-    flex: 1,
+    flex: 3,
+    minWidth: 140,
   },
   moveName: {
     fontFamily: fonts.semibold,
   },
   type: {
-    width: 88,
+    flex: 1.4,
+    minWidth: 88,
     alignItems: 'flex-start',
   },
   category: {
-    width: 64,
+    flex: 1,
+    minWidth: 56,
     alignItems: 'center',
   },
   centered: {
     textAlign: 'center',
   },
   number: {
-    width: 56,
-    textAlign: 'right',
+    flex: 1,
+    minWidth: 48,
   },
   pp: {
-    width: 40,
-    textAlign: 'right',
+    flex: 0.8,
+    minWidth: 40,
   },
   compact: {
     flex: 1,
