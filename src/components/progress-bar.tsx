@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatPercent } from '@/domain/percent';
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 type ProgressBarProps = {
   label: string;
@@ -39,21 +39,23 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 13,
   },
   value: {
     color: colors.text,
+    fontFamily: fonts.medium,
     fontSize: 13,
     fontVariant: ['tabular-nums'],
   },
   track: {
     height: 6,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     backgroundColor: colors.surfaceRaised,
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
   },
 });
