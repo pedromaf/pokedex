@@ -448,7 +448,7 @@ try {
 
   step = 'home dex';
   await page.goto(`${baseUrl}/home-dex`, { waitUntil: 'networkidle' });
-  await expectText(page.getByTestId('home-dex-national'), '/1025');
+  await expectText(page.getByTestId('home-dex-national'), '/ 1025');
   await page.getByTestId('home-dex-national').click();
   await page.waitForURL((url) => url.pathname === '/home-dex/view' && url.searchParams.get('id') === 'national');
   await page.getByTestId('home-dex-filter-registered').click();

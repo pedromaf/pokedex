@@ -1,23 +1,27 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { GroupHeader } from '@/components/group-header';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
-import { ProgressBar } from '@/components/progress-bar';
 import { useHover } from '@/components/use-hover';
 import { useCatalog } from '@/data/catalog';
 import { type CatalogGroup, type CatalogPokedex } from '@/domain/catalog';
 import { type Count } from '@/domain/dex';
+import { gameRegion } from '@/domain/game-regions';
 import { GENERATION_NUMERALS } from '@/domain/generations';
 import { type HomeDexId, homeDexProgress, NATIONAL_DEX } from '@/domain/home-dex';
 import { formatPercent } from '@/domain/percent';
-import { colors, radius, spacing, useLayout } from '@/theme';
+import { GameCovers } from '@/features/assets/game-cover';
+import { colors, fonts, radius, spacing, useLayout } from '@/theme';
 
 import { useHomeDex } from './use-home-dex';
 
-const CARD_MIN_WIDTH = 300;
+const CARD_MIN_WIDTH = 320;
+const COVER_SIZE = 44;
 
 function openDex(id: HomeDexId) {
   router.push({ pathname: '/home-dex/view', params: { id: String(id) } });
@@ -50,31 +54,38 @@ export function HomeDexList() {
   const national = progress.get(NATIONAL_DEX) ?? { done: 0, total: 0 };
 
   return (
-    <ScrollView contentContainerStyle={styles.list}>
+    <View style={styles.list}>
       <NationalCard progress={national} />
-      {generations.map((generation) => (
-        <View key={generation} style={styles.section} testID={`home-dex-generation-${generation}`}>
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            {t('games.generation', { number: GENERATION_NUMERALS[generation - 1] ?? generation })}
-          </Text>
-          <View style={[styles.grid, { gap }]}>
-            {catalog.data
-              .filter((group) => group.generationId === generation)
-              .map((group) => (
+      {generations.map((generation) => {
+        const groups = catalog.data.filter((group) => group.generationId === generation);
+        const regions = [...new Set(groups.map(gameRegion))];
+        const dexCount = groups.reduce((sum, group) => sum + group.pokedexes.length, 0);
+        return (
+          <View key={generation} style={styles.section} testID={`home-dex-generation-${generation}`}>
+            <GroupHeader
+              title={t('games.generation', { number: GENERATION_NUMERALS[generation - 1] ?? generation })}
+              detail={regions.join(' · ')}
+              count={t('homeDex.dexCount', { count: dexCount })}
+            />
+            <View style={[styles.grid, { gap }]}>
+              {groups.map((group) => (
                 <View key={group.id} style={cardWidth ? { width: cardWidth } : styles.fullWidth}>
                   <GroupCard group={group} progress={progress} />
                 </View>
               ))}
+            </View>
           </View>
-        </View>
-      ))}
-    </ScrollView>
+        );
+      })}
+    </View>
   );
 }
 
 function NationalCard({ progress }: { progress: Count }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { desktop } = useLayout();
   const { hovered, hoverProps } = useHover();
+  const ratio = progress.total > 0 ? Math.min(1, progress.done / progress.total) : 0;
 
   return (
     <Pressable
@@ -82,20 +93,33 @@ function NationalCard({ progress }: { progress: Count }) {
       onPress={() => openDex(NATIONAL_DEX)}
       {...hoverProps}
       style={({ pressed }) => [
-        styles.card,
         styles.national,
+        desktop && styles.nationalDesktop,
         hovered && styles.hovered,
         pressed && styles.pressed,
       ]}
       testID="home-dex-national">
       <View style={styles.nationalHeader}>
         <View style={styles.flex}>
-          <Text style={styles.nationalTitle}>{t('homeDex.national')}</Text>
+          <Text style={styles.eyebrow}>{t('homeDex.registered')}</Text>
+          <Text style={[styles.nationalTitle, desktop && styles.nationalTitleDesktop]}>
+            {t('homeDex.national')}
+          </Text>
           <Text style={styles.muted}>{t('homeDex.nationalHint')}</Text>
         </View>
-        <Text style={[styles.chevron, hovered && styles.chevronHovered]}>›</Text>
+        <View style={styles.nationalValues}>
+          <Text style={[styles.percent, desktop && styles.percentDesktop]}>
+            {formatPercent(progress.done, progress.total, i18n.language)}
+          </Text>
+          <Text style={styles.count}>
+            {progress.done} / {progress.total}
+          </Text>
+        </View>
+        <Chevron hovered={hovered} />
       </View>
-      <ProgressBar label={t('homeDex.registered')} done={progress.done} total={progress.total} />
+      <View style={[styles.track, styles.nationalTrack]}>
+        <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
+      </View>
     </Pressable>
   );
 }
@@ -103,10 +127,20 @@ function NationalCard({ progress }: { progress: Count }) {
 function GroupCard({ group, progress }: { group: CatalogGroup; progress: ReadonlyMap<HomeDexId, Count> }) {
   return (
     <View style={styles.card} testID={`home-dex-group-${group.slug}`}>
-      <Text style={styles.groupName}>{group.name}</Text>
-      {group.pokedexes.map((dex) => (
-        <DexRow key={dex.id} dex={dex} progress={progress.get(dex.id) ?? { done: 0, total: 0 }} />
-      ))}
+      <View style={styles.groupHeader}>
+        <GameCovers games={group.games} size={COVER_SIZE} />
+        <View style={styles.flex}>
+          <Text style={styles.groupName} numberOfLines={2}>
+            {group.name}
+          </Text>
+          <Text style={styles.muted}>{gameRegion(group)}</Text>
+        </View>
+      </View>
+      <View style={styles.rows}>
+        {group.pokedexes.map((dex) => (
+          <DexRow key={dex.id} dex={dex} progress={progress.get(dex.id) ?? { done: 0, total: 0 }} />
+        ))}
+      </View>
     </View>
   );
 }
@@ -114,7 +148,7 @@ function GroupCard({ group, progress }: { group: CatalogGroup; progress: Readonl
 function DexRow({ dex, progress }: { dex: CatalogPokedex; progress: Count }) {
   const { t, i18n } = useTranslation();
   const { hovered, hoverProps } = useHover();
-  const ratio = progress.total > 0 ? progress.done / progress.total : 0;
+  const ratio = progress.total > 0 ? Math.min(1, progress.done / progress.total) : 0;
   const complete = progress.total > 0 && progress.done === progress.total;
 
   return (
@@ -130,7 +164,7 @@ function DexRow({ dex, progress }: { dex: CatalogPokedex; progress: Count }) {
           <Text style={styles.dexName} numberOfLines={1}>
             {dex.name}
           </Text>
-          <Text style={[styles.count, complete && styles.countComplete]}>
+          <Text style={[styles.rowCount, complete && styles.countComplete]}>
             {progress.done}/{progress.total} · {formatPercent(progress.done, progress.total, i18n.language)}
           </Text>
         </View>
@@ -139,8 +173,14 @@ function DexRow({ dex, progress }: { dex: CatalogPokedex; progress: Count }) {
           <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
         </View>
       </View>
-      <Text style={[styles.chevron, hovered && styles.chevronHovered]}>›</Text>
+      <Chevron hovered={hovered} />
     </Pressable>
+  );
+}
+
+function Chevron({ hovered }: { hovered: boolean }) {
+  return (
+    <MaterialCommunityIcons name="chevron-right" size={20} color={hovered ? colors.text : colors.textMuted} />
   );
 }
 
@@ -150,14 +190,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxl,
   },
   section: {
-    gap: spacing.sm,
-  },
-  sectionTitle: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    gap: spacing.md,
   },
   grid: {
     flexDirection: 'row',
@@ -166,17 +199,66 @@ const styles = StyleSheet.create({
   fullWidth: {
     width: '100%',
   },
-  card: {
-    flexGrow: 1,
-    gap: spacing.sm,
+  national: {
+    gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.xl,
+    borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  national: {
+  nationalDesktop: {
+    padding: spacing.xl,
+  },
+  nationalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.md,
+  },
+  eyebrow: {
+    color: colors.textMuted,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  nationalTitle: {
+    color: colors.text,
+    fontFamily: fonts.display,
+    fontSize: 24,
+  },
+  nationalTitleDesktop: {
+    fontSize: 30,
+  },
+  nationalValues: {
+    alignItems: 'flex-end',
+  },
+  percent: {
+    color: colors.text,
+    fontFamily: fonts.display,
+    fontSize: 24,
+    fontVariant: ['tabular-nums'],
+  },
+  percentDesktop: {
+    fontSize: 32,
+  },
+  count: {
+    color: colors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+  },
+  nationalTrack: {
+    height: 8,
+  },
+  card: {
+    flexGrow: 1,
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   hovered: {
     borderColor: colors.textMuted,
@@ -184,43 +266,43 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.7,
   },
-  nationalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  nationalTitle: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '700',
-  },
   flex: {
     flex: 1,
     gap: 2,
   },
   muted: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 13,
+  },
+  groupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
   groupName: {
     color: colors.text,
+    fontFamily: fonts.displaySemibold,
     fontSize: 16,
-    fontWeight: '700',
-    marginBottom: spacing.xs,
+  },
+  rows: {
+    gap: spacing.sm,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
-    borderWidth: StyleSheet.hairlineWidth,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
     borderColor: 'transparent',
     backgroundColor: colors.surfaceRaised,
   },
   rowHovered: {
-    borderColor: colors.textMuted,
+    borderColor: colors.border,
+    backgroundColor: colors.hover,
   },
   rowHeader: {
     flexDirection: 'row',
@@ -230,10 +312,12 @@ const styles = StyleSheet.create({
   dexName: {
     flex: 1,
     color: colors.text,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
+    fontSize: 14,
   },
-  count: {
+  rowCount: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 12,
     fontVariant: ['tabular-nums'],
   },
@@ -243,19 +327,13 @@ const styles = StyleSheet.create({
   track: {
     height: 4,
     marginTop: spacing.xs,
-    borderRadius: 2,
+    borderRadius: radius.pill,
     backgroundColor: colors.border,
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
+    borderRadius: radius.pill,
     backgroundColor: colors.caught,
-  },
-  chevron: {
-    color: colors.textMuted,
-    fontSize: 22,
-  },
-  chevronHovered: {
-    color: colors.text,
   },
 });

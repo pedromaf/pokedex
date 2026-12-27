@@ -786,6 +786,8 @@
     "nationalHint": "Todas as espécies, de todas as gerações",
     "dlc": "DLC · {{name}}",
     "registered": "Registradas",
+    "dexCount_one": "{{count}} pokédex",
+    "dexCount_other": "{{count}} pokédex",
     "filters": {
       "all": "Todas",
       "missing": "Faltando",

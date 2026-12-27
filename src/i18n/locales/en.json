@@ -786,6 +786,8 @@
     "nationalHint": "Every species from every generation",
     "dlc": "DLC · {{name}}",
     "registered": "Registered",
+    "dexCount_one": "{{count}} dex",
+    "dexCount_other": "{{count}} dexes",
     "filters": {
       "all": "All",
       "missing": "Missing",
