@@ -1,7 +1,7 @@
 import { spacing } from './spacing';
 
 export const DESKTOP_MIN_WIDTH = 1024;
-export const SIDEBAR_WIDTH = 220;
+export const SIDEBAR_WIDTH = 240;
 
 export const contentMaxWidth: Record<ContentSize, number | null> = {
   wide: null,
