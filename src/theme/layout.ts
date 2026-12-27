@@ -18,7 +18,7 @@ export type Layout = {
 
 export function layoutFor(windowWidth: number, size: ContentSize = 'wide'): Layout {
   const desktop = windowWidth >= DESKTOP_MIN_WIDTH;
-  const padding = spacing.lg;
+  const padding = desktop ? spacing.xxl : spacing.lg;
   const available = (desktop ? windowWidth - SIDEBAR_WIDTH : windowWidth) - padding * 2;
   return { desktop, padding, contentWidth: Math.max(0, Math.min(available, contentMaxWidth[size] ?? available)) };
 }
