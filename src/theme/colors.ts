@@ -8,9 +8,9 @@ export const colors = {
   input: 'rgba(255, 255, 255, 0.14)',
   text: '#F4F5F9',
   textMuted: '#A6ABB8',
-  accent: '#FC4351',
-  accentFill: '#FC4351',
-  accentFillHovered: '#E8323F',
+  accent: '#EF4444',
+  accentFill: '#DC2626',
+  accentFillHovered: '#B91C1C',
   onAccent: '#FFFFFF',
   caught: '#4ADD8C',
   caughtTint: 'rgba(74, 221, 140, 0.12)',
@@ -22,7 +22,7 @@ export const colors = {
   female: '#F472B6',
   sandbox: '#8B5CF6',
   sandboxTint: 'rgba(139, 92, 246, 0.22)',
-  accentTint: 'rgba(252, 67, 81, 0.12)',
+  accentTint: 'rgba(239, 68, 68, 0.14)',
   scrim: 'rgba(11, 12, 17, 0.9)',
 } as const;
 
