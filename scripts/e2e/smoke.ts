@@ -251,6 +251,32 @@ try {
   await page.getByTestId('species-card-909').waitFor({ timeout: 5000 });
   console.log('checked filters');
 
+  step = 'games screen';
+  const firstSave = () => page.getByTestId('games-my-saves').locator('[data-testid^="save-"]').first();
+  await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
+  await expectAttribute(firstSave(), 'aria-label', 'E2E (12345), Scarlet');
+  await page.getByTestId('new-save-emerald').click();
+  await page.getByTestId('save-trainer-name').fill('Ash');
+  await page.getByTestId('save-trainer-id').fill('456');
+  await page.getByTestId('save-submit').click();
+  await page.waitForURL((url) => url.pathname === '/games/save', { timeout: 15000 });
+  await page.goto(`${baseUrl}/games`, { waitUntil: 'networkidle' });
+  await expectAttribute(firstSave(), 'aria-label', 'Ash (456), Emerald');
+  await page.getByTestId('games-platform-switch').click();
+  await page.getByTestId('game-emerald').waitFor({ state: 'detached', timeout: 5000 });
+  await page.getByTestId('game-firered-switch').waitFor({ timeout: 5000 });
+  await page.getByTestId('games-platform-all').click();
+  await firstSave().click();
+  await page.waitForURL((url) => url.pathname === '/games/save', { timeout: 15000 });
+  await page.getByTestId('save-edit').click();
+  await page.getByTestId('save-delete').click();
+  await page.getByTestId('save-confirm-delete').click();
+  await page.waitForURL((url) => url.pathname === '/games', { timeout: 15000 });
+  await expectAttribute(firstSave(), 'aria-label', 'E2E (12345), Scarlet');
+  await firstSave().click();
+  await page.waitForURL((url) => url.pathname === '/games/save', { timeout: 15000 });
+  console.log('checked games screen');
+
   step = 'delete save';
   await page.getByTestId('save-edit').click();
   await page.getByTestId('save-delete').click();
