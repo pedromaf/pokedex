@@ -1,20 +1,34 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { SearchField } from '@/components/search-field';
 import { SelectField } from '@/components/select-field';
 import { MoveCategoryIcon } from '@/components/special-marks';
+import { useHover } from '@/components/use-hover';
 import { type PokedataCommon, type PokedataPokemon } from '@/domain/pokedata';
-import { colors, fonts, spacing, useLayout } from '@/theme';
+import { normalizeSearch } from '@/domain/search';
+import { colors, fonts, radius, spacing, useLayout } from '@/theme';
 
-import { NoData, Panel } from './detail-panels';
-import { hasMoves, type MoveRow, moveSections } from './moves';
+import { Card, DetailSection, NoData } from './detail-layout';
+import { hasMoves, type MoveRow, type MoveSections, moveSections } from './moves';
 import { TypeBadge } from './type-badge';
 import { isJapaneseGroup, versionGroupNames, versionGroupRank } from './version-groups';
 
+type SectionKey = keyof MoveSections;
 type FirstColumn = 'level' | 'machine' | 'none';
 
-export function MovesPanel({ pokemon, common }: { pokemon: PokedataPokemon; common: PokedataCommon }) {
+const SECTION_ORDER: SectionKey[] = ['levelUp', 'machine', 'egg', 'tutor', 'reminder', 'train'];
+const FIRST_COLUMN: Record<SectionKey, FirstColumn> = {
+  levelUp: 'level',
+  machine: 'machine',
+  egg: 'none',
+  tutor: 'none',
+  reminder: 'none',
+  train: 'none',
+};
+
+export function MovesSection({ pokemon, common }: { pokemon: PokedataPokemon; common: PokedataCommon }) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
   const names = versionGroupNames(common);
@@ -22,90 +36,113 @@ export function MovesPanel({ pokemon, common }: { pokemon: PokedataPokemon; comm
     .map(Number)
     .filter((id) => hasMoves(moveSections(pokemon.moves[id] ?? [], common, id)))
     .sort((a, b) => versionGroupRank(b) - versionGroupRank(a));
-  const [selected, setSelected] = useState<number | null>(null);
-  const group = selected !== null && groups.includes(selected) ? selected : (groups[0] ?? null);
+  const [selectedGroup, setSelectedGroup] = useState<number | null>(null);
+  const [selectedSection, setSelectedSection] = useState<SectionKey>('levelUp');
+  const [query, setQuery] = useState('');
+  const group =
+    selectedGroup !== null && groups.includes(selectedGroup) ? selectedGroup : (groups[0] ?? null);
   const sections = group === null ? null : moveSections(pokemon.moves[group] ?? [], common, group);
+  const available = sections ? SECTION_ORDER.filter((key) => sections[key].length > 0) : [];
+  const section = available.includes(selectedSection) ? selectedSection : (available[0] ?? null);
   const label = (id: number) => {
     const name = names.get(id) ?? String(id);
     return isJapaneseGroup(id) ? t('pokedex.locations.japanese', { name }) : name;
   };
-
-  const levelUp = sections?.levelUp.length ? (
-    <MoveTable title={t('pokedex.moves.levelUp')} rows={sections.levelUp} first="level" common={common} />
-  ) : null;
-  const machine = sections?.machine.length ? (
-    <MoveTable title={t('pokedex.moves.machine')} rows={sections.machine} first="machine" common={common} />
-  ) : null;
-  const egg = sections?.egg.length ? (
-    <MoveTable title={t('pokedex.moves.egg')} rows={sections.egg} first="none" common={common} />
-  ) : null;
-  const tutor = sections?.tutor.length ? (
-    <MoveTable title={t('pokedex.moves.tutor')} rows={sections.tutor} first="none" common={common} />
-  ) : null;
-  const reminder = sections?.reminder.length ? (
-    <MoveTable title={t('pokedex.moves.reminder')} rows={sections.reminder} first="none" common={common} />
-  ) : null;
-  const train = sections?.train.length ? (
-    <MoveTable title={t('pokedex.moves.train')} rows={sections.train} first="none" common={common} />
-  ) : null;
+  const typeName = (typeId: number) => {
+    const type = common.types[typeId];
+    return type ? t(`types.${type.slug}`, { defaultValue: type.name }) : '';
+  };
+  const rows =
+    sections && section
+      ? sections[section].filter((row) =>
+          [row.name, typeName(row.typeId), t(`pokedex.moves.categories.${row.damageClass}`)].some((text) =>
+            normalizeSearch(text).includes(normalizeSearch(query)),
+          ),
+        )
+      : [];
 
   return (
-    <Panel title={t('pokedex.sections.moves')} testID="pokedex-panel-moves">
-      <Text style={styles.hint}>{t('pokedex.moves.hint')}</Text>
-      {groups.length === 0 ? <NoData /> : null}
-      {groups.length > 0 ? (
-        <View style={styles.gameSelect}>
-          <SelectField
-            label={t('pokedex.game')}
-            value={group}
-            placeholder={t('pokedex.game')}
-            options={groups.map((id) => ({ value: id, label: label(id) }))}
-            onChange={(value) => setSelected(value)}
-            clearable={false}
-            testID="pokedex-moves-game"
-          />
-        </View>
-      ) : null}
-      {sections ? (
-        desktop ? (
-          <View style={styles.columns}>
-            <View style={styles.column}>
-              {levelUp}
-              {egg}
-              {tutor}
-              {reminder}
+    <DetailSection title={t('pokedex.nav.moves')} aside={t('pokedex.moves.hint')}>
+      <Card testID="pokedex-panel-moves">
+        {groups.length === 0 ? <NoData /> : null}
+        {groups.length > 0 && sections ? (
+          <>
+            <View style={[styles.controls, desktop && styles.controlsDesktop]}>
+              <View style={[styles.gameSelect, desktop && styles.gameSelectDesktop]}>
+                <SelectField
+                  label={t('pokedex.game')}
+                  value={group}
+                  placeholder={t('pokedex.game')}
+                  options={groups.map((id) => ({ value: id, label: label(id) }))}
+                  onChange={(value) => setSelectedGroup(value)}
+                  clearable={false}
+                  testID="pokedex-moves-game"
+                />
+              </View>
+              <View style={styles.segments}>
+                {available.map((key) => (
+                  <Segment
+                    key={key}
+                    label={t(`pokedex.moves.tabs.${key}`)}
+                    count={sections[key].length}
+                    active={key === section}
+                    onPress={() => setSelectedSection(key)}
+                    testID={`pokedex-moves-tab-${key}`}
+                  />
+                ))}
+              </View>
+              <View style={[styles.search, desktop && styles.searchDesktop]}>
+                <SearchField
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={t('pokedex.moves.search')}
+                  clearLabel={t('common.clear')}
+                  testID="pokedex-moves-search"
+                />
+              </View>
             </View>
-            <View style={styles.column}>
-              {machine}
-              {train}
-            </View>
-          </View>
-        ) : (
-          <View style={styles.stack}>
-            {levelUp}
-            {machine}
-            {egg}
-            {tutor}
-            {reminder}
-            {train}
-          </View>
-        )
-      ) : null}
-    </Panel>
+            {section ? <MoveTable rows={rows} first={FIRST_COLUMN[section]} common={common} /> : null}
+            {section && rows.length === 0 ? (
+              <Text style={styles.empty}>{t('pokedex.moves.noResults')}</Text>
+            ) : null}
+          </>
+        ) : null}
+      </Card>
+    </DetailSection>
   );
 }
 
-function MoveTable({
-  title,
-  rows,
-  first,
-  common,
+function Segment({
+  label,
+  count,
+  active,
+  onPress,
+  testID,
 }: {
-  title: string;
-  rows: MoveRow[];
-  first: FirstColumn;
-  common: PokedataCommon;
+  label: string;
+  count: number;
+  active: boolean;
+  onPress: () => void;
+  testID: string;
 }) {
+  const { hovered, hoverProps } = useHover();
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      {...hoverProps}
+      style={[styles.segment, hovered && !active && styles.segmentHovered, active && styles.segmentActive]}
+      testID={testID}>
+      <Text style={[styles.segmentLabel, active && styles.segmentLabelActive]}>{label}</Text>
+      <View style={[styles.segmentCount, active && styles.segmentCountActive]}>
+        <Text style={[styles.segmentCountLabel, active && styles.segmentCountLabelActive]}>{count}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function MoveTable({ rows, first, common }: { rows: MoveRow[]; first: FirstColumn; common: PokedataCommon }) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
   const firstLabel = (row: MoveRow) => {
@@ -121,8 +158,7 @@ function MoveTable({
   const dash = (value: number | null, suffix = '') => (value === null ? '—' : `${value}${suffix}`);
 
   return (
-    <View style={styles.table}>
-      <Text style={styles.tableTitle}>{title}</Text>
+    <View>
       {desktop ? (
         <View style={[styles.row, styles.headerRow]}>
           {first !== 'none' ? (
@@ -132,7 +168,9 @@ function MoveTable({
           ) : null}
           <Text style={[styles.header, styles.name]}>{t('pokedex.moves.columns.move')}</Text>
           <Text style={[styles.header, styles.type]}>{t('pokedex.moves.columns.type')}</Text>
-          <Text style={[styles.header, styles.category]}>{t('pokedex.moves.columns.category')}</Text>
+          <Text style={[styles.header, styles.category, styles.centered]}>
+            {t('pokedex.moves.columns.category')}
+          </Text>
           <Text style={[styles.header, styles.number]}>{t('pokedex.moves.columns.power')}</Text>
           <Text style={[styles.header, styles.number]}>{t('pokedex.moves.columns.accuracy')}</Text>
           <Text style={[styles.header, styles.pp]}>{t('pokedex.moves.columns.pp')}</Text>
@@ -148,7 +186,9 @@ function MoveTable({
         );
         return desktop ? (
           <View key={`${row.moveId}-${row.level ?? ''}`} style={styles.row}>
-            {first !== 'none' ? <Text style={[styles.cell, styles.first]}>{firstLabel(row)}</Text> : null}
+            {first !== 'none' ? (
+              <Text style={[styles.cell, styles.first, styles.muted]}>{firstLabel(row)}</Text>
+            ) : null}
             <Text style={[styles.cell, styles.name, styles.moveName]} numberOfLines={1}>
               {row.name}
             </Text>
@@ -162,7 +202,9 @@ function MoveTable({
           </View>
         ) : (
           <View key={`${row.moveId}-${row.level ?? ''}`} style={styles.row}>
-            {first !== 'none' ? <Text style={[styles.cell, styles.first]}>{firstLabel(row)}</Text> : null}
+            {first !== 'none' ? (
+              <Text style={[styles.cell, styles.firstCompact, styles.muted]}>{firstLabel(row)}</Text>
+            ) : null}
             <View style={styles.compact}>
               <Text style={[styles.cell, styles.moveName]}>{row.name}</Text>
               <View style={styles.compactDetails}>
@@ -185,60 +227,116 @@ function MoveTable({
 }
 
 const styles = StyleSheet.create({
-  hint: {
-    color: colors.textMuted,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 17,
+  controls: {
+    gap: spacing.md,
+  },
+  controlsDesktop: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    flexWrap: 'wrap',
   },
   gameSelect: {
-    maxWidth: 360,
+    alignSelf: 'stretch',
   },
-  columns: {
+  gameSelectDesktop: {
+    width: 260,
+  },
+  segments: {
     flexDirection: 'row',
-    gap: spacing.xl,
-    alignItems: 'flex-start',
+    flexWrap: 'wrap',
+    alignSelf: 'flex-start',
+    gap: 4,
+    padding: 4,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.input,
+    backgroundColor: colors.background,
   },
-  column: {
-    flex: 1,
-    gap: spacing.lg,
+  segment: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 36,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
   },
-  stack: {
-    gap: spacing.lg,
+  segmentHovered: {
+    backgroundColor: colors.hover,
   },
-  table: {
-    gap: 2,
+  segmentActive: {
+    backgroundColor: colors.surfaceRaised,
   },
-  tableTitle: {
+  segmentLabel: {
+    color: colors.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 14,
+  },
+  segmentLabelActive: {
     color: colors.text,
-    fontSize: 15,
-    fontFamily: fonts.bold,
-    marginBottom: spacing.xs,
+  },
+  segmentCount: {
+    minWidth: 24,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    backgroundColor: colors.hover,
+  },
+  segmentCountActive: {
+    backgroundColor: colors.accentTint,
+  },
+  segmentCountLabel: {
+    color: colors.textMuted,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  segmentCountLabelActive: {
+    color: colors.accent,
+  },
+  search: {
+    alignSelf: 'stretch',
+  },
+  searchDesktop: {
+    marginLeft: 'auto',
+    width: 300,
+  },
+  empty: {
+    color: colors.textMuted,
+    fontFamily: fonts.regular,
+    paddingVertical: spacing.md,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: 5,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   headerRow: {
-    paddingVertical: 3,
+    paddingVertical: spacing.sm,
   },
   header: {
     color: colors.textMuted,
     fontSize: 11,
-    fontFamily: fonts.bold,
+    fontFamily: fonts.semibold,
+    letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
   cell: {
     color: colors.text,
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: 14,
     fontVariant: ['tabular-nums'],
   },
+  muted: {
+    color: colors.textMuted,
+  },
   first: {
+    width: 56,
+  },
+  firstCompact: {
     width: 44,
   },
   name: {
@@ -248,23 +346,27 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
   },
   type: {
-    width: 76,
+    width: 88,
+    alignItems: 'flex-start',
   },
   category: {
-    width: 44,
+    width: 64,
     alignItems: 'center',
   },
+  centered: {
+    textAlign: 'center',
+  },
   number: {
-    width: 40,
+    width: 56,
     textAlign: 'right',
   },
   pp: {
-    width: 28,
+    width: 40,
     textAlign: 'right',
   },
   compact: {
     flex: 1,
-    gap: 3,
+    gap: 4,
   },
   compactDetails: {
     flexDirection: 'row',
