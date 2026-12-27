@@ -297,7 +297,6 @@
     "pokemon": {
       "nickname": "Apelido",
       "shiny": "Shiny",
-      "genderUnknown": "Não informado",
       "ball": "Poké Ball",
       "hisuianBall": "{{name}} (Hisui)",
       "originalBall": "Bola original: {{name}}",
@@ -306,7 +305,7 @@
       "notSet": "Não informado",
       "otName": "Treinador original (OT)",
       "otId": "ID do OT",
-      "notes": "Notas",
+      "required": "Obrigatório",
       "location": "{{storage}} · {{box}} · espaço {{slot}}",
       "unboxed": "Sem caixa",
       "sendToHome": "Enviar para o HOME",
