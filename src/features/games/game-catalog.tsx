@@ -69,11 +69,11 @@ export function GameCatalog({ entries, saves, onPick, onFull }: GameCatalogProps
 
   return (
     <View style={styles.catalog} testID="games-catalog">
-      <View style={[styles.header, desktop && styles.headerDesktop]}>
+      <View style={styles.header}>
         <Text style={styles.title} accessibilityRole="header">
           {t('games.catalog')}
         </Text>
-        <View style={desktop ? styles.search : null}>
+        <View style={styles.search}>
           <SearchField
             value={query}
             onChangeText={setQuery}
@@ -150,18 +150,14 @@ const styles = StyleSheet.create({
   header: {
     gap: spacing.sm,
   },
-  headerDesktop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   title: {
     color: colors.text,
     fontSize: 18,
     fontWeight: '700',
   },
   search: {
-    width: 320,
+    width: '100%',
+    maxWidth: 420,
   },
   filterRow: {
     flexGrow: 0,
