@@ -33,7 +33,7 @@ export default function SaveScreen() {
   const [editing, setEditing] = useState(false);
   const storages = useStorages();
   const owned = useOwnedPokemon();
-  const session = useTransferSession();
+  const session = useTransferSession({ watch: true });
   const [warning, setWarning] = useState(false);
 
   const save = saves.data?.find((candidate) => candidate.id === id);

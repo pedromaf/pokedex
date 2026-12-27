@@ -16,7 +16,7 @@ export default function SaveBoxesScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const storages = useStorages();
-  const session = useTransferSession();
+  const session = useTransferSession({ watch: true });
   const storage = storages.data?.find((candidate) => candidate.save?.id === id);
   const queryClient = useQueryClient();
   const sessionReady = session.data !== undefined || session.isError;
