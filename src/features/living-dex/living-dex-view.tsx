@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
@@ -11,8 +11,7 @@ import { LoadError } from '@/components/load-error';
 import { ProgressCard } from '@/components/progress-card';
 import { ScreenHeader } from '@/components/screen';
 import { SearchField } from '@/components/search-field';
-import { SegmentedControl } from '@/components/segmented-control';
-import { ShinyIcon } from '@/components/shiny-icon';
+import { Tabs } from '@/components/tabs';
 import { setBoxFilter } from '@/data/box-filter';
 import { useLivingDexSettings } from '@/data/living-dex-settings';
 import { useReferenceData } from '@/data/reference';
@@ -28,7 +27,6 @@ import { type DexEntry } from '@/domain/dex';
 import {
   filterLivingEntries,
   type LivingDexFilter,
-  type LivingDexMode,
   livingDexEntries,
   livingDexProgress,
   livingEntryCount,
@@ -38,6 +36,7 @@ import { GENERATION_NUMERALS } from '@/domain/generations';
 import { matchesSearch } from '@/domain/search';
 import { generationRegions } from '@/domain/species-regions';
 import { storageHref } from '@/features/boxes/storage-nav';
+import { useDexMode, useDexModeTabs } from '@/features/dex/dex-mode';
 import { SpeciesCard } from '@/features/dex/species-card';
 import { colors, spacing, useLayout } from '@/theme';
 
@@ -54,9 +53,8 @@ export function LivingDexView() {
   const settings = useLivingDexSettings();
   const pokemonQuery = useOwnedPokemon();
   const storagesQuery = useStorages();
-  const params = useLocalSearchParams<{ mode?: string }>();
-  const mode: LivingDexMode = params.mode === 'shiny' ? 'shiny' : 'normal';
-  const setMode = useCallback((next: LivingDexMode) => router.setParams({ mode: next }), []);
+  const [mode, setMode] = useDexMode();
+  const modeTabs = useDexModeTabs('living');
   const [filter, setFilter] = useState<LivingDexFilter>('all');
   const [query, setQuery] = useState('');
   const [generation, setGeneration] = useState<number | null>(null);
@@ -152,6 +150,7 @@ export function LivingDexView() {
   const top = (
     <View style={styles.top}>
       {title}
+      <Tabs items={modeTabs} value={mode} onChange={setMode} />
       <View style={[styles.summary, desktop && styles.summaryDesktop]}>
         <ProgressCard
           label={t('livingDex.progress.species')}
@@ -171,21 +170,6 @@ export function LivingDexView() {
         />
       </View>
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
-        <View style={desktop && styles.mode}>
-          <SegmentedControl<LivingDexMode>
-            options={[
-              { value: 'normal', label: t('livingDex.modes.normal'), testID: 'living-mode-normal' },
-              {
-                value: 'shiny',
-                label: t('livingDex.modes.shiny'),
-                icon: <ShinyIcon />,
-                testID: 'living-mode-shiny',
-              },
-            ]}
-            value={mode}
-            onChange={setMode}
-          />
-        </View>
         <View style={styles.filterRow}>
           <ScrollView
             horizontal
@@ -298,9 +282,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.lg,
-  },
-  mode: {
-    width: 240,
   },
   search: {
     width: 280,

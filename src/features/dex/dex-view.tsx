@@ -1,4 +1,3 @@
-import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -9,8 +8,6 @@ import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { ProgressCard } from '@/components/progress-card';
 import { SearchField } from '@/components/search-field';
-import { SegmentedControl } from '@/components/segmented-control';
-import { ShinyIcon } from '@/components/shiny-icon';
 import { useDexEntries } from '@/data/dex-entries';
 import { useReferenceData } from '@/data/reference';
 import { useMegaDex } from '@/data/mega-dex';
@@ -19,7 +16,6 @@ import {
   caughtForms,
   type DexEntry,
   type DexFilter,
-  type DexMode,
   type DexStatus,
   dexProgress,
   entryStatus,
@@ -35,6 +31,7 @@ import { matchesSearch } from '@/domain/search';
 import { colors, spacing, useLayout } from '@/theme';
 
 import { DexBulkActions } from './dex-bulk-actions';
+import { useDexMode } from './dex-mode';
 import { MegaStoneBadge } from './mega-stone-badge';
 import { SpeciesCard } from './species-card';
 import { SpeciesFormsSheet } from './species-forms-sheet';
@@ -65,9 +62,7 @@ export function DexView({ saveId, source, header }: DexViewProps) {
   const [filter, setFilter] = useState<DexFilter>('all');
   const [query, setQuery] = useState('');
   const [openSpeciesId, setOpenSpeciesId] = useState<number | null>(null);
-  const params = useLocalSearchParams<{ mode?: string }>();
-  const mode: DexMode = params.mode === 'shiny' ? 'shiny' : 'normal';
-  const setMode = useCallback((next: DexMode) => router.setParams({ mode: next }), []);
+  const [mode] = useDexMode();
 
   const progress = progressQuery.data;
   const referenceForms = reference.data?.forms;
@@ -193,24 +188,6 @@ export function DexView({ saveId, source, header }: DexViewProps) {
         )}
       </View>
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
-        <View style={desktop ? styles.mode : styles.modeRow}>
-          <View style={!desktop && styles.modeControl}>
-            <SegmentedControl<DexMode>
-              options={[
-                { value: 'normal', label: t('livingDex.modes.normal'), testID: 'dex-mode-normal' },
-                {
-                  value: 'shiny',
-                  label: t('livingDex.modes.shiny'),
-                  icon: <ShinyIcon />,
-                  testID: 'dex-mode-shiny',
-                },
-              ]}
-              value={mode}
-              onChange={setMode}
-            />
-          </View>
-          {desktop ? null : bulkActions}
-        </View>
         <View style={styles.filterRow}>
           <ScrollView
             horizontal
@@ -229,15 +206,18 @@ export function DexView({ saveId, source, header }: DexViewProps) {
           </ScrollView>
           {desktop ? bulkActions : null}
         </View>
-        <View style={desktop ? styles.search : null}>
-          <SearchField
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('dex.search')}
-            clearLabel={t('common.clear')}
-            shortcut
-            testID="dex-search"
-          />
+        <View style={desktop ? styles.search : styles.searchRow}>
+          <View style={desktop ? null : styles.searchField}>
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('dex.search')}
+              clearLabel={t('common.clear')}
+              shortcut
+              testID="dex-search"
+            />
+          </View>
+          {desktop ? null : bulkActions}
         </View>
       </View>
       {progress.size === 0 ? (
@@ -317,14 +297,6 @@ const styles = StyleSheet.create({
   chipRowDesktop: {
     flexShrink: 0,
   },
-  modeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  modeControl: {
-    flex: 1,
-  },
   filterRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -339,12 +311,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.lg,
   },
-  mode: {
-    width: 240,
-  },
   search: {
     width: 280,
     marginLeft: 'auto',
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  searchField: {
+    flex: 1,
   },
   page: {
     flex: 1,

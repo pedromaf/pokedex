@@ -9,17 +9,18 @@ import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
-import { Tabs } from '@/components/tabs';
+import { TabList, Tabs } from '@/components/tabs';
 import { useCatalog } from '@/data/catalog';
 import { useSaves, useTouchSave } from '@/data/saves';
 import { pokemonInStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import { useTransferSession } from '@/data/transfer-session';
 import { findGroupByGame } from '@/domain/catalog';
+import { useDexMode, useDexModeTabs } from '@/features/dex/dex-mode';
 import { type DexSource, DexView } from '@/features/dex/dex-view';
 import { SaveHeader } from '@/features/games/save-header';
 import { SaveModal } from '@/features/saves/save-modal';
 import { storageHref } from '@/features/boxes/storage-nav';
-import { colors, fonts, spacing } from '@/theme';
+import { colors, fonts, spacing, useLayout } from '@/theme';
 
 const MEGA_DEX_GROUP = 'legends-za';
 
@@ -37,6 +38,9 @@ export default function SaveScreen() {
   const session = useTransferSession({ watch: true });
   const [warning, setWarning] = useState(false);
   useTouchSave(id);
+  const [mode, setMode] = useDexMode();
+  const modeTabs = useDexModeTabs('dex');
+  const { desktop } = useLayout();
 
   const save = saves.data?.find((candidate) => candidate.id === id);
   const group = save && catalog.data ? findGroupByGame(catalog.data, save.gameId) : undefined;
@@ -106,7 +110,9 @@ export default function SaveScreen() {
         value={current}
         onChange={setSelection}
         leading={<Text style={styles.dexLabel}>{t('dex.selectorLabel')}</Text>}
+        trailing={desktop ? <TabList items={modeTabs} value={mode} onChange={setMode} /> : null}
       />
+      {desktop ? null : <Tabs items={modeTabs} value={mode} onChange={setMode} />}
     </View>
   );
 
