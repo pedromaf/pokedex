@@ -200,7 +200,13 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
     if (key === 'stats' && pokemon) return <StatsSection pokemon={pokemon} common={commonData} />;
     if (key === 'evolution')
       return (
-        <EvolutionSection species={data} common={commonData} reference={referenceData} horizontal={desktop} />
+        <EvolutionSection
+          species={data}
+          pokemonId={pokemon && !pokemon.isDefault ? pokemon.id : null}
+          common={commonData}
+          reference={referenceData}
+          horizontal={desktop}
+        />
       );
     if (key === 'moves' && pokemon)
       return <MovesSection key={`moves-${pokemon.id}`} pokemon={pokemon} common={commonData} />;
