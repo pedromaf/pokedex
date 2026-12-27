@@ -7,6 +7,7 @@ import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Screen, ScreenHeader } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
+import { saveGameGroups } from '@/domain/catalog';
 import { type HomeDexId, NATIONAL_DEX, parseHomeDexId } from '@/domain/home-dex';
 import { HomeDexView } from '@/features/home-dex/home-dex-view';
 
@@ -42,7 +43,9 @@ export default function HomeDexScreen() {
       </Screen>
     );
 
-  const group = catalog.data.find((candidate) => candidate.pokedexes.some((dex) => dex.id === dexId));
+  const group = saveGameGroups(catalog.data).find((candidate) =>
+    candidate.pokedexes.some((dex) => dex.id === dexId),
+  );
   const dex = group?.pokedexes.find((candidate) => candidate.id === dexId);
   if (dexId === null || !group || !dex)
     return (

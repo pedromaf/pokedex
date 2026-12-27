@@ -108,3 +108,12 @@ export function findGroupByGame(catalog: readonly CatalogGroup[], gameId: number
 export function saveGames(group: CatalogGroup): CatalogGame[] {
   return group.games.filter((game) => game.supportsSaves);
 }
+
+export function saveGameGroups(catalog: readonly CatalogGroup[]): CatalogGroup[] {
+  return catalog.flatMap((group) => {
+    const games = saveGames(group);
+    if (games.length === 0) return [];
+    if (games.length === group.games.length) return [group];
+    return [{ ...group, name: games.map((game) => game.name).join(' / '), games }];
+  });
+}

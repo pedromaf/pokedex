@@ -9,7 +9,7 @@ import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { useHover } from '@/components/use-hover';
 import { useCatalog } from '@/data/catalog';
-import { type CatalogGroup, type CatalogPokedex } from '@/domain/catalog';
+import { type CatalogGroup, type CatalogPokedex, saveGameGroups } from '@/domain/catalog';
 import { type Count } from '@/domain/dex';
 import { gameRegion } from '@/domain/game-regions';
 import { GENERATION_NUMERALS } from '@/domain/generations';
@@ -30,36 +30,37 @@ function openDex(id: HomeDexId) {
 export function HomeDexList() {
   const { t } = useTranslation();
   const catalog = useCatalog();
+  const groups = useMemo(() => (catalog.data ? saveGameGroups(catalog.data) : null), [catalog.data]);
   const { ready, registryOf, entriesOf, error } = useHomeDex();
   const { desktop, contentWidth } = useLayout();
 
   const progress = useMemo(() => {
-    if (!ready || !catalog.data) return null;
+    if (!ready || !groups) return null;
     const byDex = new Map<HomeDexId, Count>();
     const ids: HomeDexId[] = [
       NATIONAL_DEX,
-      ...catalog.data.flatMap((group) => group.pokedexes.map((dex) => dex.id)),
+      ...groups.flatMap((group) => group.pokedexes.map((dex) => dex.id)),
     ];
     for (const id of ids) byDex.set(id, homeDexProgress(entriesOf(id), registryOf(id) ?? new Map()));
     return byDex;
-  }, [ready, catalog.data, entriesOf, registryOf]);
+  }, [ready, groups, entriesOf, registryOf]);
 
   if (error || catalog.error) return <LoadError />;
-  if (!progress || !catalog.data) return <LoadingState />;
+  if (!progress || !groups) return <LoadingState />;
 
   const gap = desktop ? spacing.lg : spacing.md;
   const columns = desktop ? Math.max(1, Math.floor((contentWidth + gap) / (CARD_MIN_WIDTH + gap))) : 1;
   const cardWidth = columns > 1 ? (contentWidth - gap * (columns - 1)) / columns : undefined;
-  const generations = [...new Set(catalog.data.map((group) => group.generationId))];
+  const generations = [...new Set(groups.map((group) => group.generationId))];
   const national = progress.get(NATIONAL_DEX) ?? { done: 0, total: 0 };
 
   return (
     <View style={styles.list}>
       <NationalCard progress={national} />
       {generations.map((generation) => {
-        const groups = catalog.data.filter((group) => group.generationId === generation);
-        const regions = [...new Set(groups.map(gameRegion))];
-        const dexCount = groups.reduce((sum, group) => sum + group.pokedexes.length, 0);
+        const section = groups.filter((group) => group.generationId === generation);
+        const regions = [...new Set(section.map(gameRegion))];
+        const dexCount = section.reduce((sum, group) => sum + group.pokedexes.length, 0);
         return (
           <View key={generation} style={styles.section} testID={`home-dex-generation-${generation}`}>
             <GroupHeader
@@ -68,7 +69,7 @@ export function HomeDexList() {
               count={t('homeDex.dexCount', { count: dexCount })}
             />
             <View style={[styles.grid, { gap }]}>
-              {groups.map((group) => (
+              {section.map((group) => (
                 <View key={group.id} style={cardWidth ? { width: cardWidth } : styles.fullWidth}>
                   <GroupCard group={group} progress={progress} />
                 </View>
