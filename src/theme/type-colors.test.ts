@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { contrastRatio, typeColor, typeColors, typeGlow, typeTextColor } from './type-colors';
+import { contrastRatio, typeColors, typeGlow, typeTint } from './type-colors';
 
 describe('typeGlow', () => {
   it('lightens the type color a little', () => {
@@ -16,19 +16,15 @@ describe('typeGlow', () => {
   });
 });
 
-describe('typeTextColor', () => {
-  it('uses dark text on light type colors', () => {
-    expect(typeTextColor('electric')).toBe('#111318');
-    expect(typeTextColor('normal')).toBe('#111318');
+describe('typeTint', () => {
+  it('tints the badge with the type color', () => {
+    const tint = typeTint('fire');
+    expect(tint.background).toBe('rgba(230, 40, 41, 0.2)');
+    expect(tint.border).toBe('rgba(230, 40, 41, 0.55)');
   });
 
-  it('keeps white text on dark type colors', () => {
-    expect(typeTextColor('ghost')).toBe('#FFFFFF');
-    expect(typeTextColor('dragon')).toBe('#FFFFFF');
-  });
-
-  it('always picks a readable pair', () => {
+  it('lightens the label until it reads well on the dark surface', () => {
     for (const slug of Object.keys(typeColors))
-      expect(contrastRatio(typeColor(slug), typeTextColor(slug))).toBeGreaterThanOrEqual(4.3);
+      expect(contrastRatio(typeTint(slug).text, '#161820')).toBeGreaterThanOrEqual(7);
   });
 });

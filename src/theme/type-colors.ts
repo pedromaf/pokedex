@@ -39,9 +39,6 @@ export function typeGlow(slug: string | undefined, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export const LIGHT_TEXT = '#FFFFFF';
-const DARK_TEXT = '#111318';
-
 function luminance(hex: string): number {
   const weights = [0.2126, 0.7152, 0.0722];
   return channels(hex).reduce((sum, channel, index) => {
@@ -56,9 +53,35 @@ export function contrastRatio(first: string, second: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-export function typeTextColor(slug: string | undefined): string {
-  const background = typeColor(slug);
-  return contrastRatio(background, LIGHT_TEXT) >= contrastRatio(background, DARK_TEXT)
-    ? LIGHT_TEXT
-    : DARK_TEXT;
+const TINT_BASE = '#161820';
+const TINT_FILL = 0.2;
+const TINT_BORDER = 0.55;
+const TINT_CONTRAST = 7;
+
+function toHex(rgb: number[]): string {
+  return `#${rgb
+    .map((channel) => Math.round(channel).toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`;
+}
+
+function mix(from: number[], to: number[], amount: number): number[] {
+  return from.map((channel, index) => channel + (to[index] - channel) * amount);
+}
+
+export function typeTint(slug: string | undefined): { background: string; border: string; text: string } {
+  const color = channels(typeColor(slug));
+  const [red, green, blue] = color;
+  const fill = toHex(mix(channels(TINT_BASE), color, TINT_FILL));
+  let lift = 0.3;
+  let text = toHex(mix(color, [255, 255, 255], lift));
+  while (contrastRatio(text, fill) < TINT_CONTRAST && lift < 1) {
+    lift += 0.05;
+    text = toHex(mix(color, [255, 255, 255], lift));
+  }
+  return {
+    background: `rgba(${red}, ${green}, ${blue}, ${TINT_FILL})`,
+    border: `rgba(${red}, ${green}, ${blue}, ${TINT_BORDER})`,
+    text,
+  };
 }

@@ -285,12 +285,7 @@ function DefenseChip({
   entry: DefenseEntry;
   tone: 'weak' | 'resist' | 'immune' | 'normal';
 }) {
-  if (tone === 'normal')
-    return (
-      <View style={styles.normalChip}>
-        <TypeBadge slug={entry.slug} compact />
-      </View>
-    );
+  if (tone === 'normal') return <TypeBadge slug={entry.slug} compact />;
   return (
     <View style={styles.defenseChip}>
       <TypeBadge slug={entry.slug} compact />
@@ -551,9 +546,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.input,
-  },
-  normalChip: {
-    opacity: 0.55,
   },
   multiplier: {
     color: colors.textMuted,
