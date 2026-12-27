@@ -244,8 +244,8 @@ function Hero({
   const cry = useCry(formId);
   const tint = typeColor(types[0]);
   const spriteSize = wide ? 200 : 168;
-  const haloSize = Math.round(spriteSize * 1.15);
-  const gradient = `radial-gradient(circle closest-side, ${typeGlow(types[0], 0.55)} 0%, ${typeGlow(types[0], 0.22)} 50%, ${typeGlow(types[0], 0)} 100%)`;
+  const haloSize = Math.round(spriteSize * HALO_SCALE);
+  const gradient = `radial-gradient(circle closest-side, ${HALO_STOPS.map(([alpha, stop]) => `${typeGlow(types[0], alpha)} ${stop}%`).join(', ')})`;
   const haloImage = (
     Platform.OS === 'web' ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient }
   ) as ViewStyle;
@@ -329,6 +329,15 @@ function PagerButton({
     </Pressable>
   );
 }
+
+const HALO_SCALE = 1.5;
+const HALO_STOPS = [
+  [0.42, 0],
+  [0.26, 28],
+  [0.12, 58],
+  [0.04, 82],
+  [0, 100],
+] as const;
 
 const styles = StyleSheet.create({
   content: {
