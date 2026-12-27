@@ -38,8 +38,13 @@ export function GamePoster({ group, game, width, savesCount, full, onPress }: Ga
         testID={`new-save-${game.slug}`}>
         <View>
           <GameCover slug={game.slug} name={game.name} size={coverWidth} radius={radius.lg - 4} />
-          {full ? null : (
-            <View style={[styles.add, hovered && styles.addHovered]}>
+          {full ? null : hovered ? (
+            <View style={[styles.corner, styles.newSave]}>
+              <MaterialCommunityIcons name="plus" size={16} color={colors.onAccent} />
+              <Text style={styles.newSaveLabel}>{t('games.newSave')}</Text>
+            </View>
+          ) : (
+            <View style={[styles.corner, styles.add]}>
               <MaterialCommunityIcons name="plus" size={18} color={colors.text} />
             </View>
           )}
@@ -73,8 +78,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   hovered: {
-    backgroundColor: colors.surfaceRaised,
     borderColor: colors.input,
+    boxShadow: '0 12px 32px -16px rgba(0, 0, 0, 0.7)',
+    transform: [{ translateY: -4 }],
   },
   full: {
     opacity: 0.55,
@@ -83,18 +89,28 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   add: {
+    width: 32,
+    backgroundColor: colors.scrim,
+  },
+  corner: {
     position: 'absolute',
     top: spacing.sm,
     right: spacing.sm,
-    width: 32,
     height: 32,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.scrim,
   },
-  addHovered: {
+  newSave: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
     backgroundColor: colors.accentFill,
+  },
+  newSaveLabel: {
+    color: colors.onAccent,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
   },
   info: {
     gap: 2,
