@@ -37,6 +37,11 @@ export function manifestFileKey(bucket: AssetBucket, path: string): string {
   return `${bucket}/${path}`;
 }
 
+export function versionQuery(manifest: AssetManifest | undefined, bucket: AssetBucket, path: string): string {
+  const hash = manifest?.files[manifestFileKey(bucket, path)];
+  return hash ? `?v=${hash.slice(0, 16)}` : '';
+}
+
 export function splitManifestFileKey(key: string): { bucket: AssetBucket; path: string } {
   const separator = key.indexOf('/');
   const bucket = key.slice(0, separator);

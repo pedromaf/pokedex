@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type AssetManifest, filesToDownload, splitManifestFileKey } from './manifest';
+import { type AssetManifest, filesToDownload, splitManifestFileKey, versionQuery } from './manifest';
 
 function manifest(files: Record<string, string>): AssetManifest {
   return { generatedAt: '', sources: { sprites: '', cries: '' }, forms: {}, files };
@@ -28,5 +28,17 @@ describe('splitManifestFileKey', () => {
 
   it('rejects unknown buckets', () => {
     expect(() => splitManifestFileKey('other/x')).toThrow();
+  });
+});
+
+describe('versionQuery', () => {
+  it('appends the file hash so a changed asset gets a new URL', () => {
+    const files = manifest({ 'sprites/covers/firered-switch.webp': '0123456789abcdef0123' });
+    expect(versionQuery(files, 'sprites', 'covers/firered-switch.webp')).toBe('?v=0123456789abcdef');
+  });
+
+  it('adds nothing when the file or the manifest is unknown', () => {
+    expect(versionQuery(manifest({}), 'sprites', 'covers/red.webp')).toBe('');
+    expect(versionQuery(undefined, 'cries', 'latest/1.ogg')).toBe('');
   });
 });

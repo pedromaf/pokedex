@@ -13,7 +13,7 @@ type BallIconProps = {
 export function BallIcon({ slug, size = 20 }: BallIconProps) {
   const { data: manifest } = useAssetManifest();
   const [failed, setFailed] = useState<string | null>(null);
-  const uri = slug ? assetUri('sprites', manifest?.balls?.[slug]) : null;
+  const uri = slug ? assetUri(manifest, 'sprites', manifest?.balls?.[slug]) : null;
 
   if (!uri || failed === uri) return <View style={{ width: size, height: size }} />;
 

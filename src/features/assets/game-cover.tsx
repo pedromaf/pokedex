@@ -16,7 +16,7 @@ type GameCoverProps = {
 export function GameCover({ slug, name, size }: GameCoverProps) {
   const { data: manifest } = useAssetManifest();
   const [failed, setFailed] = useState<string | null>(null);
-  const uri = assetUri('sprites', manifest?.covers?.[slug]);
+  const uri = assetUri(manifest, 'sprites', manifest?.covers?.[slug]);
 
   return (
     <View style={[styles.frame, { width: size, height: size }]} accessibilityLabel={name}>

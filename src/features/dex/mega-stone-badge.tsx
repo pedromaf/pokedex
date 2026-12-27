@@ -16,7 +16,7 @@ type MegaStoneBadgeProps = {
 export function MegaStoneBadge({ slug, caught }: MegaStoneBadgeProps) {
   const { data: manifest } = useAssetManifest();
   const [failed, setFailed] = useState<string | null>(null);
-  const uri = slug ? assetUri('sprites', manifest?.megaStones?.[slug]) : null;
+  const uri = slug ? assetUri(manifest, 'sprites', manifest?.megaStones?.[slug]) : null;
 
   if (!uri || failed === uri) return <View style={styles.placeholder} />;
 
