@@ -741,8 +741,6 @@
       },
       "reminder": "Com o Relembrador",
       "train": "Golpes disponíveis",
-      "search": "Buscar golpe ou tipo",
-      "noResults": "Nenhum golpe encontrado.",
       "tabs": {
         "levelUp": "Por nível",
         "machine": "MTs",

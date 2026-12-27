@@ -741,8 +741,6 @@
       },
       "reminder": "Move Reminder",
       "train": "Available moves",
-      "search": "Search by move or type",
-      "noResults": "No moves found.",
       "tabs": {
         "levelUp": "Level up",
         "machine": "TMs",
