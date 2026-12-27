@@ -167,7 +167,8 @@
     "backToGames": "Ver jogos",
     "confirmDeleteWithPokemon_one": "Confirmar exclusão (apaga o progresso e {{count}} Pokémon das caixas)",
     "confirmDeleteWithPokemon_other": "Confirmar exclusão (apaga o progresso e {{count}} Pokémon das caixas)",
-    "openBoxes": "Abrir caixas"
+    "openBoxes": "Abrir caixas",
+    "trainerNameTooLong": "Neste jogo o nome do treinador tem no máximo {{max}} caracteres."
   },
   "dex": {
     "selectorLabel": "Pokédex:",

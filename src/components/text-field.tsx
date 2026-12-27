@@ -5,11 +5,12 @@ import { colors, radius, spacing } from '@/theme';
 
 type TextFieldProps = TextInputProps & {
   label: string;
+  error?: string | null;
 };
 
 const webInput = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
-export function TextField({ label, style, onFocus, onBlur, ...props }: TextFieldProps) {
+export function TextField({ label, error, style, onFocus, onBlur, ...props }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
 
   return (
@@ -19,7 +20,7 @@ export function TextField({ label, style, onFocus, onBlur, ...props }: TextField
         accessibilityLabel={label}
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.accent}
-        style={[styles.input, webInput, focused && styles.focused, style]}
+        style={[styles.input, webInput, focused && styles.focused, error ? styles.invalid : null, style]}
         onFocus={(event) => {
           setFocused(true);
           onFocus?.(event);
@@ -30,6 +31,11 @@ export function TextField({ label, style, onFocus, onBlur, ...props }: TextField
         }}
         {...props}
       />
+      {error ? (
+        <Text style={styles.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -55,5 +61,12 @@ const styles = StyleSheet.create({
   },
   focused: {
     borderColor: colors.accent,
+  },
+  invalid: {
+    borderColor: colors.accent,
+  },
+  error: {
+    color: colors.accent,
+    fontSize: 12,
   },
 });
