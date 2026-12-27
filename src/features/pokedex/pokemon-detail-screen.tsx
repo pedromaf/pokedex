@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
@@ -19,7 +19,7 @@ import { type PokedataPokemon } from '@/domain/pokedata';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
 import { colors, fonts, radius, spacing, useLayout } from '@/theme';
-import { typeColor } from '@/theme/type-colors';
+import { typeColor, typeGlow } from '@/theme/type-colors';
 
 import {
   BreedingPanel,
@@ -243,6 +243,12 @@ function Hero({
   const { t } = useTranslation();
   const cry = useCry(formId);
   const tint = typeColor(types[0]);
+  const spriteSize = wide ? 200 : 168;
+  const haloSize = Math.round(spriteSize * 1.15);
+  const gradient = `radial-gradient(circle closest-side, ${typeGlow(types[0], 0.55)} 0%, ${typeGlow(types[0], 0.22)} 50%, ${typeGlow(types[0], 0)} 100%)`;
+  const haloImage = (
+    Platform.OS === 'web' ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient }
+  ) as ViewStyle;
 
   return (
     <View style={[styles.hero, wide && styles.heroWide]}>
@@ -252,8 +258,10 @@ function Hero({
         accessibilityRole="button"
         accessibilityLabel={t('settings.assets.playCry')}
         onPress={cry.play}
-        disabled={!cry.available}>
-        <PokemonSprite formId={formId} shiny={shiny} size={wide ? 200 : 168} />
+        disabled={!cry.available}
+        style={styles.stage}>
+        <View style={[styles.halo, { width: haloSize, height: haloSize }, haloImage]} />
+        <PokemonSprite formId={formId} shiny={shiny} size={spriteSize} />
       </Pressable>
       <View style={styles.heroTypes}>
         {types.map((slug) => (
@@ -363,7 +371,16 @@ const styles = StyleSheet.create({
   },
   heroTint: {
     ...StyleSheet.absoluteFill,
-    opacity: 0.12,
+    opacity: 0.08,
+    pointerEvents: 'none',
+  },
+  stage: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  halo: {
+    position: 'absolute',
+    borderRadius: radius.pill,
     pointerEvents: 'none',
   },
   heroWide: {

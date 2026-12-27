@@ -23,3 +23,18 @@ export const typeColors: Record<string, string> = {
 export function typeColor(slug: string | undefined): string {
   return (slug && typeColors[slug]) || '#5A6270';
 }
+
+const DARK_BRIGHTNESS = 0.5;
+
+function channels(hex: string): [number, number, number] {
+  const value = parseInt(hex.slice(1), 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+export function typeGlow(slug: string | undefined, alpha: number): string {
+  const [red, green, blue] = channels(typeColor(slug));
+  const brightness = Math.max(red, green, blue) / 255;
+  const lift = brightness < DARK_BRIGHTNESS ? 0.45 : 0.15;
+  const [r, g, b] = [red, green, blue].map((channel) => Math.round(channel + (255 - channel) * lift));
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
