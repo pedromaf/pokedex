@@ -5,9 +5,11 @@ import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
+import { FilterMenu } from '@/components/filter-menu';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
-import { ProgressBar } from '@/components/progress-bar';
+import { ProgressCard } from '@/components/progress-card';
+import { ScreenHeader } from '@/components/screen';
 import { SearchField } from '@/components/search-field';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ShinyIcon } from '@/components/shiny-icon';
@@ -34,6 +36,7 @@ import {
 } from '@/domain/living-dex';
 import { GENERATION_NUMERALS } from '@/domain/generations';
 import { matchesSearch } from '@/domain/search';
+import { generationRegions } from '@/domain/species-regions';
 import { storageHref } from '@/features/boxes/storage-nav';
 import { SpeciesCard } from '@/features/dex/species-card';
 import { colors, spacing, useLayout } from '@/theme';
@@ -46,7 +49,7 @@ const filters: LivingDexFilter[] = ['all', 'missing', 'incomplete'];
 
 export function LivingDexView() {
   const { t } = useTranslation();
-  const { desktop, contentWidth } = useLayout();
+  const { desktop, contentWidth, padding } = useLayout();
   const reference = useReferenceData();
   const settings = useLivingDexSettings();
   const pokemonQuery = useOwnedPokemon();
@@ -119,33 +122,53 @@ export function LivingDexView() {
 
   const openSheet = useCallback((entry: DexEntry) => setOpenSpeciesId(entry.speciesId), []);
 
-  if (reference.error || settings.error || pokemonQuery.error || storagesQuery.error) {
-    return <LoadError />;
-  }
-  if (!entries || !obtained || !summary || !reference.data) return <LoadingState />;
+  const title = <ScreenHeader title={t('tabs.livingDex')} subtitle={t('livingDex.homeOnly')} />;
+  const failed = reference.error || settings.error || pokemonQuery.error || storagesQuery.error;
+  if (failed || !entries || !obtained || !summary || !reference.data)
+    return (
+      <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { padding }]}>
+        {title}
+        {failed ? <LoadError /> : <LoadingState />}
+      </ScrollView>
+    );
 
   const { species, forms } = reference.data;
   const openEntry = entries.find((entry) => entry.speciesId === openSpeciesId) ?? null;
 
-  return (
-    <View style={styles.container}>
+  const generationMenu = (
+    <FilterMenu
+      label={t('games.filterGeneration')}
+      allLabel={t('livingDex.allGenerations')}
+      value={generation}
+      options={GENERATION_NUMERALS.map((numeral, index) => ({
+        value: index + 1,
+        label: t('games.generation', { number: numeral }),
+        detail: generationRegions(index + 1).join(' · '),
+      }))}
+      onChange={setGeneration}
+      testID="living-generation"
+    />
+  );
+  const top = (
+    <View style={styles.top}>
+      {title}
       <View style={[styles.summary, desktop && styles.summaryDesktop]}>
-        <View style={desktop && styles.summaryItem}>
-          <ProgressBar
-            label={t('livingDex.progress.species')}
-            done={summary.species.done}
-            total={summary.species.total}
-            color={mode === 'shiny' ? colors.shiny : undefined}
-          />
-        </View>
-        <View style={desktop && styles.summaryItem}>
-          <ProgressBar
-            label={t('livingDex.progress.forms')}
-            done={summary.forms.done}
-            total={summary.forms.total}
-            color={colors.partial}
-          />
-        </View>
+        <ProgressCard
+          label={t('livingDex.progress.species')}
+          done={summary.species.done}
+          total={summary.species.total}
+          color={mode === 'shiny' ? colors.shiny : undefined}
+          style={styles.summaryItem}
+          testID="living-progress-species"
+        />
+        <ProgressCard
+          label={t('livingDex.progress.forms')}
+          done={summary.forms.done}
+          total={summary.forms.total}
+          color={colors.partial}
+          style={styles.summaryItem}
+          testID="living-progress-forms"
+        />
       </View>
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
         <View style={desktop && styles.mode}>
@@ -163,21 +186,24 @@ export function LivingDexView() {
             onChange={setMode}
           />
         </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={[styles.chipRow, desktop && styles.chipRowDesktop]}
-          contentContainerStyle={styles.filters}>
-          {filters.map((value) => (
-            <Chip
-              key={value}
-              label={t(`livingDex.filters.${value}`)}
-              selected={filter === value}
-              onPress={() => setFilter(value)}
-              testID={`living-filter-${value}`}
-            />
-          ))}
-        </ScrollView>
+        <View style={styles.filterRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={[styles.chipRow, desktop && styles.chipRowDesktop]}
+            contentContainerStyle={styles.filters}>
+            {filters.map((value) => (
+              <Chip
+                key={value}
+                label={t(`livingDex.filters.${value}`)}
+                selected={filter === value}
+                onPress={() => setFilter(value)}
+                testID={`living-filter-${value}`}
+              />
+            ))}
+          </ScrollView>
+          {generationMenu}
+        </View>
         <View style={desktop ? styles.search : null}>
           <SearchField
             value={query}
@@ -189,33 +215,19 @@ export function LivingDexView() {
           />
         </View>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.generationRow}
-        contentContainerStyle={styles.filters}>
-        <Chip
-          label={t('livingDex.allGenerations')}
-          selected={generation === null}
-          onPress={() => setGeneration(null)}
-          testID="living-generation-all"
-        />
-        {GENERATION_NUMERALS.map((label, index) => (
-          <Chip
-            key={label}
-            label={label}
-            selected={generation === index + 1}
-            onPress={() => setGeneration(generation === index + 1 ? null : index + 1)}
-            testID={`living-generation-${index + 1}`}
-          />
-        ))}
-      </ScrollView>
+    </View>
+  );
+
+  return (
+    <View style={styles.page}>
       <FlatList
         key={columns}
         data={visible}
         numColumns={columns}
         keyExtractor={(entry) => String(entry.speciesId)}
-        contentContainerStyle={styles.grid}
+        ListHeaderComponent={top}
+        style={styles.page}
+        contentContainerStyle={[styles.pageContent, { padding }]}
         initialNumToRender={columns * 6}
         windowSize={7}
         ListEmptyComponent={<EmptyState message={t('dex.emptyFilter')} />}
@@ -255,6 +267,17 @@ export function LivingDexView() {
 }
 
 const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+  },
+  pageContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.xxl,
+  },
+  top: {
+    gap: spacing.lg,
+    paddingBottom: spacing.md,
+  },
   chipRow: {
     flexGrow: 0,
     flexShrink: 1,
@@ -262,13 +285,10 @@ const styles = StyleSheet.create({
   chipRowDesktop: {
     flexShrink: 0,
   },
-  generationRow: {
-    flexGrow: 0,
-    flexShrink: 0,
-  },
-  container: {
-    flex: 1,
-    gap: spacing.md,
+  filterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   controls: {
     gap: spacing.sm,
@@ -287,19 +307,16 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   summary: {
+    flexDirection: 'row',
     gap: spacing.sm,
   },
   summaryDesktop: {
-    flexDirection: 'row',
-    gap: spacing.xl,
+    gap: spacing.lg,
   },
   summaryItem: {
     flex: 1,
   },
   filters: {
     gap: spacing.sm,
-  },
-  grid: {
-    paddingBottom: spacing.xxl,
   },
 });

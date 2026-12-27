@@ -7,7 +7,7 @@ export default function LivingDexScreen() {
   const { t } = useTranslation();
 
   return (
-    <Screen title={t('tabs.livingDex')} subtitle={t('livingDex.homeOnly')}>
+    <Screen documentTitle={t('tabs.livingDex')} flush>
       <LivingDexView />
     </Screen>
   );
