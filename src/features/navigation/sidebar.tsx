@@ -9,7 +9,7 @@ import { PokeballSilhouette } from '@/components/pokeball-silhouette';
 import { useHover } from '@/components/use-hover';
 import { useSession } from '@/features/auth/session-provider';
 import { STORAGE_KINDS, storageHref } from '@/features/boxes/storage-nav';
-import { colors, radius, SIDEBAR_WIDTH, spacing } from '@/theme';
+import { colors, fonts, radius, SIDEBAR_WIDTH, spacing } from '@/theme';
 
 type Route = BottomTabBarProps['state']['routes'][number];
 
@@ -26,7 +26,7 @@ export function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTa
   return (
     <SafeAreaView style={styles.sidebar} edges={['top', 'left', 'bottom']}>
       <View style={styles.brand}>
-        <PokeballSilhouette size={28} color={colors.accent} />
+        <PokeballSilhouette size={24} color={colors.accent} />
         <Text style={styles.brandName}>{t('app.name')}</Text>
       </View>
       <View accessibilityRole="tablist" style={styles.items}>
@@ -35,6 +35,7 @@ export function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTa
           const focused = state.index === index;
           return (
             <Fragment key={route.key}>
+              {route.name === 'settings' ? <View style={styles.divider} /> : null}
               <SidebarItem
                 label={options.title ?? route.name}
                 focused={focused}
@@ -42,8 +43,9 @@ export function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTa
                 onPress={() => open(route, focused)}
                 testID={`sidebar-${route.name}`}
               />
-              {route.name === 'storage'
-                ? STORAGE_KINDS.map((kind) => {
+              {route.name === 'storage' ? (
+                <View style={styles.subItems}>
+                  {STORAGE_KINDS.map((kind) => {
                     const href = storageHref(kind);
                     const active = pathname === href || (kind === 'home' && pathname === '/storage');
                     return (
@@ -57,16 +59,22 @@ export function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTa
                         testID={`sidebar-storage-${kind}`}
                       />
                     );
-                  })
-                : null}
+                  })}
+                </View>
+              ) : null}
             </Fragment>
           );
         })}
       </View>
       {session?.user.email ? (
-        <Text style={styles.account} numberOfLines={1}>
-          {session.user.email}
-        </Text>
+        <View style={styles.account}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarLetter}>{session.user.email.charAt(0).toUpperCase()}</Text>
+          </View>
+          <Text style={styles.accountEmail} numberOfLines={1}>
+            {session.user.email}
+          </Text>
+        </View>
       ) : null}
     </SafeAreaView>
   );
@@ -93,8 +101,7 @@ function SidebarItem({ label, focused, icon, onPress, testID }: SidebarItemProps
       {...hoverProps}
       style={[styles.item, hovered && styles.itemHovered, focused && styles.itemFocused]}
       testID={testID}>
-      <View style={[styles.marker, focused && styles.markerFocused]} />
-      {icon?.({ focused, color: focused ? colors.accent : colors.textMuted, size: 20 })}
+      {icon?.({ focused, color: focused ? colors.accent : colors.textMuted, size: 18 })}
       <Text style={[styles.itemLabel, { color }]}>{label}</Text>
     </Pressable>
   );
@@ -117,9 +124,8 @@ function SidebarSubItem({ label, focused, onPress, testID }: SidebarSubItemProps
       accessibilityLabel={label}
       onPress={onPress}
       {...hoverProps}
-      style={[styles.subItem, hovered && styles.itemHovered]}
+      style={[styles.subItem, hovered && styles.itemHovered, focused && styles.subItemFocused]}
       testID={testID}>
-      <View style={[styles.subMarker, focused && styles.markerFocused]} />
       <Text style={[styles.subItemLabel, { color: focused ? colors.text : colors.textMuted }]}>{label}</Text>
     </Pressable>
   );
@@ -128,8 +134,8 @@ function SidebarSubItem({ label, focused, onPress, testID }: SidebarSubItemProps
 const styles = StyleSheet.create({
   sidebar: {
     width: SIDEBAR_WIDTH,
-    backgroundColor: colors.surface,
-    borderRightWidth: StyleSheet.hairlineWidth,
+    backgroundColor: colors.sidebar,
+    borderRightWidth: 1,
     borderRightColor: colors.border,
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.md,
@@ -139,12 +145,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
   brandName: {
     color: colors.text,
+    fontFamily: fonts.display,
     fontSize: 20,
-    fontWeight: '700',
+    letterSpacing: -0.3,
   },
   items: {
     flex: 1,
@@ -154,51 +161,72 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.sm + 2,
-    paddingRight: spacing.md,
-    borderRadius: radius.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
   },
   itemHovered: {
     backgroundColor: colors.surfaceRaised,
   },
   itemFocused: {
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.accentTint,
   },
-  marker: {
-    width: 3,
-    alignSelf: 'stretch',
-    borderRadius: 2,
-    backgroundColor: 'transparent',
+  itemLabel: {
+    fontFamily: fonts.medium,
+    fontSize: 14,
   },
-  markerFocused: {
-    backgroundColor: colors.accent,
+  subItems: {
+    marginLeft: spacing.xl,
+    paddingLeft: spacing.sm,
+    borderLeftWidth: 1,
+    borderLeftColor: colors.border,
+    gap: 2,
   },
   subItem: {
+    paddingVertical: spacing.xs + 2,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+  },
+  subItemFocused: {
+    backgroundColor: colors.surfaceRaised,
+  },
+  subItemLabel: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+  },
+  divider: {
+    height: 1,
+    marginVertical: spacing.sm,
+    marginHorizontal: spacing.sm,
+    backgroundColor: colors.border,
+  },
+  account: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    marginLeft: spacing.xl + spacing.sm,
-    paddingVertical: spacing.xs + 2,
-    paddingRight: spacing.md,
-    borderRadius: radius.sm,
+    padding: spacing.sm + 2,
+    borderRadius: radius.lg - 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: 'rgba(11, 12, 17, 0.4)',
   },
-  subMarker: {
-    width: 2,
-    alignSelf: 'stretch',
-    borderRadius: 1,
-    backgroundColor: colors.border,
+  avatar: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentTint,
   },
-  subItemLabel: {
+  avatarLetter: {
+    color: colors.accent,
+    fontFamily: fonts.semibold,
     fontSize: 14,
-    fontWeight: '500',
   },
-  itemLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  account: {
+  accountEmail: {
+    flex: 1,
     color: colors.textMuted,
-    fontSize: 13,
-    paddingHorizontal: spacing.sm,
+    fontFamily: fonts.regular,
+    fontSize: 12,
   },
 });
