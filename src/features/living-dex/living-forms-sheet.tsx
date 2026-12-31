@@ -7,6 +7,7 @@ import { ShinyIcon } from '@/components/shiny-icon';
 import { type Form } from '@/data/reference';
 import { type Box, type OwnedPokemon } from '@/data/storage';
 import { type DexEntry } from '@/domain/dex';
+import { type FormSet } from '@/domain/home-registry';
 import { type LivingDexMode } from '@/domain/living-dex';
 import { type Connection } from '@/domain/transfer';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
@@ -30,7 +31,9 @@ type SheetProps = {
   mode: LivingDexMode;
   forms: ReadonlyMap<number, Form>;
   obtained: ReadonlyMap<number, OwnedPokemon>;
+  registered: FormSet | null;
   locate: (pokemon: OwnedPokemon) => PokemonLocation | null;
+  onRemoveRegistration: (formId: number) => void;
   onSearchForm: (formId: number) => void;
   onSearchSpecies: (speciesId: number) => void;
   onClose: () => void;
@@ -42,7 +45,9 @@ export function LivingFormsSheet({
   mode,
   forms,
   obtained,
+  registered,
   locate,
+  onRemoveRegistration,
   onSearchForm,
   onSearchSpecies,
   onClose,
@@ -50,9 +55,11 @@ export function LivingFormsSheet({
   const { t } = useTranslation();
   const { wide } = useModalLayout();
 
-  const stored = entry ? entry.formIds.filter((formId) => obtained.has(formId) && forms.has(formId)) : [];
-  if (!entry || stored.length === 0) return null;
-  const grid = wide && stored.length > 1;
+  const listed = entry
+    ? entry.formIds.filter((formId) => (obtained.has(formId) || registered?.has(formId)) && forms.has(formId))
+    : [];
+  if (!entry || listed.length === 0) return null;
+  const grid = wide && listed.length > 1;
 
   return (
     <ModalCard visible onRequestClose={onClose} size={grid ? 'lg' : 'md'} testID="living-forms-sheet">
@@ -90,13 +97,20 @@ export function LivingFormsSheet({
         </View>
       </ModalHeader>
       <ModalBody contentContainerStyle={[styles.list, grid && styles.grid]}>
-        {stored.map((formId) => {
+        {listed.map((formId) => {
           const form = forms.get(formId);
+          if (!form) return null;
           const pokemon = obtained.get(formId);
-          if (!form || !pokemon) return null;
           return (
             <View key={formId} style={grid && styles.gridItem}>
-              <FormRow form={form} mode={mode} location={locate(pokemon)} onSearch={onSearchForm} />
+              <FormRow
+                form={form}
+                mode={mode}
+                stored={pokemon !== undefined}
+                location={pokemon ? locate(pokemon) : null}
+                onSearch={onSearchForm}
+                onRemove={onRemoveRegistration}
+              />
             </View>
           );
         })}
@@ -108,11 +122,13 @@ export function LivingFormsSheet({
 type FormRowProps = {
   form: Form;
   mode: LivingDexMode;
+  stored: boolean;
   location: PokemonLocation | null;
   onSearch: (formId: number) => void;
+  onRemove: (formId: number) => void;
 };
 
-function FormRow({ form, mode, location, onSearch }: FormRowProps) {
+function FormRow({ form, mode, stored, location, onSearch, onRemove }: FormRowProps) {
   const { t } = useTranslation();
   const { play } = useCry(form.id);
 
@@ -125,14 +141,18 @@ function FormRow({ form, mode, location, onSearch }: FormRowProps) {
   }
 
   return (
-    <View style={styles.row} testID={`living-form-${form.id}`}>
+    <View style={[styles.row, !stored && styles.rowRegistered]} testID={`living-form-${form.id}`}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('settings.assets.playCry')} onPress={play}>
         <PokemonSprite formId={form.id} shiny={mode === 'shiny'} size={64} />
       </Pressable>
       <View style={styles.rowBody}>
         <Text style={styles.formName}>{formLabel(form, t)}</Text>
-        <Text style={styles.status} numberOfLines={2}>
-          {location ? locationText(location) : t('boxes.pokemon.unboxed')}
+        <Text style={[styles.status, !stored && styles.statusRegistered]} numberOfLines={2}>
+          {!stored
+            ? t('livingDex.registeredOnly')
+            : location
+              ? locationText(location)
+              : t('boxes.pokemon.unboxed')}
         </Text>
       </View>
       <View>
@@ -144,6 +164,14 @@ function FormRow({ form, mode, location, onSearch }: FormRowProps) {
             testID={`living-search-${form.id}`}
           />
         ) : null}
+        {stored ? null : (
+          <Button
+            label={t('livingDex.removeRegistration')}
+            variant="secondary"
+            onPress={() => onRemove(form.id)}
+            testID={`living-remove-${form.id}`}
+          />
+        )}
       </View>
     </View>
   );
@@ -178,6 +206,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.caught,
     padding: spacing.sm,
+  },
+  rowRegistered: {
+    borderColor: colors.border,
+  },
+  statusRegistered: {
+    color: colors.textMuted,
   },
   rowBody: {
     flex: 1,

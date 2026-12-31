@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { FilterMenu } from '@/components/filter-menu';
 import { LoadingState } from '@/components/loading-state';
@@ -12,6 +13,7 @@ import { ScreenHeader } from '@/components/screen';
 import { SearchField } from '@/components/search-field';
 import { Tabs } from '@/components/tabs';
 import { setBoxFilter } from '@/data/box-filter';
+import { useHomeRegistry, useRemoveRegistrations } from '@/data/home-registry';
 import { useLivingDexSettings } from '@/data/living-dex-settings';
 import { useReferenceData } from '@/data/reference';
 import {
@@ -32,10 +34,13 @@ import {
   obtainedForms,
 } from '@/domain/living-dex';
 import { GENERATION_NUMERALS } from '@/domain/generations';
+import { formRegistrationIds, registeredForms } from '@/domain/home-registry';
 import { matchesSearch } from '@/domain/search';
 import { generationRegions } from '@/domain/species-regions';
 import { storageHref } from '@/features/boxes/storage-nav';
 import { useDexMode, useDexModeTabs } from '@/features/dex/dex-mode';
+import { DexRecordToggle, useDexRecord } from '@/features/dex/dex-record';
+import { formLabel } from '@/features/dex/form-label';
 import { SpeciesCard } from '@/features/dex/species-card';
 import { colors, spacing, useLayout } from '@/theme';
 
@@ -54,6 +59,10 @@ export function LivingDexView() {
   const storagesQuery = useStorages();
   const [mode, setMode] = useDexMode();
   const modeTabs = useDexModeTabs('living');
+  const [record, setRecord] = useDexRecord('stored');
+  const registry = useHomeRegistry();
+  const removeRegistrations = useRemoveRegistrations();
+  const [removing, setRemoving] = useState<number | null>(null);
   const [filter, setFilter] = useState<LivingDexFilter>('all');
   const [query, setQuery] = useState('');
   const [generation, setGeneration] = useState<number | null>(null);
@@ -75,18 +84,23 @@ export function LivingDexView() {
     [pokemonQuery.data, storagesQuery.data, mode],
   );
 
+  const counted = useMemo(() => {
+    if (!obtained || record === 'stored') return obtained;
+    return registry.data ? registeredForms(registry.data, mode === 'shiny', obtained.keys()) : null;
+  }, [obtained, record, registry.data, mode]);
+
   const speciesNames = reference.data?.species;
   const visible = useMemo(() => {
-    if (!entries || !obtained) return [];
-    return filterLivingEntries(entries, obtained, filter).filter((entry) => {
+    if (!entries || !counted) return [];
+    return filterLivingEntries(entries, counted, filter).filter((entry) => {
       const species = speciesNames?.get(entry.speciesId);
       if (generation !== null && species?.generationId !== generation) return false;
       return matchesSearch(query, species?.name ?? '', [entry.speciesId]);
     });
-  }, [entries, obtained, filter, generation, query, speciesNames]);
+  }, [entries, counted, filter, generation, query, speciesNames]);
   const summary = useMemo(
-    () => (entries && obtained ? livingDexProgress(entries, obtained) : null),
-    [entries, obtained],
+    () => (entries && counted ? livingDexProgress(entries, counted) : null),
+    [entries, counted],
   );
 
   const boxes = useMemo(() => {
@@ -121,14 +135,20 @@ export function LivingDexView() {
 
   const openSheet = useCallback(
     (entry: DexEntry) => {
-      if (entry.formIds.some((formId) => obtained?.has(formId))) setOpenSpeciesId(entry.speciesId);
+      if (entry.formIds.some((formId) => counted?.has(formId))) setOpenSpeciesId(entry.speciesId);
     },
-    [obtained],
+    [counted],
   );
 
-  const title = <ScreenHeader title={t('tabs.livingDex')} subtitle={t('livingDex.homeOnly')} />;
-  const failed = reference.error || settings.error || pokemonQuery.error || storagesQuery.error;
-  if (failed || !entries || !obtained || !summary || !reference.data)
+  const title = (
+    <ScreenHeader
+      title={t('tabs.livingDex')}
+      subtitle={t(record === 'stored' ? 'livingDex.homeOnly' : 'livingDex.homeRegistered')}
+    />
+  );
+  const failed =
+    reference.error || settings.error || pokemonQuery.error || storagesQuery.error || registry.error;
+  if (failed || !entries || !obtained || !counted || !summary || !reference.data)
     return (
       <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { padding }]}>
         {title}
@@ -138,6 +158,8 @@ export function LivingDexView() {
 
   const { species, forms } = reference.data;
   const openEntry = entries.find((entry) => entry.speciesId === openSpeciesId) ?? null;
+  const removingForm = removing === null ? undefined : forms.get(removing);
+  const recordToggle = <DexRecordToggle value={record} onChange={setRecord} testPrefix="living" />;
 
   const generationMenu = (
     <FilterMenu
@@ -166,7 +188,8 @@ export function LivingDexView() {
   const top = (
     <View style={styles.top}>
       {title}
-      <Tabs items={modeTabs} value={mode} onChange={setMode} />
+      <Tabs items={modeTabs} value={mode} onChange={setMode} trailing={desktop ? recordToggle : null} />
+      {desktop ? null : recordToggle}
       <View style={[styles.summary, desktop && styles.summaryDesktop]}>
         <ProgressCard
           label={t('livingDex.progress.species')}
@@ -221,8 +244,8 @@ export function LivingDexView() {
         windowSize={7}
         ListEmptyComponent={<EmptyState message={t('dex.emptyFilter')} />}
         renderItem={({ item }) => {
-          const count = livingEntryCount(item, obtained);
-          const firstObtained = item.formIds.find((formId) => obtained.has(formId));
+          const count = livingEntryCount(item, counted);
+          const firstObtained = item.formIds.find((formId) => counted.has(formId));
           return (
             <View style={{ width: `${100 / columns}%` }}>
               <SpeciesCard
@@ -246,10 +269,28 @@ export function LivingDexView() {
         mode={mode}
         forms={forms}
         obtained={obtained}
+        registered={record === 'registered' ? counted : null}
         locate={locate}
+        onRemoveRegistration={setRemoving}
         onSearchForm={searchForm}
         onSearchSpecies={searchSpecies}
         onClose={() => setOpenSpeciesId(null)}
+      />
+      <ConfirmDialog
+        visible={removingForm !== undefined}
+        title={t('livingDex.removeTitle')}
+        message={t('livingDex.removeMessage', {
+          form: removingForm
+            ? `${species.get(removingForm.speciesId)?.name ?? ''} · ${formLabel(removingForm, t)}`
+            : '',
+        })}
+        confirmLabel={t('livingDex.removeRegistration')}
+        onConfirm={() => {
+          if (removing !== null && registry.data)
+            removeRegistrations.mutate(formRegistrationIds(registry.data, removing, mode === 'shiny'));
+          setRemoving(null);
+        }}
+        onCancel={() => setRemoving(null)}
       />
     </View>
   );
