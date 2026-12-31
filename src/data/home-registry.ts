@@ -2,11 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { backend } from './backend';
 import { type HomeRegistration } from './backend/api';
-import { pokemonKey } from './storage';
+import { homeRegistryKey as registryKey } from './storage';
 
 export type { HomeRegistration } from './backend/api';
-
-const registryKey = [...pokemonKey, 'home-registry'] as const;
 
 export function useHomeRegistry() {
   return useQuery({ queryKey: registryKey, queryFn: () => backend.homeRegistry.list() });

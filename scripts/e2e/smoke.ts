@@ -423,6 +423,25 @@ try {
   console.log('checked drag to trash');
 
   step = 'living dex';
+  await page.goto(`${baseUrl}/living-dex?record=registered`, { waitUntil: 'networkidle' });
+  await page.getByTestId('living-progress-species').waitFor({ timeout: 15000 });
+  await page.getByTestId('app-bar-menu').click();
+  await page.getByTestId('sidebar-storage-home').click();
+  await page.getByTestId('home-slot-29').waitFor({ timeout: 15000 });
+  await addPokemon('home-slot-29', 'ivys', 2);
+  await page.getByTestId('home-slot-29').click();
+  await page.getByTestId('pokemon-delete').click();
+  await page.getByTestId('pokemon-confirm-delete').click();
+  await expectAttribute(page.getByTestId('home-slot-29'), 'aria-label', 'Espaço 30 vazio');
+  await page.getByTestId('app-bar-menu').click();
+  await page.getByTestId('sidebar-living-dex').click();
+  await page.getByTestId('living-record-registered').click();
+  await page.getByTestId('living-search').fill('ivy');
+  await page.getByTestId('species-card-1').waitFor({ state: 'detached', timeout: 10000 });
+  await page.getByTestId('species-card-2').click();
+  await page.getByTestId('living-remove-2').waitFor({ timeout: 10000 });
+  await page.getByTestId('living-forms-close').click();
+  await page.goto(`${baseUrl}/storage/home`, { waitUntil: 'networkidle' });
   await addPokemon('home-slot-29', 'ivys', 2);
   await expectAttribute(page.getByTestId('home-slot-29'), 'aria-label', 'Ivysaur');
   await page.goto(`${baseUrl}/living-dex`, { waitUntil: 'networkidle' });
