@@ -24,6 +24,7 @@ export type {
 
 export const storagesKey = ['storages'] as const;
 export const pokemonKey = ['owned-pokemon'] as const;
+export const homeRegistryKey = [...pokemonKey, 'home-registry'] as const;
 
 export function useStorages() {
   return useQuery({ queryKey: storagesKey, queryFn: () => backend.storage.list(), staleTime: 60_000 });
@@ -94,6 +95,7 @@ function useOptimisticPokemon() {
       return { previous, next };
     },
     settle() {
+      void queryClient.invalidateQueries({ queryKey: homeRegistryKey });
       void queryClient.invalidateQueries({ queryKey: storagesKey });
       void queryClient.invalidateQueries({ queryKey: saveProgressPrefix });
     },
