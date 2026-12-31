@@ -447,8 +447,10 @@ try {
   await page.getByTestId('pokemon-confirm-delete').click();
   await ivysaur.waitFor({ state: 'detached', timeout: 15000 });
   await page.getByTestId('box-search-filters').click();
-  await page.getByTestId('box-filter-clear').click();
+  await expectText(page.getByTestId('box-filter-species'), 'Ivysaur');
   await page.getByTestId('box-filter-done').click();
+  await page.getByTestId('box-search-clear-filters').click();
+  await page.getByTestId('box-search-clear-filters').waitFor({ state: 'detached', timeout: 10000 });
   await page.goto(`${baseUrl}/living-dex`, { waitUntil: 'networkidle' });
   await page.getByTestId('living-mode-shiny').click();
   await page.getByTestId('living-filter-missing').click();
