@@ -1,3 +1,4 @@
+import { type CatalogGroup } from './catalog';
 import { type Count } from './dex';
 
 export const NATIONAL_DEX = 'national';
@@ -5,6 +6,10 @@ export const NATIONAL_DEX = 'national';
 export type HomeDexId = typeof NATIONAL_DEX | number;
 
 export type HomeDexFilter = 'all' | 'missing' | 'registered';
+
+export const SHARED_DEX_GROUPS: readonly (readonly string[])[] = [
+  ['red-blue', 'yellow', 'red-green-japan', 'blue-japan'],
+];
 
 export type HomeDexEntry = {
   speciesId: number;
@@ -62,6 +67,47 @@ export function homeRegistry(
     count(group, speciesId);
   }
   return { national, byGroup };
+}
+
+export function sharedGroupIds(
+  games: Iterable<{ versionGroupId: number; versionGroupSlug: string }>,
+): ReadonlyMap<number, number> {
+  const idOfSlug = new Map<string, number>();
+  for (const game of games) idOfSlug.set(game.versionGroupSlug, game.versionGroupId);
+  const shared = new Map<number, number>();
+  for (const family of SHARED_DEX_GROUPS) {
+    const ids = family.flatMap((slug) => idOfSlug.get(slug) ?? []);
+    for (const id of ids) shared.set(id, ids[0]);
+  }
+  return shared;
+}
+
+export function mergeSharedGroups(groups: readonly CatalogGroup[]): CatalogGroup[] {
+  const familyOf = (group: CatalogGroup) => SHARED_DEX_GROUPS.find((family) => family.includes(group.slug));
+  const merged: CatalogGroup[] = [];
+  const done = new Set<readonly string[]>();
+  for (const group of groups) {
+    const family = familyOf(group);
+    if (!family) {
+      merged.push(group);
+      continue;
+    }
+    if (done.has(family)) continue;
+    done.add(family);
+    const members = family.flatMap((slug) => groups.filter((candidate) => candidate.slug === slug));
+    if (members.length < 2) {
+      merged.push(group);
+      continue;
+    }
+    const games = members.flatMap((member) => member.games);
+    merged.push({
+      ...members[0],
+      name: games.map((game) => game.name).join(' / '),
+      games,
+      pokedexes: members[0].pokedexes,
+    });
+  }
+  return merged;
 }
 
 export function registryFor(

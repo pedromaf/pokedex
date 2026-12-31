@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
+import { type CatalogGroup } from './catalog';
 import {
   filterHomeDexEntries,
   homeRegistry,
   homeDexProgress,
+  mergeSharedGroups,
   nationalEntries,
   NATIONAL_DEX,
   parseHomeDexId,
   pokedexEntries,
   registryFor,
+  sharedGroupIds,
 } from './home-dex';
 
 const speciesOf = (formId: number) => ({ 25: 25, 10001: 25, 26: 26, 1: 1 })[formId];
@@ -96,5 +99,59 @@ describe('parseHomeDexId', () => {
     expect(parseHomeDexId('31')).toBe(31);
     expect(parseHomeDexId('abc')).toBeNull();
     expect(parseHomeDexId(undefined)).toBeNull();
+  });
+});
+
+describe('shared dex groups', () => {
+  const group = (id: number, slug: string, games: string[], dexId: number): CatalogGroup => ({
+    id,
+    slug,
+    name: games.join(' / '),
+    generationId: 1,
+    games: games.map((name, index) => ({
+      id: id * 10 + index,
+      slug: name.toLowerCase(),
+      name,
+      platform: 'gb',
+      boxCount: 12,
+      slotsPerBox: 20,
+      receivesTransfers: false,
+      supportsSaves: true,
+    })),
+    pokedexes: [{ id: dexId, slug: `kanto-${slug}`, name: 'Kanto', dlcName: null }],
+  });
+
+  it('maps every Kanto version group to the first one present', () => {
+    const shared = sharedGroupIds([
+      { versionGroupId: 2, versionGroupSlug: 'yellow' },
+      { versionGroupId: 1, versionGroupSlug: 'red-blue' },
+      { versionGroupId: 28, versionGroupSlug: 'red-green-japan' },
+      { versionGroupId: 29, versionGroupSlug: 'blue-japan' },
+      { versionGroupId: 3, versionGroupSlug: 'gold-silver' },
+    ]);
+    expect([...shared.entries()].sort((a, b) => a[0] - b[0])).toEqual([
+      [1, 1],
+      [2, 1],
+      [28, 1],
+      [29, 1],
+    ]);
+  });
+
+  it('merges the Kanto games into one card with the Red / Blue dex', () => {
+    const merged = mergeSharedGroups([
+      group(3, 'gold-silver', ['Gold', 'Silver'], 3),
+      group(28, 'red-green-japan', ['Green'], 203),
+      group(2, 'yellow', ['Yellow'], 201),
+      group(1, 'red-blue', ['Red', 'Blue'], 2),
+    ]);
+    expect(merged.map((entry) => entry.slug)).toEqual(['gold-silver', 'red-blue']);
+    expect(merged[1].name).toBe('Red / Blue / Yellow / Green');
+    expect(merged[1].pokedexes.map((dex) => dex.id)).toEqual([2]);
+    expect(merged[1].games.map((game) => game.name)).toEqual(['Red', 'Blue', 'Yellow', 'Green']);
+  });
+
+  it('keeps a lone member unchanged', () => {
+    const yellow = group(2, 'yellow', ['Yellow'], 201);
+    expect(mergeSharedGroups([yellow])).toEqual([yellow]);
   });
 });

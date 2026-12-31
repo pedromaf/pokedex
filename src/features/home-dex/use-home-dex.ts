@@ -11,6 +11,7 @@ import {
   pokedexEntries,
   type RegisteredSpecies,
   registryFor,
+  sharedGroupIds,
 } from '@/domain/home-dex';
 
 export function useHomeDex() {
@@ -21,7 +22,10 @@ export function useHomeDex() {
   const registry = useMemo(() => {
     if (!reference.data || !pokemon.data || !storages.data) return null;
     const { forms, games } = reference.data;
-    const groupOfGame = new Map(games.map((game) => [game.id, game.versionGroupId]));
+    const shared = sharedGroupIds(games);
+    const groupOfGame = new Map(
+      games.map((game) => [game.id, shared.get(game.versionGroupId) ?? game.versionGroupId]),
+    );
     return homeRegistry(
       pokemon.data,
       homeBoxIds(storages.data),
@@ -30,10 +34,12 @@ export function useHomeDex() {
     );
   }, [reference.data, pokemon.data, storages.data]);
 
-  const dexGroups = useMemo(
-    () => new Map(reference.data?.pokedexes.map((dex) => [dex.id, dex.versionGroupId])),
-    [reference.data],
-  );
+  const dexGroups = useMemo(() => {
+    const shared = sharedGroupIds(reference.data?.games ?? []);
+    return new Map(
+      reference.data?.pokedexes.map((dex) => [dex.id, shared.get(dex.versionGroupId) ?? dex.versionGroupId]),
+    );
+  }, [reference.data]);
 
   const registryOf = useCallback(
     (id: HomeDexId): ReadonlyMap<number, RegisteredSpecies> | null => {
