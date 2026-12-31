@@ -175,33 +175,33 @@ export function LivingDexView() {
         />
       </View>
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
-        <View style={styles.filterRow}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={[styles.chipRow, desktop && styles.chipRowDesktop]}
-            contentContainerStyle={styles.filters}>
-            {filters.map((value) => (
-              <Chip
-                key={value}
-                label={t(`livingDex.filters.${value}`)}
-                selected={filter === value}
-                onPress={() => setFilter(value)}
-                testID={`living-filter-${value}`}
-              />
-            ))}
-          </ScrollView>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={[styles.chipRow, desktop && styles.chipRowDesktop]}
+          contentContainerStyle={styles.filters}>
+          {filters.map((value) => (
+            <Chip
+              key={value}
+              label={t(`livingDex.filters.${value}`)}
+              selected={filter === value}
+              onPress={() => setFilter(value)}
+              testID={`living-filter-${value}`}
+            />
+          ))}
+        </ScrollView>
+        <View style={[styles.searchRow, desktop && styles.searchRowDesktop]}>
+          <View style={desktop ? styles.search : styles.searchField}>
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('dex.search')}
+              clearLabel={t('common.clear')}
+              shortcut
+              testID="living-search"
+            />
+          </View>
           {generationMenu}
-        </View>
-        <View style={desktop ? styles.search : null}>
-          <SearchField
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('dex.search')}
-            clearLabel={t('common.clear')}
-            shortcut
-            testID="living-search"
-          />
         </View>
       </View>
     </View>
@@ -274,11 +274,6 @@ const styles = StyleSheet.create({
   chipRowDesktop: {
     flexShrink: 0,
   },
-  filterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
   controls: {
     gap: spacing.sm,
   },
@@ -288,9 +283,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.lg,
   },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  searchRowDesktop: {
+    marginLeft: 'auto',
+  },
+  searchField: {
+    flex: 1,
+  },
   search: {
     width: 280,
-    marginLeft: 'auto',
   },
   summary: {
     flexDirection: 'row',

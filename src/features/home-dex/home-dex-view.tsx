@@ -109,22 +109,32 @@ export function HomeDexView({ dexId, originName, header }: HomeDexViewProps) {
         testID="home-dex-progress"
       />
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
-        <View style={styles.filterRow}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={[styles.chipRow, desktop && styles.chipRowDesktop]}
-            contentContainerStyle={styles.chips}>
-            {filters.map((value) => (
-              <Chip
-                key={value}
-                label={t(`homeDex.filters.${value}`)}
-                selected={filter === value}
-                onPress={() => setFilter(value)}
-                testID={`home-dex-filter-${value}`}
-              />
-            ))}
-          </ScrollView>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={[styles.chipRow, desktop && styles.chipRowDesktop]}
+          contentContainerStyle={styles.chips}>
+          {filters.map((value) => (
+            <Chip
+              key={value}
+              label={t(`homeDex.filters.${value}`)}
+              selected={filter === value}
+              onPress={() => setFilter(value)}
+              testID={`home-dex-filter-${value}`}
+            />
+          ))}
+        </ScrollView>
+        <View style={[styles.searchRow, desktop && styles.searchRowDesktop]}>
+          <View style={desktop ? styles.search : styles.searchField}>
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('dex.search')}
+              clearLabel={t('common.clear')}
+              shortcut
+              testID="home-dex-search"
+            />
+          </View>
           {dexId === NATIONAL_DEX ? (
             <FilterMenu
               label={t('games.filterGeneration')}
@@ -139,16 +149,6 @@ export function HomeDexView({ dexId, originName, header }: HomeDexViewProps) {
               testID="home-dex-generation"
             />
           ) : null}
-        </View>
-        <View style={desktop ? styles.search : null}>
-          <SearchField
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('dex.search')}
-            clearLabel={t('common.clear')}
-            shortcut
-            testID="home-dex-search"
-          />
         </View>
       </View>
     </View>
@@ -222,11 +222,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.lg,
   },
-  filterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
   chipRow: {
     flexGrow: 0,
     flexShrink: 1,
@@ -237,8 +232,18 @@ const styles = StyleSheet.create({
   chips: {
     gap: spacing.sm,
   },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  searchRowDesktop: {
+    marginLeft: 'auto',
+  },
+  searchField: {
+    flex: 1,
+  },
   search: {
     width: 280,
-    marginLeft: 'auto',
   },
 });
