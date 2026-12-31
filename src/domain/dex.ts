@@ -223,3 +223,15 @@ export function bulkProgress(
   }
   return { changes, species };
 }
+
+export function storedProgress(pokemon: Iterable<{ formId: number; isShiny: boolean }>): ProgressMap {
+  const progress = new Map<number, FormProgress>();
+  for (const entry of pokemon) {
+    const current = progress.get(entry.formId) ?? { status: null, shinyStatus: null };
+    progress.set(
+      entry.formId,
+      entry.isShiny ? { ...current, shinyStatus: 'caught' } : { ...current, status: 'caught' },
+    );
+  }
+  return progress;
+}

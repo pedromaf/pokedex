@@ -29,6 +29,7 @@ type SheetProps = {
   forms: ReadonlyMap<number, Form>;
   progress: ProgressMap;
   mode: DexMode;
+  readOnly?: boolean;
   onChange: (formId: number, progress: FormProgress | null) => void;
   onCatchAll: (formIds: number[]) => void;
   onClose: () => void;
@@ -42,6 +43,7 @@ export function SpeciesFormsSheet({
   forms,
   progress,
   mode,
+  readOnly = false,
   onChange,
   onCatchAll,
   onClose,
@@ -73,7 +75,7 @@ export function SpeciesFormsSheet({
             }
             onClose={onClose}
             closeTestID="species-forms-close">
-            {entry.formIds.length > 2 ? (
+            {entry.formIds.length > 2 && !readOnly ? (
               <View style={styles.bulk}>
                 <Button
                   label={t('dex.catchAll')}
@@ -96,6 +98,7 @@ export function SpeciesFormsSheet({
                     form={form}
                     progress={progress.get(formId)}
                     mode={mode}
+                    readOnly={readOnly}
                     onChange={(next) => onChange(formId, next)}
                   />
                 </View>
@@ -123,10 +126,11 @@ type FormRowProps = {
   form: Form;
   progress: FormProgress | undefined;
   mode: DexMode;
+  readOnly: boolean;
   onChange: (progress: FormProgress | null) => void;
 };
 
-function FormRow({ form, progress, mode, onChange }: FormRowProps) {
+function FormRow({ form, progress, mode, readOnly, onChange }: FormRowProps) {
   const { t } = useTranslation();
   const { play } = useCry(form.id);
   const status: StatusOption = modeStatus(progress, mode) ?? 'none';
@@ -138,21 +142,34 @@ function FormRow({ form, progress, mode, onChange }: FormRowProps) {
       </Pressable>
       <View style={styles.rowBody}>
         <Text style={styles.formName}>{formLabel(form, t)}</Text>
-        <SegmentedControl<StatusOption>
-          options={[
-            { value: 'none', label: t('dex.status.none') },
-            { value: 'seen', label: t('dex.status.seen') },
-            { value: 'caught', label: t('dex.status.caught') },
-          ]}
-          value={status}
-          onChange={(value) => onChange(withModeStatus(progress, mode, value === 'none' ? null : value))}
-        />
+        {readOnly ? (
+          <Text style={[styles.boxed, status === 'caught' && styles.boxedCaught]}>
+            {t(status === 'caught' ? 'dex.boxed.in' : 'dex.boxed.out')}
+          </Text>
+        ) : (
+          <SegmentedControl<StatusOption>
+            options={[
+              { value: 'none', label: t('dex.status.none') },
+              { value: 'seen', label: t('dex.status.seen') },
+              { value: 'caught', label: t('dex.status.caught') },
+            ]}
+            value={status}
+            onChange={(value) => onChange(withModeStatus(progress, mode, value === 'none' ? null : value))}
+          />
+        )}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  boxed: {
+    color: colors.textMuted,
+    fontSize: 13,
+  },
+  boxedCaught: {
+    color: colors.caught,
+  },
   bulk: {
     flexDirection: 'row',
   },

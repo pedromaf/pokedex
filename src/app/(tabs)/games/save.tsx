@@ -16,6 +16,7 @@ import { pokemonInStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import { useTransferSession } from '@/data/transfer-session';
 import { findGroupByGame } from '@/domain/catalog';
 import { useDexMode, useDexModeTabs } from '@/features/dex/dex-mode';
+import { DexRecordToggle, useDexRecord } from '@/features/dex/dex-record';
 import { type DexSource, DexView } from '@/features/dex/dex-view';
 import { SaveHeader } from '@/features/games/save-header';
 import { SaveModal } from '@/features/saves/save-modal';
@@ -40,6 +41,7 @@ export default function SaveScreen() {
   useTouchSave(id);
   const [mode, setMode] = useDexMode();
   const modeTabs = useDexModeTabs('dex');
+  const [record, setRecord] = useDexRecord('registered');
   const { desktop } = useLayout();
 
   const save = saves.data?.find((candidate) => candidate.id === id);
@@ -90,6 +92,8 @@ export default function SaveScreen() {
       ? [{ value: 'mega' as DexSelection, label: t('dex.mega.chip'), testID: 'dex-tab-mega' }]
       : []),
   ];
+  const recordToggle =
+    current === 'mega' ? null : <DexRecordToggle value={record} onChange={setRecord} testPrefix="dex" />;
   const header = (
     <View style={styles.header}>
       <Breadcrumb
@@ -110,15 +114,29 @@ export default function SaveScreen() {
         value={current}
         onChange={setSelection}
         leading={<Text style={styles.dexLabel}>{t('dex.selectorLabel')}</Text>}
-        trailing={desktop ? <TabList items={modeTabs} value={mode} onChange={setMode} /> : null}
+        trailing={
+          desktop ? (
+            <View style={styles.trailing}>
+              <TabList items={modeTabs} value={mode} onChange={setMode} />
+              {recordToggle}
+            </View>
+          ) : null
+        }
       />
       {desktop ? null : <Tabs items={modeTabs} value={mode} onChange={setMode} />}
+      {desktop ? null : recordToggle}
     </View>
   );
 
   return (
     <Screen documentTitle={save.name} flush>
-      <DexView key={current} saveId={save.id} source={source} header={header} />
+      <DexView
+        key={current}
+        saveId={save.id}
+        source={source}
+        record={current === 'mega' ? 'registered' : record}
+        header={header}
+      />
       <SaveModal
         game={editing && game ? game : null}
         save={save}
@@ -145,6 +163,11 @@ export default function SaveScreen() {
 const styles = StyleSheet.create({
   header: {
     gap: spacing.lg,
+  },
+  trailing: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
   dexLabel: {
     color: colors.textMuted,

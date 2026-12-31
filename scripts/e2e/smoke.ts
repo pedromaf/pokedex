@@ -638,6 +638,12 @@ try {
   }
   await page.goto(saveUrl, { waitUntil: 'networkidle' });
   await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
+  await page.getByTestId('dex-record-stored').click();
+  await page.waitForURL((url) => url.searchParams.get('record') === 'stored');
+  await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
+  if ((await page.getByTestId('species-caught-25').count()) > 0) {
+    failures.push('save boxes: the stored save dex can still be marked by hand');
+  }
   console.log('checked save boxes');
 
   step = 'transfer session';
