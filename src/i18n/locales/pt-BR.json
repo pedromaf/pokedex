@@ -263,6 +263,10 @@
     "mega": {
       "chip": "Mega Evolution",
       "hint": "Marcação manual: no jogo, uma Mega conta como capturada quando a espécie já está capturada e você tem a Mega Stone dela."
+    },
+    "record": {
+      "registered": "Registrados",
+      "stored": "Guardados"
     }
   },
   "boxes": {
@@ -562,9 +566,14 @@
       "forms": "Formas"
     },
     "allGenerations": "Todas as gerações",
-    "homeOnly": "Conta os Pokémon que estão no HOME.",
+    "homeOnly": "Conta os Pokémon que estão no HOME agora.",
     "searchForm": "Buscar no HOME",
-    "searchSpecies": "Buscar todos da espécie no HOME"
+    "searchSpecies": "Buscar todos da espécie no HOME",
+    "homeRegistered": "Conta tudo que já passou pelo HOME, mesmo que tenha saído.",
+    "registeredOnly": "Registrado · não está no HOME agora",
+    "removeRegistration": "Remover registro",
+    "removeTitle": "Remover registro?",
+    "removeMessage": "{{form}} deixa de contar como registrado. Nenhum Pokémon é alterado."
   },
   "dashboard": {
     "subtitle": "Seu progresso em um só lugar",
