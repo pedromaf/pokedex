@@ -1,0 +1,364 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { type LocalContext } from './context';
+import { RuleError } from './errors';
+import { readProgress, createSave, removeSave } from './saves';
+import {
+  createPokemon,
+  firstFreeSlot,
+  listPokemon,
+  listStorages,
+  moveGroup,
+  movePokemon,
+  removePokemon,
+  renameBox,
+  setBoxOrder,
+  setPositions,
+  updatePokemon,
+} from './storage';
+import { createTestContext } from './test-context';
+
+async function lookup(context: LocalContext, table: string, slug: string): Promise<number> {
+  const row = await context.db.first<{ id: number }>(`SELECT id FROM ref.${table} WHERE slug = ?`, [slug]);
+  if (!row) throw new Error(`no ${table} ${slug}`);
+  return row.id;
+}
+
+async function outcome(work: Promise<unknown>): Promise<string> {
+  try {
+    await work;
+  } catch (error) {
+    if (error instanceof RuleError) return error.hint ?? error.code;
+    throw error;
+  }
+  return 'ok';
+}
+
+type Fixture = {
+  context: LocalContext;
+  box: (place: string, position?: number) => Promise<string>;
+  saveOf: (slug: string) => Promise<string>;
+  add: (
+    formId: number,
+    place: string | null,
+    slot?: number,
+    extra?: Record<string, unknown>,
+  ) => Promise<string>;
+  put: (id: string, place: string, slot: number) => Promise<void>;
+  pokemon: (id: string) => Promise<Awaited<ReturnType<typeof listPokemon>>[number]>;
+  version: (kind: string) => Promise<number>;
+};
+
+async function fixture(): Promise<Fixture> {
+  const context = await createTestContext();
+  const saves = new Map<string, string>();
+  const saveOf = async (slug: string) => {
+    const existing = saves.get(slug);
+    if (existing) return existing;
+    const id = await createSave(context, {
+      gameId: await lookup(context, 'games', slug),
+      trainerName: 'Ash',
+      trainerId: '1',
+    });
+    saves.set(slug, id);
+    return id;
+  };
+  const box = async (place: string, position = 0) => {
+    const [kind, slug] = place.split(':');
+    const storage = slug
+      ? await context.db.first<{ id: string }>('SELECT id FROM storages WHERE save_id = ?', [
+          await saveOf(slug),
+        ])
+      : await context.db.first<{ id: string }>('SELECT id FROM storages WHERE kind = ? AND save_id IS NULL', [
+          kind,
+        ]);
+    const row = await context.db.first<{ id: string }>(
+      'SELECT id FROM boxes WHERE storage_id = ? AND position = ?',
+      [storage?.id ?? '', position],
+    );
+    if (!row) throw new Error(`no box ${place}`);
+    return row.id;
+  };
+  const add = async (formId: number, place: string | null, slot = 0, extra: Record<string, unknown> = {}) => {
+    const created = await createPokemon(context, {
+      formId,
+      ...extra,
+      target: place ? { boxId: await box(place), slot } : null,
+    });
+    return created.id;
+  };
+  const put = async (id: string, place: string, slot: number) =>
+    movePokemon(context, id, { boxId: await box(place), slot });
+  const pokemon = async (id: string) => {
+    const found = (await listPokemon(context)).find((entry) => entry.id === id);
+    if (!found) throw new Error(`no pokemon ${id}`);
+    return found;
+  };
+  const version = async (kind: string) =>
+    (await listStorages(context)).find((storage) => storage.kind === kind)?.layoutVersion ?? -1;
+  return { context, box, saveOf, add, put, pokemon, version };
+}
+
+describe('local HOME and Bank', () => {
+  let f: Fixture;
+  beforeEach(async () => {
+    f = await fixture();
+  });
+
+  it('applies the Pokémon Bank rules', async () => {
+    const x = await lookup(f.context, 'games', 'x');
+    const scarlet = await lookup(f.context, 'games', 'scarlet');
+    const alolanVulpix = await lookup(f.context, 'forms', 'vulpix-alola');
+    expect(await outcome(f.add(1, 'bank', 0, { originGameId: x }))).toBe('ok');
+    expect(await outcome(f.add(alolanVulpix, 'bank', 2))).toBe('ok');
+    expect(await outcome(f.add(906, 'bank', 3))).toBe('form_not_in_bank');
+    expect(await outcome(f.add(808, 'bank', 3))).toBe('form_not_in_bank');
+    expect(await outcome(f.add(1, 'bank', 3, { originGameId: scarlet }))).toBe('origin_not_in_bank');
+  });
+
+  it('marks HOME arrivals and bumps the layout version', async () => {
+    const before = await f.version('home');
+    const id = await f.add(25, 'home', 0);
+    expect((await f.pokemon(id)).reachedHome).toBe(true);
+    expect((await f.pokemon(id)).originDexNational).toBe(true);
+    expect(await f.version('home')).toBeGreaterThan(before);
+
+    const unchanged = await f.version('home');
+    await updatePokemon(f.context, id, { notes: 'Partner' });
+    expect(await f.version('home')).toBe(unchanged);
+  });
+
+  it('moves, swaps and refuses illegal swaps', async () => {
+    const home = await f.box('home');
+    const banked = await f.add(1, 'bank', 0);
+    const pikachu = await f.add(25, 'home', 0);
+    expect(await outcome(movePokemon(f.context, pikachu, { boxId: home, slot: 5 }))).toBe('ok');
+    expect(await outcome(movePokemon(f.context, banked, { boxId: home, slot: 5 }))).toBe('home_to_bank');
+    expect(await f.pokemon(banked)).toMatchObject({ boxId: await f.box('bank'), slot: 0 });
+
+    expect(await outcome(f.put(banked, 'home', 1))).toBe('ok');
+    expect(await outcome(f.put(banked, 'bank', 1))).toBe('home_to_bank');
+
+    const charmander = await f.add(4, 'home', 2);
+    await movePokemon(f.context, pikachu, { boxId: home, slot: 2 });
+    expect((await f.pokemon(pikachu)).slot).toBe(2);
+    expect((await f.pokemon(charmander)).slot).toBe(5);
+
+    const loose = await f.add(4, null);
+    expect(await outcome(movePokemon(f.context, loose, { boxId: home, slot: 2 }))).toBe('slot_occupied');
+    expect(await outcome(movePokemon(f.context, 'missing', null))).toBe('P0002');
+  });
+
+  it('finds the first free slot', async () => {
+    await f.add(25, 'home', 0);
+    expect(await firstFreeSlot(f.context, 'home')).toEqual({ boxId: await f.box('home'), slot: 1 });
+  });
+
+  it('checks gender, Gigantamax and OT rules', async () => {
+    expect(await outcome(f.add(132, 'home', 0, { gender: 'male' }))).toBe('23514');
+    expect(await outcome(f.add(6, 'home', 0, { hasGigantamax: true }))).toBe('ok');
+    expect(await outcome(f.add(16, 'home', 1, { hasGigantamax: true }))).toBe('gigantamax_unavailable');
+    const ruby = await lookup(f.context, 'games', 'ruby');
+    expect(await outcome(f.add(25, 'home', 2, { originGameId: ruby, otName: 'Brendan1' }))).toBe(
+      'trainer_name_too_long',
+    );
+    expect(await outcome(f.add(25, 'home', 2, { originGameId: ruby, otId: '70000' }))).toBe(
+      'trainer_id_out_of_range',
+    );
+  });
+
+  it('checks the origin dex against the species', async () => {
+    const scarlet = await lookup(f.context, 'games', 'scarlet');
+    const sword = await lookup(f.context, 'games', 'sword');
+    const kitakami = await lookup(f.context, 'pokedexes', 'kitakami');
+    expect(await outcome(f.add(25, null, 0, { originGameId: scarlet, originPokedexId: kitakami }))).toBe(
+      'ok',
+    );
+    expect(await outcome(f.add(1, null, 0, { originGameId: scarlet, originPokedexId: kitakami }))).toBe(
+      'origin_dex_mismatch',
+    );
+    expect(await outcome(f.add(25, null, 0, { originGameId: sword, originPokedexId: kitakami }))).toBe('ok');
+  });
+
+  it('reorders and renames boxes', async () => {
+    const storage = (await listStorages(f.context)).find((entry) => entry.kind === 'bank');
+    if (!storage) throw new Error('no bank');
+    const ids = storage.boxes.map((box) => box.id);
+    const reversed = [...ids].reverse();
+    await setBoxOrder(f.context, storage.id, reversed);
+    const after = (await listStorages(f.context)).find((entry) => entry.kind === 'bank');
+    expect(after?.boxes.map((box) => box.id)).toEqual(reversed);
+    expect(after?.boxes[0]?.defaultNumber).toBe(ids.length);
+    expect(after?.layoutVersion).toBe(storage.layoutVersion + 1);
+    expect(await outcome(setBoxOrder(f.context, storage.id, ids.slice(1)))).toBe('invalid_box_order');
+    expect(await outcome(setBoxOrder(f.context, storage.id, [ids[0], ...ids.slice(0, -1)]))).toBe(
+      'invalid_box_order',
+    );
+    expect(await outcome(setBoxOrder(f.context, 'missing', []))).toBe('P0002');
+
+    await renameBox(f.context, ids[0], 'A'.repeat(16));
+    await expect(renameBox(f.context, ids[0], 'A'.repeat(17))).rejects.toThrow();
+  });
+});
+
+describe('local group moves', () => {
+  it('shifts groups, keeps spacing and fails as a whole', async () => {
+    const f = await fixture();
+    const home = await f.box('home');
+    const other = await f.box('home', 1);
+    const a = await f.add(25, 'home', 0);
+    const b = await f.add(4, 'home', 1);
+    await moveGroup(f.context, home, [
+      { id: a, slot: 1 },
+      { id: b, slot: 2 },
+    ]);
+    expect([(await f.pokemon(a)).slot, (await f.pokemon(b)).slot]).toEqual([1, 2]);
+
+    await moveGroup(f.context, other, [
+      { id: a, slot: 3 },
+      { id: b, slot: 5 },
+    ]);
+    expect(await f.pokemon(b)).toMatchObject({ boxId: other, slot: 5 });
+
+    const blocker = await f.add(16, 'home', 0);
+    expect(
+      await outcome(
+        moveGroup(f.context, home, [
+          { id: a, slot: 0 },
+          { id: b, slot: 1 },
+        ]),
+      ),
+    ).toBe('slot_occupied');
+    expect(await f.pokemon(a)).toMatchObject({ boxId: other, slot: 3 });
+
+    const scarletBox = await f.box('save:scarlet');
+    expect(
+      await outcome(
+        moveGroup(f.context, scarletBox, [
+          { id: a, slot: 0 },
+          { id: blocker, slot: 1 },
+        ]),
+      ),
+    ).toBe('form_not_in_game');
+    expect(await outcome(moveGroup(f.context, home, [{ id: 'missing', slot: 9 }]))).toBe('P0002');
+  });
+
+  it('trades two places in one call and refuses one slot for two', async () => {
+    const f = await fixture();
+    const home = await f.box('home');
+    const a = await f.add(25, 'home', 0);
+    const b = await f.add(4, 'home', 1);
+    await setPositions(f.context, [
+      { id: a, box: home, slot: 1 },
+      { id: b, box: home, slot: 0 },
+    ]);
+    expect((await f.pokemon(a)).slot).toBe(1);
+    expect(
+      await outcome(
+        setPositions(f.context, [
+          { id: a, box: home, slot: 4 },
+          { id: b, box: home, slot: 4 },
+        ]),
+      ),
+    ).toBe('slot_occupied');
+  });
+});
+
+describe('local save boxes', () => {
+  it('follows the transfer rules between HOME, Bank and saves', async () => {
+    const f = await fixture();
+    const scarletSave = await f.saveOf('scarlet');
+    const pikachu = await f.add(25, 'home', 0);
+    await f.add(16, 'home', 1);
+    const banked = await f.add(25, 'bank', 0);
+    await updatePokemon(f.context, pikachu, { originGameId: await lookup(f.context, 'games', 'scarlet') });
+    expect((await readProgress(f.context, scarletSave, 'dex')).size).toBe(0);
+
+    expect(await outcome(f.put(pikachu, 'save:scarlet', 0))).toBe('ok');
+    expect((await readProgress(f.context, scarletSave, 'dex')).get(25)?.status).toBe('caught');
+
+    await f.add(906, 'save:scarlet', 20, { isShiny: true });
+    expect((await readProgress(f.context, scarletSave, 'dex')).get(906)).toEqual({
+      status: null,
+      shinyStatus: 'caught',
+    });
+
+    const pidgey = (await listPokemon(f.context)).find((entry) => entry.formId === 16)?.id ?? '';
+    expect(await outcome(f.put(pidgey, 'save:scarlet', 1))).toBe('form_not_in_game');
+    expect(await outcome(f.add(906, 'save:ruby', 5))).toBe('form_not_in_game');
+    expect(await outcome(f.put(pikachu, 'save:violet', 0))).toBe('save_to_save');
+    expect(await outcome(f.put(pikachu, 'save:scarlet', 5))).toBe('ok');
+    expect(await outcome(f.put(pikachu, 'home', 0))).toBe('ok');
+    expect(await outcome(f.put(pikachu, 'save:firered-switch', 0))).toBe('game_not_receiving');
+    expect(await outcome(f.put(banked, 'save:scarlet', 0))).toBe('wrong_connection');
+    expect(await outcome(f.put(banked, 'save:x', 0))).toBe('ok');
+    expect(await outcome(f.put(banked, 'bank', 0))).toBe('ok');
+    expect(await outcome(f.put(banked, 'save:emerald', 0))).toBe('game_not_receiving');
+
+    const fireRed = await lookup(f.context, 'games', 'firered-switch');
+    const emerald = await lookup(f.context, 'games', 'emerald');
+    const fromSwitch = await f.add(25, 'save:firered-switch', 0, { originGameId: fireRed });
+    const fromGba = await f.add(25, 'save:emerald', 0, { originGameId: emerald });
+    expect(await outcome(f.put(fromSwitch, 'bank', 1))).toBe('wrong_connection');
+    expect(await outcome(f.put(fromSwitch, 'home', 2))).toBe('ok');
+    expect((await f.pokemon(fromSwitch)).reachedHome).toBe(true);
+    expect(await outcome(f.put(fromGba, 'home', 3))).toBe('wrong_connection');
+    expect(await outcome(f.put(fromGba, 'bank', 1))).toBe('ok');
+    expect(await outcome(f.add(25, 'bank', 2, { originGameId: fireRed }))).toBe('origin_not_in_bank');
+
+    await removePokemon(f.context, [pikachu]);
+    expect((await readProgress(f.context, scarletSave, 'dex')).get(25)?.status).toBe('caught');
+  });
+
+  it('fixes the origin dex when a Pokémon enters a save', async () => {
+    const f = await fixture();
+    const sword = await lookup(f.context, 'games', 'sword');
+    const scarlet = await lookup(f.context, 'games', 'scarlet');
+    const dex = (slug: string) => lookup(f.context, 'pokedexes', slug);
+    const fromGalar = await f.add(25, 'home', 0, {
+      originGameId: sword,
+      originPokedexId: await dex('galar'),
+    });
+    const fromKitakami = await f.add(25, 'home', 1, {
+      originGameId: scarlet,
+      originPokedexId: await dex('kitakami'),
+    });
+    const national = await f.add(25, 'home', 2);
+    const articuno = await f.add(144, 'home', 3, {
+      originGameId: sword,
+      originPokedexId: await dex('crown-tundra'),
+    });
+    for (const [id, slot] of [
+      [fromGalar, 0],
+      [fromKitakami, 1],
+      [national, 2],
+      [articuno, 3],
+    ] as const) {
+      await f.put(id, 'save:scarlet', slot);
+    }
+    expect((await f.pokemon(fromGalar)).originPokedexId).toBe(await dex('paldea'));
+    expect((await f.pokemon(fromKitakami)).originPokedexId).toBe(await dex('kitakami'));
+    expect(await f.pokemon(national)).toMatchObject({
+      originPokedexId: await dex('paldea'),
+      originDexNational: false,
+    });
+    expect(await f.pokemon(articuno)).toMatchObject({ originPokedexId: null, originDexNational: false });
+
+    await f.put(fromGalar, 'home', 0);
+    await f.put(articuno, 'home', 3);
+    expect((await f.pokemon(fromGalar)).originPokedexId).toBe(await dex('paldea'));
+    expect(await f.pokemon(articuno)).toMatchObject({ originPokedexId: null, originDexNational: true });
+
+    const created = await f.add(25, 'save:scarlet', 5);
+    expect(await f.pokemon(created)).toMatchObject({ originPokedexId: null, originDexNational: false });
+  });
+
+  it('removes the Pokémon of a deleted save', async () => {
+    const f = await fixture();
+    const violet = await f.saveOf('violet');
+    await f.add(25, 'save:violet', 0);
+    await removeSave(f.context, violet);
+    expect(await listPokemon(f.context)).toHaveLength(0);
+    expect((await listStorages(f.context)).some((storage) => storage.save?.id === violet)).toBe(false);
+  });
+});
