@@ -51,7 +51,19 @@
     "account": {
       "title": "Conta",
       "signedInAs": "Conectado como",
-      "signOut": "Sair"
+      "signOut": "Sair",
+      "deviceTitle": "Dados neste aparelho",
+      "deviceHint": "Tudo o que você registra fica salvo neste celular e funciona sem internet. Para levar os dados a outro aparelho, use o backup abaixo.",
+      "server": {
+        "label": "Endereço do servidor",
+        "hint": "Usado para baixar imagens e sons. Na rede de casa, use o IP do PC com a porta 54321, por exemplo 192.168.0.10:54321.",
+        "save": "Salvar",
+        "check": "Testar conexão",
+        "saved": "Endereço salvo.",
+        "reachable": "Servidor encontrado. Já dá para baixar o pacote offline.",
+        "unreachable": "Não foi possível conectar. Confira o endereço e se o PC está na mesma rede.",
+        "invalid": "Endereço inválido."
+      }
     },
     "livingDex": {
       "title": "Living Dex",
