@@ -53,7 +53,7 @@
       "signedInAs": "Signed in as",
       "signOut": "Sign out",
       "deviceTitle": "Data on this device",
-      "deviceHint": "Everything you record is saved on this phone and works without internet. To move your data to another device, use the backup below.",
+      "deviceHint": "Everything you record is saved on this phone and works without internet. To move your data to another device, use the backup on this screen.",
       "server": {
         "label": "Server address",
         "hint": "Used to download images and sounds. On your home network, use the PC IP with port 54321, for example 192.168.0.10:54321.",

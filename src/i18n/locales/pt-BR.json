@@ -53,7 +53,7 @@
       "signedInAs": "Conectado como",
       "signOut": "Sair",
       "deviceTitle": "Dados neste aparelho",
-      "deviceHint": "Tudo o que você registra fica salvo neste celular e funciona sem internet. Para levar os dados a outro aparelho, use o backup abaixo.",
+      "deviceHint": "Tudo o que você registra fica salvo neste celular e funciona sem internet. Para levar os dados a outro aparelho, use o backup desta tela.",
       "server": {
         "label": "Endereço do servidor",
         "hint": "Usado para baixar imagens e sons. Na rede de casa, use o IP do PC com a porta 54321, por exemplo 192.168.0.10:54321.",
