@@ -738,7 +738,8 @@
       "train": "Available moves"
     },
     "form": "Form",
-    "game": "Game"
+    "game": "Game",
+    "subtitle": "Types, stats, evolution, moves and where to find every Pokémon."
   },
   "homeDex": {
     "subtitle": "HOME registrations. The National dex counts any copy in HOME; each game dex only counts copies whose origin game is that game.",

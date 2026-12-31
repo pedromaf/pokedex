@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 const SHOW_AFTER_MS = 250;
 
@@ -41,6 +41,7 @@ const styles = StyleSheet.create({
   },
   message: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 14,
   },
 });

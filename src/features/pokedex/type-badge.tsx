@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { radius } from '@/theme';
+import { fonts, radius } from '@/theme';
 import { typeColor } from '@/theme/type-colors';
 
 export function TypeBadge({ slug, compact = false }: { slug: string; compact?: boolean }) {
@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
   badge: {
     paddingHorizontal: 10,
     paddingVertical: 3,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     alignItems: 'center',
     minWidth: 72,
   },
@@ -32,12 +32,13 @@ const styles = StyleSheet.create({
   label: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     textShadowColor: 'rgba(0, 0, 0, 0.45)',
     textShadowRadius: 2,
     textShadowOffset: { width: 0, height: 1 },
   },
   compactLabel: {
+    fontFamily: fonts.regular,
     fontSize: 11,
   },
 });

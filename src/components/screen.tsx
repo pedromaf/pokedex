@@ -1,10 +1,11 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { type PropsWithChildren, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, type ContentSize, contentMaxWidth, fonts, spacing, useLayout } from '@/theme';
+import { colors, type ContentSize, contentMaxWidth, fonts, radius, spacing, useLayout } from '@/theme';
 
 import { useDocumentTitle } from './use-document-title';
 import { useHover } from './use-hover';
@@ -17,8 +18,16 @@ type ScreenProps = PropsWithChildren<{
   actions?: ReactNode;
   size?: ContentSize;
   scroll?: boolean;
+  flush?: boolean;
   overlay?: ReactNode;
 }>;
+
+type ScreenHeaderProps = {
+  title?: string;
+  subtitle?: string;
+  backTo?: string;
+  actions?: ReactNode;
+};
 
 export function Screen({
   title,
@@ -28,37 +37,25 @@ export function Screen({
   actions,
   size = 'wide',
   scroll = false,
+  flush = false,
   overlay,
   children,
 }: ScreenProps) {
-  const { desktop, padding } = useLayout(size);
+  const { padding } = useLayout(size);
   useDocumentTitle(documentTitle ?? title);
 
   const body = (
     <View style={[styles.content, { maxWidth: contentMaxWidth[size] ?? undefined }]}>
-      {title || backTo ? (
-        <View style={[styles.header, desktop && styles.headerDesktop]}>
-          {backTo ? <BackButton backTo={backTo} /> : null}
-          <View style={styles.titles}>
-            {title ? (
-              <Text
-                style={[styles.title, desktop && styles.titleDesktop, backTo && styles.titleCompact]}
-                numberOfLines={1}>
-                {title}
-              </Text>
-            ) : null}
-            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-          </View>
-          {actions}
-        </View>
-      ) : null}
+      <ScreenHeader title={title} subtitle={subtitle} backTo={backTo} actions={actions} />
       {children}
     </View>
   );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      {scroll ? (
+      {flush ? (
+        <View style={styles.frame}>{children}</View>
+      ) : scroll ? (
         <ScrollView style={styles.frame} contentContainerStyle={[styles.scrollContent, { padding }]}>
           {body}
         </ScrollView>
@@ -67,6 +64,28 @@ export function Screen({
       )}
       {overlay}
     </SafeAreaView>
+  );
+}
+
+export function ScreenHeader({ title, subtitle, backTo, actions }: ScreenHeaderProps) {
+  const { desktop } = useLayout();
+  if (!title && !backTo) return null;
+
+  return (
+    <View style={[styles.header, desktop && styles.headerDesktop]}>
+      {backTo ? <BackButton backTo={backTo} /> : null}
+      <View style={styles.titles}>
+        {title ? (
+          <Text
+            style={[styles.title, desktop && styles.titleDesktop, backTo && styles.titleCompact]}
+            numberOfLines={1}>
+            {title}
+          </Text>
+        ) : null}
+        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      </View>
+      {actions}
+    </View>
   );
 }
 
@@ -88,7 +107,7 @@ function BackButton({ backTo }: { backTo: string }) {
       {...hoverProps}
       style={[styles.back, hovered && styles.backHovered]}
       testID="screen-back">
-      <Text style={styles.backGlyph}>‹</Text>
+      <MaterialCommunityIcons name="chevron-left" size={22} color={colors.text} />
     </Pressable>
   );
 }
@@ -113,26 +132,24 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   headerDesktop: {
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
   },
   back: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.input,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   backHovered: {
     backgroundColor: colors.surfaceRaised,
-  },
-  backGlyph: {
-    color: colors.text,
-    fontSize: 30,
-    lineHeight: 32,
   },
   titles: {
     flex: 1,

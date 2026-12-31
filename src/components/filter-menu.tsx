@@ -11,11 +11,13 @@ const MENU_MAX_HEIGHT = 360;
 const MENU_OFFSET = 6;
 const EDGE = 8;
 const ITEM_HEIGHT = 36;
+const ITEM_DETAIL_HEIGHT = 50;
 const MENU_PADDING = 8;
 
 export type FilterMenuOption<T extends string | number> = {
   value: T;
   label: string;
+  detail?: string;
 };
 
 type FilterMenuProps<T extends string | number> = {
@@ -56,7 +58,11 @@ export function FilterMenu<T extends string | number>({
 
   const menuWidth = Math.max(MENU_MIN_WIDTH, anchor?.width ?? 0);
   const left = anchor ? Math.max(EDGE, Math.min(anchor.x, windowWidth - menuWidth - EDGE)) : 0;
-  const menuHeight = Math.min(MENU_MAX_HEIGHT, (options.length + 1) * ITEM_HEIGHT + MENU_PADDING);
+  const menuHeight = Math.min(
+    MENU_MAX_HEIGHT,
+    options.reduce((sum, option) => sum + (option.detail ? ITEM_DETAIL_HEIGHT : ITEM_HEIGHT), ITEM_HEIGHT) +
+      MENU_PADDING,
+  );
   const below = anchor ? windowHeight - anchor.bottom - MENU_OFFSET - EDGE : 0;
   const above = anchor ? anchor.top - MENU_OFFSET - EDGE : 0;
   const openUp = below < menuHeight && above > below;
@@ -101,6 +107,7 @@ export function FilterMenu<T extends string | number>({
                 <MenuItem
                   key={option.value}
                   label={option.label}
+                  detail={option.detail}
                   selected={option.value === value}
                   onPress={() => choose(option.value)}
                   testID={`${testID}-${option.value}`}
@@ -116,12 +123,13 @@ export function FilterMenu<T extends string | number>({
 
 type MenuItemProps = {
   label: string;
+  detail?: string;
   selected: boolean;
   onPress: () => void;
   testID: string;
 };
 
-function MenuItem({ label, selected, onPress, testID }: MenuItemProps) {
+function MenuItem({ label, detail, selected, onPress, testID }: MenuItemProps) {
   const { hovered, hoverProps } = useHover();
 
   return (
@@ -130,12 +138,26 @@ function MenuItem({ label, selected, onPress, testID }: MenuItemProps) {
       accessibilityState={{ selected }}
       onPress={onPress}
       {...hoverProps}
-      style={[styles.item, hovered && styles.itemHovered]}
+      style={[
+        styles.item,
+        hovered && styles.itemHovered,
+        selected && styles.itemSelectedBackground,
+        selected && hovered && styles.itemSelectedHovered,
+      ]}
       testID={testID}>
-      <Text style={[styles.itemLabel, selected && styles.itemSelected]} numberOfLines={1}>
-        {label}
-      </Text>
-      {selected ? <MaterialCommunityIcons name="check" size={16} color={colors.accent} /> : null}
+      <View style={styles.check}>
+        {selected ? <MaterialCommunityIcons name="check" size={16} color={colors.accent} /> : null}
+      </View>
+      <View style={styles.itemText}>
+        <Text style={[styles.itemLabel, selected && styles.itemSelected]} numberOfLines={1}>
+          {label}
+        </Text>
+        {detail ? (
+          <Text style={styles.itemDetail} numberOfLines={1}>
+            {detail}
+          </Text>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -182,19 +204,38 @@ const styles = StyleSheet.create({
     minHeight: ITEM_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: spacing.sm,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.md,
     borderRadius: radius.sm,
   },
   itemHovered: {
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.hover,
+  },
+  itemSelectedBackground: {
+    backgroundColor: colors.accentTint,
+  },
+  itemSelectedHovered: {
+    backgroundColor: colors.accentTintHovered,
+  },
+  check: {
+    width: 16,
+    alignItems: 'center',
+  },
+  itemText: {
+    flex: 1,
   },
   itemLabel: {
     color: colors.textMuted,
     fontFamily: fonts.regular,
     fontSize: 14,
+  },
+  itemDetail: {
+    color: colors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    opacity: 0.75,
   },
   itemSelected: {
     color: colors.text,

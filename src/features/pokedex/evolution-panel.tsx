@@ -6,7 +6,7 @@ import { useHover } from '@/components/use-hover';
 import { type ReferenceData } from '@/data/reference';
 import { type PokedataCommon, type PokedataEvolutionNode, type PokedataSpecies } from '@/domain/pokedata';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 import { Panel } from './detail-panels';
 import { evolutionTexts } from './evolution-text';
@@ -184,17 +184,20 @@ const styles = StyleSheet.create({
   },
   arrow: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 20,
     lineHeight: 22,
   },
   condition: {
     color: colors.text,
+    fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 16,
     textAlign: 'center',
   },
   more: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 11,
   },
   card: {
@@ -216,12 +219,13 @@ const styles = StyleSheet.create({
   },
   cardNumber: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 11,
     fontVariant: ['tabular-nums'],
   },
   cardName: {
     color: colors.text,
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
 });

@@ -23,6 +23,8 @@ export const colors = {
   sandbox: '#8B5CF6',
   sandboxTint: 'rgba(139, 92, 246, 0.22)',
   accentTint: 'rgba(239, 68, 68, 0.14)',
+  accentTintHovered: 'rgba(239, 68, 68, 0.22)',
+  hover: 'rgba(255, 255, 255, 0.09)',
   scrim: 'rgba(11, 12, 17, 0.9)',
 } as const;
 

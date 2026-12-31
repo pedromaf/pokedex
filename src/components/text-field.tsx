@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 type TextFieldProps = TextInputProps & {
   label: string;
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   label: {
     color: colors.textMuted,
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: fonts.medium,
   },
   disabled: {
     opacity: 0.4,
@@ -58,13 +58,14 @@ const styles = StyleSheet.create({
   },
   input: {
     color: colors.text,
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.input,
+    borderRadius: radius.md,
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.md,
-    fontSize: 16,
+    fontFamily: fonts.regular,
+    fontSize: 15,
   },
   focused: {
     borderColor: colors.accent,
@@ -74,6 +75,7 @@ const styles = StyleSheet.create({
   },
   error: {
     color: colors.accent,
+    fontFamily: fonts.regular,
     fontSize: 12,
   },
 });

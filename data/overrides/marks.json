@@ -1,4 +1,7 @@
 {
   "alpha": "https://images.wikidexcdn.net/mwuploads/wikidex/5/5e/latest/20220209160923/S%C3%ADmbolo_Alfa_LPA.png",
-  "gigantamax": "https://images.wikidexcdn.net/mwuploads/wikidex/1/12/latest/20200615214018/Icono_factor_Gigamax.png"
+  "gigantamax": "https://images.wikidexcdn.net/mwuploads/wikidex/1/12/latest/20200615214018/Icono_factor_Gigamax.png",
+  "physical": "https://images.wikidexcdn.net/mwuploads/wikidex/5/55/latest/20251010111650/Clase_f%C3%ADsico_EP.png",
+  "special": "https://images.wikidexcdn.net/mwuploads/wikidex/6/6e/latest/20251010111700/Clase_especial_EP.png",
+  "status": "https://images.wikidexcdn.net/mwuploads/wikidex/b/bc/latest/20251010111711/Clase_estado_EP.png"
 }

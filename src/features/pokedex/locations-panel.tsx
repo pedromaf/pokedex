@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SelectField } from '@/components/select-field';
 import { type PokedataCommon, type PokedataPokemon } from '@/domain/pokedata';
-import { colors, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 import { NoData, Panel } from './detail-panels';
 import { type EncounterRow, groupEncounters } from './encounters';
@@ -97,6 +97,7 @@ export function LocationsPanel({ pokemon, common }: { pokemon: PokedataPokemon; 
 const styles = StyleSheet.create({
   hint: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
   },
@@ -112,14 +113,16 @@ const styles = StyleSheet.create({
   location: {
     color: colors.text,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   details: {
     color: colors.text,
+    fontFamily: fonts.regular,
     fontSize: 13,
   },
   conditions: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 12,
   },
   more: {
@@ -129,6 +132,6 @@ const styles = StyleSheet.create({
   moreLabel: {
     color: colors.accent,
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
 });

@@ -3,19 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { SelectField } from '@/components/select-field';
-import { type DamageClass, type PokedataCommon, type PokedataPokemon } from '@/domain/pokedata';
-import { colors, radius, spacing, useLayout } from '@/theme';
+import { MoveCategoryIcon } from '@/components/special-marks';
+import { type PokedataCommon, type PokedataPokemon } from '@/domain/pokedata';
+import { colors, fonts, spacing, useLayout } from '@/theme';
 
 import { NoData, Panel } from './detail-panels';
 import { hasMoves, type MoveRow, moveSections } from './moves';
 import { TypeBadge } from './type-badge';
 import { isJapaneseGroup, versionGroupNames, versionGroupRank } from './version-groups';
-
-const CATEGORY_COLORS: Record<DamageClass, string> = {
-  physical: '#C2410C',
-  special: '#1D4ED8',
-  status: '#52525B',
-};
 
 type FirstColumn = 'level' | 'machine' | 'none';
 
@@ -146,9 +141,10 @@ function MoveTable({
       {rows.map((row) => {
         const typeSlug = common.types[row.typeId]?.slug ?? '';
         const category = (
-          <View style={[styles.categoryBadge, { backgroundColor: CATEGORY_COLORS[row.damageClass] }]}>
-            <Text style={styles.categoryLabel}>{t(`pokedex.moves.categories.${row.damageClass}`)}</Text>
-          </View>
+          <MoveCategoryIcon
+            category={row.damageClass}
+            label={t(`pokedex.moves.categories.${row.damageClass}`)}
+          />
         );
         return desktop ? (
           <View key={`${row.moveId}-${row.level ?? ''}`} style={styles.row}>
@@ -191,6 +187,7 @@ function MoveTable({
 const styles = StyleSheet.create({
   hint: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
   },
@@ -215,7 +212,7 @@ const styles = StyleSheet.create({
   tableTitle: {
     color: colors.text,
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     marginBottom: spacing.xs,
   },
   row: {
@@ -232,11 +229,12 @@ const styles = StyleSheet.create({
   header: {
     color: colors.textMuted,
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     textTransform: 'uppercase',
   },
   cell: {
     color: colors.text,
+    fontFamily: fonts.regular,
     fontSize: 13,
     fontVariant: ['tabular-nums'],
   },
@@ -247,13 +245,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   moveName: {
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   type: {
     width: 76,
   },
   category: {
-    width: 72,
+    width: 44,
+    alignItems: 'center',
   },
   number: {
     width: 40,
@@ -262,17 +261,6 @@ const styles = StyleSheet.create({
   pp: {
     width: 28,
     textAlign: 'right',
-  },
-  categoryBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: radius.sm,
-  },
-  categoryLabel: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
   },
   compact: {
     flex: 1,
@@ -286,6 +274,7 @@ const styles = StyleSheet.create({
   },
   compactNumbers: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 12,
     fontVariant: ['tabular-nums'],
   },
