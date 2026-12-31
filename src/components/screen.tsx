@@ -52,7 +52,9 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={desktop ? ['top', 'left', 'right'] : ['left', 'right']}>
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={desktop ? ['top', 'left', 'right', 'bottom'] : ['left', 'right', 'bottom']}>
       {flush ? (
         <View style={styles.frame}>{children}</View>
       ) : scroll ? (

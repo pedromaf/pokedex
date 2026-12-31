@@ -1,7 +1,9 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   type ScrollViewProps,
@@ -10,6 +12,8 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, radius, spacing } from '@/theme';
 
@@ -20,6 +24,7 @@ export type ModalSize = 'sm' | 'md' | 'lg';
 
 const MODAL_WIDTHS: Record<ModalSize, number> = { sm: 440, md: 760, lg: 920 };
 const WIDE_MODAL_MIN_WINDOW = 720;
+const SHEET_OPEN_MS = 240;
 
 export function useModalLayout() {
   const { width } = useWindowDimensions();
@@ -47,25 +52,57 @@ export function ModalCard({
   overlay,
 }: ModalCardProps) {
   const { wide } = useModalLayout();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const sheet = !wide && size !== 'sm';
+  const rise = useSharedValue(sheet ? 1 : 0);
+
+  useEffect(() => {
+    if (!visible || !sheet) return;
+    rise.set(1);
+    rise.set(withTiming(0, { duration: SHEET_OPEN_MS, easing: Easing.out(Easing.cubic) }));
+  }, [visible, sheet, rise]);
+
+  const riseStyle = useAnimatedStyle(() => ({ transform: [{ translateY: rise.get() * height }] }));
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onRequestClose}>
-      <Pressable
-        style={[styles.backdrop, sheet ? styles.backdropSheet : styles.backdropCentered]}
-        onPress={onRequestClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onRequestClose}>
+      <KeyboardAvoidingView style={styles.keyboard} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <Pressable
           style={[
-            styles.card,
-            { maxWidth: MODAL_WIDTHS[size] },
-            sheet ? styles.cardSheet : styles.cardCentered,
-            fillHeight && (sheet ? styles.fillSheet : styles.fillCentered),
+            styles.backdrop,
+            sheet
+              ? [styles.backdropSheet, { paddingTop: insets.top + spacing.lg }]
+              : [
+                  styles.backdropCentered,
+                  {
+                    paddingTop: insets.top + spacing.lg,
+                    paddingBottom: insets.bottom + spacing.lg,
+                    paddingLeft: insets.left + spacing.lg,
+                    paddingRight: insets.right + spacing.lg,
+                  },
+                ],
           ]}
-          onPress={() => undefined}
-          testID={testID}>
-          {children}
+          onPress={onRequestClose}>
+          <Animated.View
+            style={[
+              styles.card,
+              { maxWidth: MODAL_WIDTHS[size] },
+              sheet ? [styles.cardSheet, { paddingBottom: insets.bottom }, riseStyle] : styles.cardCentered,
+              fillHeight && (sheet ? styles.fillSheet : styles.fillCentered),
+            ]}>
+            <Pressable style={styles.cardContent} onPress={() => undefined} testID={testID}>
+              {children}
+            </Pressable>
+          </Animated.View>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
       {overlay}
     </Modal>
   );
@@ -158,6 +195,9 @@ export function ModalFooter({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  keyboard: {
+    flex: 1,
+  },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(5, 6, 10, 0.7)',
@@ -165,7 +205,6 @@ const styles = StyleSheet.create({
   },
   backdropCentered: {
     justifyContent: 'center',
-    padding: spacing.lg,
   },
   backdropSheet: {
     justifyContent: 'flex-end',
@@ -177,6 +216,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     boxShadow: '0 24px 64px -24px rgba(0, 0, 0, 0.8)',
     overflow: 'hidden',
+  },
+  cardContent: {
+    flexGrow: 1,
+    flexShrink: 1,
   },
   cardCentered: {
     maxHeight: '88%',
