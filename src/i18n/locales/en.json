@@ -51,7 +51,19 @@
     "account": {
       "title": "Account",
       "signedInAs": "Signed in as",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "deviceTitle": "Data on this device",
+      "deviceHint": "Everything you record is saved on this phone and works without internet. To move your data to another device, use the backup below.",
+      "server": {
+        "label": "Server address",
+        "hint": "Used to download images and sounds. On your home network, use the PC IP with port 54321, for example 192.168.0.10:54321.",
+        "save": "Save",
+        "check": "Test connection",
+        "saved": "Address saved.",
+        "reachable": "Server found. You can download the offline pack now.",
+        "unreachable": "Could not connect. Check the address and that the PC is on the same network.",
+        "invalid": "Invalid address."
+      }
     },
     "livingDex": {
       "title": "Living Dex",

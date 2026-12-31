@@ -7,6 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { queryClient } from "@/data/query-client";
+import { localMode } from "@/features/auth/local-mode";
 import { SessionProvider, useSession } from "@/features/auth/session-provider";
 import { SplashScreenController } from "@/features/auth/splash-screen-controller";
 import { colors, navigationTheme, useAppFonts } from "@/theme";
@@ -42,10 +43,10 @@ function RootNavigator() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Protected guard={!!session} redirectTo="sign-in">
+      <Stack.Protected guard={!!session || localMode} redirectTo="sign-in">
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
-      <Stack.Protected guard={!session} redirectTo="(tabs)">
+      <Stack.Protected guard={!session && !localMode} redirectTo="(tabs)">
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
     </Stack>

@@ -5,8 +5,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Section } from '@/components/section';
 import { supabase } from '@/data/supabase';
+import { localMode } from '@/features/auth/local-mode';
 import { useSession } from '@/features/auth/session-provider';
 import { colors, fonts, spacing } from '@/theme';
+
+import { DeviceAccount } from './device-account';
 
 const AVATAR_SIZE = 44;
 
@@ -20,6 +23,14 @@ export function AccountSection() {
     setSigningOut(true);
     await supabase.auth.signOut();
     setSigningOut(false);
+  }
+
+  if (localMode && !session) {
+    return (
+      <Section title={t('settings.account.title')} icon="cellphone">
+        <DeviceAccount />
+      </Section>
+    );
   }
 
   return (
