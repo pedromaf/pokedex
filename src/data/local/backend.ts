@@ -1,4 +1,5 @@
 import type { Backend } from '../backend/api';
+import { exportBackup, importBackup } from './backup';
 import { type LocalContext } from './context';
 import { applyDraft, createDraft, listDrafts, removeDraft, updateDraft } from './drafts';
 import { readLivingDexSettings, updateLivingDexSettings } from './living-dex';
@@ -18,10 +19,6 @@ import {
   updatePokemon,
 } from './storage';
 import { cancelSession, commitSession, currentSession, startSession, updateSession } from './transfer';
-
-function unavailable(): Promise<never> {
-  return Promise.reject(new Error('On-device data is not available yet'));
-}
 
 export function createLocalBackend(open: () => Promise<LocalContext>): Backend {
   const run =
@@ -68,6 +65,6 @@ export function createLocalBackend(open: () => Promise<LocalContext>): Backend {
       commit: run(commitSession),
       cancel: run(cancelSession),
     },
-    backup: { exportBackup: unavailable, importBackup: unavailable },
+    backup: { exportBackup: run(exportBackup), importBackup: run(importBackup) },
   };
 }
