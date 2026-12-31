@@ -112,9 +112,11 @@ export function LivingDexView() {
     setBoxFilter('home', { ...EMPTY_FILTER, ...patch }, { showResults: true });
     router.navigate(storageHref('home'));
   }, []);
+  const formSpecies = reference.data?.forms;
   const searchForm = useCallback(
-    (formId: number) => searchHome({ formId, shiny: mode === 'shiny' }),
-    [mode, searchHome],
+    (formId: number) =>
+      searchHome({ speciesId: formSpecies?.get(formId)?.speciesId ?? null, formId, shiny: mode === 'shiny' }),
+    [formSpecies, mode, searchHome],
   );
   const searchSpecies = useCallback((speciesId: number) => searchHome({ speciesId }), [searchHome]);
 

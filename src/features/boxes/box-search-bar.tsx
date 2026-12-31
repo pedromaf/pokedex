@@ -1,10 +1,13 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { SearchField } from '@/components/search-field';
-import { type BoxFilter, countActiveFilters } from '@/domain/box-search';
-import { spacing, useLayout } from '@/theme';
+import { useHover } from '@/components/use-hover';
+import { useWebTitle } from '@/components/use-web-title';
+import { type BoxFilter, countActiveFilters, EMPTY_FILTER } from '@/domain/box-search';
+import { colors, radius, spacing, useLayout } from '@/theme';
 
 type BoxSearchBarProps = {
   filter: BoxFilter;
@@ -49,6 +52,9 @@ export function BoxSearchBar({
           onPress={onOpenFilters}
           testID="box-search-filters"
         />
+        {active > 0 ? (
+          <ClearFiltersButton onPress={() => onChange({ ...EMPTY_FILTER, text: filter.text })} />
+        ) : null}
         {searching ? (
           <Button
             label={t(desktop ? 'boxes.search.results' : 'boxes.search.resultsShort', { count: resultCount })}
@@ -58,6 +64,26 @@ export function BoxSearchBar({
         ) : null}
       </View>
     </View>
+  );
+}
+
+function ClearFiltersButton({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+  const label = t('boxes.search.clearFilters');
+  const ref = useWebTitle(label);
+  const { hovered, hoverProps } = useHover();
+
+  return (
+    <Pressable
+      ref={ref}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      testID="box-search-clear-filters"
+      {...hoverProps}
+      style={({ pressed }) => [styles.clear, hovered && styles.clearHovered, pressed && styles.clearPressed]}>
+      <MaterialCommunityIcons name="filter-remove-outline" size={18} color={colors.text} />
+    </Pressable>
   );
 }
 
@@ -77,6 +103,23 @@ const styles = StyleSheet.create({
   },
   buttons: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
+  },
+  clear: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.input,
+    backgroundColor: colors.surface,
+  },
+  clearHovered: {
+    backgroundColor: colors.surfaceRaised,
+  },
+  clearPressed: {
+    opacity: 0.7,
   },
 });
