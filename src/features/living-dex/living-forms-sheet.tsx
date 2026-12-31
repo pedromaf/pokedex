@@ -1,16 +1,12 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ModalBody, ModalCard, ModalHeader, useModalLayout } from '@/components/modal-card';
 import { ShinyIcon } from '@/components/shiny-icon';
-import { type Form, useReferenceData } from '@/data/reference';
-import { type Box, findFirstFreeSlot, type OwnedPokemon, useCreatePokemon } from '@/data/storage';
-import { useStorageSessionActive } from '@/data/transfer-session';
-import { defaultBallId } from '@/domain/balls';
+import { type Form } from '@/data/reference';
+import { type Box, type OwnedPokemon } from '@/data/storage';
 import { type DexEntry } from '@/domain/dex';
-import { DEFAULT_LEVEL } from '@/domain/game-limits';
 import { type LivingDexMode } from '@/domain/living-dex';
 import { type Connection } from '@/domain/transfer';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
@@ -18,7 +14,7 @@ import { useCry } from '@/features/assets/use-cry';
 import { openPokedexDetail, PokedexLink } from '@/features/pokedex/pokedex-link';
 import { boxName } from '@/features/boxes/box-name';
 import { formLabel } from '@/features/dex/form-label';
-import { colors, radius, spacing, useLayout } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 export type PokemonLocation = {
   pokemonId: string;
@@ -54,8 +50,9 @@ export function LivingFormsSheet({
   const { t } = useTranslation();
   const { wide } = useModalLayout();
 
-  if (!entry) return null;
-  const grid = wide && entry.formIds.length > 1;
+  const stored = entry ? entry.formIds.filter((formId) => obtained.has(formId) && forms.has(formId)) : [];
+  if (!entry || stored.length === 0) return null;
+  const grid = wide && stored.length > 1;
 
   return (
     <ModalCard visible onRequestClose={onClose} size={grid ? 'lg' : 'md'} testID="living-forms-sheet">
@@ -84,40 +81,22 @@ export function LivingFormsSheet({
         onClose={onClose}
         closeTestID="living-forms-close">
         <View style={styles.headerActions}>
-          {entry.formIds.some((formId) => obtained.has(formId)) ? (
-            <View style={styles.bulk}>
-              <Button
-                label={t('livingDex.searchSpecies')}
-                variant="secondary"
-                onPress={() => onSearchSpecies(entry.speciesId)}
-                testID="living-search-species"
-              />
-            </View>
-          ) : null}
-          <AddMissing
-            forms={entry.formIds.flatMap((formId) => {
-              const form = forms.get(formId);
-              return form && !obtained.has(formId) ? [form] : [];
-            })}
-            mode={mode}
+          <Button
+            label={t('livingDex.searchSpecies')}
+            variant="secondary"
+            onPress={() => onSearchSpecies(entry.speciesId)}
+            testID="living-search-species"
           />
         </View>
       </ModalHeader>
       <ModalBody contentContainerStyle={[styles.list, grid && styles.grid]}>
-        {entry.formIds.map((formId) => {
+        {stored.map((formId) => {
           const form = forms.get(formId);
-          if (!form) return null;
           const pokemon = obtained.get(formId);
+          if (!form || !pokemon) return null;
           return (
             <View key={formId} style={grid && styles.gridItem}>
-              <FormRow
-                form={form}
-                mode={mode}
-                pokemon={pokemon}
-                location={pokemon ? locate(pokemon) : null}
-                onSearch={onSearchForm}
-                compact={grid}
-              />
+              <FormRow form={form} mode={mode} location={locate(pokemon)} onSearch={onSearchForm} />
             </View>
           );
         })}
@@ -126,80 +105,16 @@ export function LivingFormsSheet({
   );
 }
 
-function AddMissing({ forms, mode }: { forms: Form[]; mode: LivingDexMode }) {
-  const { t } = useTranslation();
-  const createPokemon = useCreatePokemon();
-  const reference = useReferenceData();
-  const homeLocked = useStorageSessionActive('home');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
-  if (forms.length < 2) return null;
-
-  async function addAll() {
-    if (homeLocked) {
-      setMessage(t('boxes.session.homeBlocked'));
-      return;
-    }
-    setBusy(true);
-    setMessage(null);
-    try {
-      for (const form of forms) {
-        const target = await findFirstFreeSlot('home');
-        if (!target) {
-          setMessage(t('boxes.homeFull'));
-          return;
-        }
-        await createPokemon.mutateAsync({
-          formId: form.id,
-          target,
-          isShiny: mode === 'shiny',
-          gender: form.gender,
-          level: DEFAULT_LEVEL,
-          ballId: defaultBallId(reference.data?.balls ?? []),
-          countsForLivingDex: true,
-        });
-      }
-    } catch {
-      setMessage(t('common.saveError'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <View style={styles.bulk}>
-      <Button
-        label={busy ? t('livingDex.adding') : t('livingDex.addMissing', { count: forms.length })}
-        variant="secondary"
-        disabled={busy}
-        onPress={addAll}
-        testID="living-add-missing"
-      />
-      {message ? <Text style={styles.message}>{message}</Text> : null}
-    </View>
-  );
-}
-
 type FormRowProps = {
   form: Form;
   mode: LivingDexMode;
-  pokemon: OwnedPokemon | undefined;
   location: PokemonLocation | null;
   onSearch: (formId: number) => void;
-  compact: boolean;
 };
 
-const NARROW_ROW = 480;
-
-function FormRow({ form, mode, pokemon, location, onSearch, compact }: FormRowProps) {
+function FormRow({ form, mode, location, onSearch }: FormRowProps) {
   const { t } = useTranslation();
-  const { contentWidth } = useLayout();
   const { play } = useCry(form.id);
-  const createPokemon = useCreatePokemon();
-  const homeLocked = useStorageSessionActive('home');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
 
   function locationText(where: PokemonLocation): string {
     return t('boxes.pokemon.location', {
@@ -209,50 +124,16 @@ function FormRow({ form, mode, pokemon, location, onSearch, compact }: FormRowPr
     });
   }
 
-  async function add() {
-    if (homeLocked) {
-      setMessage(t('boxes.session.homeBlocked'));
-      return;
-    }
-    setBusy(true);
-    setMessage(null);
-    try {
-      const target = await findFirstFreeSlot('home');
-      if (!target) {
-        setMessage(t('boxes.homeFull'));
-        return;
-      }
-      await createPokemon.mutateAsync({
-        formId: form.id,
-        target,
-        isShiny: mode === 'shiny',
-        gender: form.gender,
-        countsForLivingDex: true,
-      });
-    } catch {
-      setMessage(t('common.saveError'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
-    <View style={[styles.row, pokemon && styles.rowObtained]} testID={`living-form-${form.id}`}>
+    <View style={styles.row} testID={`living-form-${form.id}`}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('settings.assets.playCry')} onPress={play}>
-        <View style={!pokemon && styles.missingSprite}>
-          <PokemonSprite formId={form.id} shiny={mode === 'shiny'} size={64} />
-        </View>
+        <PokemonSprite formId={form.id} shiny={mode === 'shiny'} size={64} />
       </Pressable>
       <View style={styles.rowBody}>
         <Text style={styles.formName}>{formLabel(form, t)}</Text>
-        <Text style={[styles.status, pokemon ? styles.statusObtained : null]} numberOfLines={2}>
-          {pokemon
-            ? location
-              ? locationText(location)
-              : t('boxes.pokemon.unboxed')
-            : t('livingDex.missing')}
+        <Text style={styles.status} numberOfLines={2}>
+          {location ? locationText(location) : t('boxes.pokemon.unboxed')}
         </Text>
-        {message ? <Text style={styles.message}>{message}</Text> : null}
       </View>
       <View>
         {location ? (
@@ -261,13 +142,6 @@ function FormRow({ form, mode, pokemon, location, onSearch, compact }: FormRowPr
             variant="secondary"
             onPress={() => onSearch(form.id)}
             testID={`living-search-${form.id}`}
-          />
-        ) : !pokemon ? (
-          <Button
-            label={t(compact || contentWidth < NARROW_ROW ? 'livingDex.addShort' : 'livingDex.add')}
-            onPress={add}
-            disabled={busy}
-            testID={`living-add-${form.id}`}
           />
         ) : null}
       </View>
@@ -281,10 +155,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'flex-start',
     gap: spacing.sm,
-  },
-  bulk: {
-    alignItems: 'flex-start',
-    gap: spacing.xs,
   },
   list: {
     gap: spacing.sm,
@@ -306,14 +176,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'transparent',
-    padding: spacing.sm,
-  },
-  rowObtained: {
     borderColor: colors.caught,
-  },
-  missingSprite: {
-    opacity: 0.35,
+    padding: spacing.sm,
   },
   rowBody: {
     flex: 1,
@@ -324,14 +188,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   status: {
-    color: colors.textMuted,
-    fontSize: 13,
-  },
-  statusObtained: {
     color: colors.caught,
-  },
-  message: {
-    color: colors.text,
-    fontSize: 12,
+    fontSize: 13,
   },
 });

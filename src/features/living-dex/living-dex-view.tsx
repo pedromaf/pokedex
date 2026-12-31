@@ -118,7 +118,12 @@ export function LivingDexView() {
   );
   const searchSpecies = useCallback((speciesId: number) => searchHome({ speciesId }), [searchHome]);
 
-  const openSheet = useCallback((entry: DexEntry) => setOpenSpeciesId(entry.speciesId), []);
+  const openSheet = useCallback(
+    (entry: DexEntry) => {
+      if (entry.formIds.some((formId) => obtained?.has(formId))) setOpenSpeciesId(entry.speciesId);
+    },
+    [obtained],
+  );
 
   const title = <ScreenHeader title={t('tabs.livingDex')} subtitle={t('livingDex.homeOnly')} />;
   const failed = reference.error || settings.error || pokemonQuery.error || storagesQuery.error;
