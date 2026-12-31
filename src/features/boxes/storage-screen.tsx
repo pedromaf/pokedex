@@ -101,7 +101,7 @@ import { BoxPane } from '@/features/boxes/box-pane';
 import { useSlotBadges } from '@/features/boxes/use-slot-badges';
 import { type StripAction, type StripTab } from '@/features/boxes/box-tab-strip';
 import { boxName } from '@/features/boxes/box-name';
-import { StorageNav, storageHref } from '@/features/boxes/storage-nav';
+import { storageHref } from '@/features/boxes/storage-nav';
 import { parseOverviewZone } from '@/features/boxes/box-overview';
 import { boxColumns } from '@/features/boxes/box-board';
 import {
@@ -907,7 +907,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         canCloseTabs={tabCount(workspace) > 1}
         focused={split && workspace.activeGroup === groupIndex}
         keyboard={workspace.activeGroup === groupIndex}
-        fillHeight
+        fillHeight={desktop}
         storage={paneStorage(tab)}
         sandbox={drafting}
         changedSlots={sandbox.diff?.changedSlots ?? sessionDiff?.changedSlots ?? null}
@@ -1047,8 +1047,9 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
 
   return (
     <Screen
-      title={current.save ? undefined : desktop ? storageTitle : t('tabs.storage')}
+      title={current.save ? undefined : storageTitle}
       documentTitle={storageTitle}
+      scroll={!desktop}
       actions={desktop && !current.save ? toolbar : null}>
       {current.save ? (
         <Breadcrumb
@@ -1061,7 +1062,6 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           testID="save-boxes-breadcrumb"
         />
       ) : null}
-      {desktop || kind === null ? null : <StorageNav kind={kind} />}
       {desktop ? null : toolbar}
       {sandbox.draft ? (
         <SandboxBar

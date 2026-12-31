@@ -397,13 +397,13 @@ try {
   console.log('checked sandbox');
 
   step = 'bank to home';
-  await page.getByTestId('storage-nav-bank').click();
+  await page.goto(`${baseUrl}/storage/bank`, { waitUntil: 'networkidle' });
   await addPokemon('bank-slot-0', 'bulba', 1);
   await page.getByTestId('bank-slot-0').click();
   await page.getByTestId('pokemon-send-home').click();
   await acceptConfirm();
   await expectAttribute(page.getByTestId('bank-slot-0'), 'aria-label', 'Espaço 1 vazio');
-  await page.getByTestId('storage-nav-home').click();
+  await page.goto(`${baseUrl}/storage/home`, { waitUntil: 'networkidle' });
   await expectAttribute(page.getByTestId('home-slot-0'), 'aria-label', 'Bulbasaur');
   console.log('checked Bank to HOME transfer');
 
