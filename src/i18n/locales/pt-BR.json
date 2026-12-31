@@ -825,6 +825,11 @@
     "backToList": "Voltar para Pokédexes",
     "originCopies_one": "{{count}} cópia no HOME com origem em {{game}}",
     "originCopies_other": "{{count}} cópias no HOME com origem em {{game}}",
-    "notRegisteredOrigin": "Ainda não registrada. Deposite no HOME uma cópia com origem em {{game}} para registrar."
+    "notRegisteredOrigin": "Ainda não registrada. Deposite no HOME uma cópia com origem em {{game}} para registrar.",
+    "stored": "Guardadas",
+    "registeredOnly": "Registrada. Nenhuma cópia está no HOME agora.",
+    "removeRegistration": "Remover registro",
+    "removeTitle": "Remover registro?",
+    "removeMessage": "{{species}} deixa de contar como registrada nesta pokédex. Os registros removidos também saem da Living Dex. Nenhum Pokémon é alterado."
   }
 }

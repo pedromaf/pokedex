@@ -14,8 +14,10 @@ import { type Count } from '@/domain/dex';
 import { gameRegion } from '@/domain/game-regions';
 import { GENERATION_NUMERALS } from '@/domain/generations';
 import { type HomeDexId, homeDexProgress, mergeSharedGroups, NATIONAL_DEX } from '@/domain/home-dex';
+import { type DexRecord } from '@/domain/home-registry';
 import { formatPercent } from '@/domain/percent';
 import { GameCovers } from '@/features/assets/game-cover';
+import { DexRecordToggle, useDexRecord } from '@/features/dex/dex-record';
 import { colors, fonts, radius, spacing, useLayout } from '@/theme';
 
 import { useHomeDex } from './use-home-dex';
@@ -23,8 +25,8 @@ import { useHomeDex } from './use-home-dex';
 const CARD_MIN_WIDTH = 320;
 const COVER_SIZE = 44;
 
-function openDex(id: HomeDexId) {
-  router.push({ pathname: '/home-dex/view', params: { id: String(id) } });
+function openDex(id: HomeDexId, record: DexRecord) {
+  router.push({ pathname: '/home-dex/view', params: { id: String(id), record } });
 }
 
 export function HomeDexList() {
@@ -34,7 +36,8 @@ export function HomeDexList() {
     () => (catalog.data ? mergeSharedGroups(saveGameGroups(catalog.data)) : null),
     [catalog.data],
   );
-  const { ready, registryOf, entriesOf, error } = useHomeDex();
+  const [record, setRecord] = useDexRecord('registered');
+  const { ready, registryOf, entriesOf, error } = useHomeDex(record);
   const { desktop, contentWidth } = useLayout();
 
   const progress = useMemo(() => {
@@ -59,7 +62,8 @@ export function HomeDexList() {
 
   return (
     <View style={styles.list}>
-      <NationalCard progress={national} />
+      <DexRecordToggle value={record} onChange={setRecord} testPrefix="home-dex-list" />
+      <NationalCard progress={national} record={record} />
       {generations.map((generation) => {
         const section = groups.filter((group) => group.generationId === generation);
         const regions = [...new Set(section.map(gameRegion))];
@@ -74,7 +78,7 @@ export function HomeDexList() {
             <View style={[styles.grid, { gap }]}>
               {section.map((group) => (
                 <View key={group.id} style={cardWidth ? { width: cardWidth } : styles.fullWidth}>
-                  <GroupCard group={group} progress={progress} />
+                  <GroupCard group={group} progress={progress} record={record} />
                 </View>
               ))}
             </View>
@@ -85,7 +89,7 @@ export function HomeDexList() {
   );
 }
 
-function NationalCard({ progress }: { progress: Count }) {
+function NationalCard({ progress, record }: { progress: Count; record: DexRecord }) {
   const { t, i18n } = useTranslation();
   const { desktop } = useLayout();
   const { hovered, hoverProps } = useHover();
@@ -94,7 +98,7 @@ function NationalCard({ progress }: { progress: Count }) {
   return (
     <Pressable
       accessibilityRole="link"
-      onPress={() => openDex(NATIONAL_DEX)}
+      onPress={() => openDex(NATIONAL_DEX, record)}
       {...hoverProps}
       style={({ pressed }) => [
         styles.national,
@@ -105,7 +109,9 @@ function NationalCard({ progress }: { progress: Count }) {
       testID="home-dex-national">
       <View style={styles.nationalHeader}>
         <View style={styles.flex}>
-          <Text style={styles.eyebrow}>{t('homeDex.registered')}</Text>
+          <Text style={styles.eyebrow}>
+            {t(record === 'stored' ? 'homeDex.stored' : 'homeDex.registered')}
+          </Text>
           <Text style={[styles.nationalTitle, desktop && styles.nationalTitleDesktop]}>
             {t('homeDex.national')}
           </Text>
@@ -128,7 +134,15 @@ function NationalCard({ progress }: { progress: Count }) {
   );
 }
 
-function GroupCard({ group, progress }: { group: CatalogGroup; progress: ReadonlyMap<HomeDexId, Count> }) {
+function GroupCard({
+  group,
+  progress,
+  record,
+}: {
+  group: CatalogGroup;
+  progress: ReadonlyMap<HomeDexId, Count>;
+  record: DexRecord;
+}) {
   return (
     <View style={styles.card} testID={`home-dex-group-${group.slug}`}>
       <View style={styles.groupHeader}>
@@ -142,14 +156,19 @@ function GroupCard({ group, progress }: { group: CatalogGroup; progress: Readonl
       </View>
       <View style={styles.rows}>
         {group.pokedexes.map((dex) => (
-          <DexRow key={dex.id} dex={dex} progress={progress.get(dex.id) ?? { done: 0, total: 0 }} />
+          <DexRow
+            key={dex.id}
+            dex={dex}
+            progress={progress.get(dex.id) ?? { done: 0, total: 0 }}
+            record={record}
+          />
         ))}
       </View>
     </View>
   );
 }
 
-function DexRow({ dex, progress }: { dex: CatalogPokedex; progress: Count }) {
+function DexRow({ dex, progress, record }: { dex: CatalogPokedex; progress: Count; record: DexRecord }) {
   const { t, i18n } = useTranslation();
   const { hovered, hoverProps } = useHover();
   const ratio = progress.total > 0 ? Math.min(1, progress.done / progress.total) : 0;
@@ -159,7 +178,7 @@ function DexRow({ dex, progress }: { dex: CatalogPokedex; progress: Count }) {
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`${dex.name}, ${progress.done}/${progress.total}`}
-      onPress={() => openDex(dex.id)}
+      onPress={() => openDex(dex.id, record)}
       {...hoverProps}
       style={({ pressed }) => [styles.row, hovered && styles.rowHovered, pressed && styles.pressed]}
       testID={`home-dex-${dex.id}`}>

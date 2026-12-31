@@ -16,6 +16,7 @@ type SheetProps = {
   originName: string | null;
   onSearchHome: (speciesId: number) => void;
   onOpenDetails: (speciesId: number) => void;
+  onRemoveRegistration: (speciesId: number) => void;
   onClose: () => void;
 };
 
@@ -27,6 +28,7 @@ export function HomeDexSpeciesSheet({
   originName,
   onSearchHome,
   onOpenDetails,
+  onRemoveRegistration,
   onClose,
 }: SheetProps) {
   const { t } = useTranslation();
@@ -52,17 +54,27 @@ export function HomeDexSpeciesSheet({
               {t(record ? 'homeDex.status.registered' : 'homeDex.status.missing')}
             </Text>
             <Text style={styles.detail}>
-              {originName
-                ? record
-                  ? t('homeDex.originCopies', { count: record.copies, game: originName })
-                  : t('homeDex.notRegisteredOrigin', { game: originName })
-                : record
-                  ? t('homeDex.copies', { count: record.copies })
-                  : t('homeDex.notRegistered')}
+              {record?.copies === 0
+                ? t('homeDex.registeredOnly')
+                : originName
+                  ? record
+                    ? t('homeDex.originCopies', { count: record.copies, game: originName })
+                    : t('homeDex.notRegisteredOrigin', { game: originName })
+                  : record
+                    ? t('homeDex.copies', { count: record.copies })
+                    : t('homeDex.notRegistered')}
             </Text>
           </View>
         </View>
-        {record ? (
+        {record?.copies === 0 ? (
+          <Button
+            label={t('homeDex.removeRegistration')}
+            variant="secondary"
+            onPress={() => onRemoveRegistration(entry.speciesId)}
+            testID="home-dex-remove"
+          />
+        ) : null}
+        {record && record.copies > 0 ? (
           <Button
             label={t('homeDex.searchHome')}
             variant="secondary"

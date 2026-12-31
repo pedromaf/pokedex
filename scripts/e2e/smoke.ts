@@ -490,6 +490,17 @@ try {
   await page.getByTestId('box-search-filters').click();
   await page.getByTestId('box-filter-clear').click();
   await page.getByTestId('box-filter-done').click();
+  await page.goto(`${baseUrl}/home-dex/view?id=national`, { waitUntil: 'networkidle' });
+  await page.getByTestId('home-dex-filter').click();
+  await page.getByTestId('home-dex-filter-registered').click();
+  await page.getByTestId('species-card-7').click();
+  await expectText(page.getByTestId('home-dex-sheet-status'), 'Registrada');
+  await page.getByTestId('home-dex-remove').click();
+  await acceptConfirm();
+  await page.getByTestId('species-card-7').waitFor({ state: 'detached', timeout: 10000 });
+  await page.getByTestId('home-dex-record-stored').click();
+  await page.waitForURL((url) => url.searchParams.get('record') === 'stored');
+  await page.getByTestId('species-card-1').waitFor({ timeout: 10000 });
   console.log('checked home dex');
 
   step = 'dashboard';
