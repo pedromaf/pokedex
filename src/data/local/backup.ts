@@ -1,5 +1,6 @@
 import type { BackupSummary, ProgressChange } from '../backend/api';
 import { type LocalContext } from './context';
+import { addRegistrations } from './home-registry';
 import { RuleError, rule } from './errors';
 import { type PokemonRow, readPokemonRows, writePokemon } from './pokemon-rules';
 import { insertSave, writeProgress } from './saves';
@@ -131,6 +132,11 @@ export async function exportBackup(context: LocalContext): Promise<unknown> {
         a.pokemon.created_at.localeCompare(b.pokemon.created_at) || a.pokemon.id.localeCompare(b.pokemon.id)
       );
     });
+  const registry = await sql.all<{ form_id: number; is_shiny: number; origin: string | null }>(
+    `SELECT r.form_id, r.is_shiny, g.slug AS origin FROM home_registrations r
+     LEFT JOIN ref.games g ON g.id = r.origin_game_id
+     ORDER BY r.form_id, r.is_shiny, g.slug IS NOT NULL, g.slug`,
+  );
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
@@ -140,6 +146,11 @@ export async function exportBackup(context: LocalContext): Promise<unknown> {
       : null,
     saves,
     storages,
+    homeRegistry: registry.map((row) => ({
+      form: row.form_id,
+      isShiny: row.is_shiny === 1,
+      origin: row.origin,
+    })),
     pokemon: sorted.map(({ row, pokemon }) => ({
       form: pokemon.form_id,
       gender: pokemon.gender,
@@ -266,10 +277,51 @@ async function importPokemon(
   await writePokemon(tx, context, null, row, new Set());
 }
 
+async function importRegistry(tx: Sql, context: LocalContext, listed: unknown): Promise<void> {
+  if (!Array.isArray(listed)) {
+    const reached = await tx.all<{ form_id: number; is_shiny: number; origin_game_id: number | null }>(
+      'SELECT DISTINCT form_id, is_shiny, origin_game_id FROM owned_pokemon WHERE reached_home = 1',
+    );
+    await addRegistrations(
+      tx,
+      context,
+      reached.map((row) => ({
+        formId: row.form_id,
+        isShiny: row.is_shiny === 1,
+        originGameId: row.origin_game_id,
+      })),
+    );
+    return;
+  }
+  const games = new Map(
+    (await tx.all<{ id: number; slug: string }>('SELECT id, slug FROM ref.games')).map((game) => [
+      game.slug,
+      game.id,
+    ]),
+  );
+  await addRegistrations(
+    tx,
+    context,
+    entries(listed).flatMap((entry) => {
+      const formId = integer(entry.form);
+      if (formId === null) return [];
+      const origin = text(entry.origin);
+      return [
+        {
+          formId,
+          isShiny: flag(entry.isShiny, false),
+          originGameId: origin ? (games.get(origin) ?? null) : null,
+        },
+      ];
+    }),
+  );
+}
+
 async function importAll(tx: Sql, context: LocalContext, backup: Entry): Promise<BackupSummary> {
   await tx.run('DELETE FROM transfer_sessions');
   await tx.run('DELETE FROM layout_drafts');
   await tx.run('DELETE FROM owned_pokemon');
+  await tx.run('DELETE FROM home_registrations');
   await tx.run('DELETE FROM saves');
 
   for (const storage of entries(backup.storages)) {
@@ -308,6 +360,8 @@ async function importAll(tx: Sql, context: LocalContext, backup: Entry): Promise
     await importPokemon(tx, context, entry, saveIds);
     pokemon += 1;
   }
+
+  await importRegistry(tx, context, backup.homeRegistry);
 
   if (isEntry(backup.livingDex)) {
     const { normalKinds, shinyKinds } = backup.livingDex;

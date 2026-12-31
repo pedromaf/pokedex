@@ -181,6 +181,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"home_registrations": {
+                  Row: {
+                    "created_at": string,"form_id": number,"id": string,"is_shiny": boolean,"origin_game_id": number | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"form_id": number,"id"?: string,"is_shiny"?: boolean,"origin_game_id"?: number | null,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"form_id"?: number,"id"?: string,"is_shiny"?: boolean,"origin_game_id"?: number | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "home_registrations_form_id_fkey"
+      columns: ["form_id"]
+isOneToOne: false
+      referencedRelation: "forms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "home_registrations_origin_game_id_fkey"
+      columns: ["origin_game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"layout_drafts": {
                   Row: {
                     "base_layout_version": number,"box_order": (string)[],"created_at": string,"id": string,"name": string,"placements": NonNullable<Json>,"storage_id": string,"updated_at": string,"user_id": string
@@ -651,6 +677,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"trainer_id_fits":
+{ Args: { "target_game_id": number,"trainer_id": string }; Returns: boolean
+                           },
+"trainer_name_limit":
+{ Args: { "target_game_id": number }; Returns: number
+                           },
 "transfer_lock_check":
 { Args: { "first_box": string,"second_box": string }; Returns: undefined
                            },

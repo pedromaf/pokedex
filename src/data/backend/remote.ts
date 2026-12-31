@@ -336,6 +336,27 @@ export const remoteBackend: Backend = {
       }
     },
   },
+  homeRegistry: {
+    async list() {
+      const rows = await fetchAll((from, to) =>
+        supabase
+          .from('home_registrations')
+          .select('id, form_id, is_shiny, origin_game_id')
+          .order('id')
+          .range(from, to),
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        formId: row.form_id,
+        isShiny: row.is_shiny,
+        originGameId: row.origin_game_id,
+      }));
+    },
+    async remove(ids) {
+      if (ids.length === 0) return;
+      check(await supabase.from('home_registrations').delete().in('id', ids));
+    },
+  },
   livingDex: {
     async settings() {
       const { data, error } = await supabase

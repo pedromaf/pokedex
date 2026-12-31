@@ -114,7 +114,31 @@ CREATE TABLE sync_meta (
 );
 `;
 
-export const MIGRATIONS: readonly string[] = [V1];
+const V2 = `
+CREATE TABLE home_registrations (
+  id TEXT PRIMARY KEY NOT NULL,
+  form_id INTEGER NOT NULL,
+  is_shiny INTEGER NOT NULL DEFAULT 0,
+  origin_game_id INTEGER,
+  created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX home_registrations_unique ON home_registrations (form_id, is_shiny, ifnull(origin_game_id, 0));
+
+INSERT OR IGNORE INTO home_registrations (id, form_id, is_shiny, origin_game_id, created_at)
+SELECT
+  lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-'
+    || substr('89ab', 1 + abs(random()) % 4, 1) || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))),
+  form_id, is_shiny, origin_game_id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+FROM (
+  SELECT DISTINCT o.form_id, o.is_shiny, o.origin_game_id
+  FROM owned_pokemon o
+  LEFT JOIN boxes b ON b.id = o.box_id
+  LEFT JOIN storages s ON s.id = b.storage_id
+  WHERE o.reached_home = 1 OR (s.kind = 'home' AND s.save_id IS NULL)
+);
+`;
+
+export const MIGRATIONS: readonly string[] = [V1, V2];
 
 export async function migrate(db: Database): Promise<number> {
   const row = await db.first<{ user_version: number }>('PRAGMA user_version');

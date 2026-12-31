@@ -1,6 +1,7 @@
 import type { Backend } from '../backend/api';
 import { exportBackup, importBackup } from './backup';
 import { type LocalContext } from './context';
+import { listHomeRegistrations, removeHomeRegistrations } from './home-registry';
 import { applyDraft, createDraft, listDrafts, removeDraft, updateDraft } from './drafts';
 import { readLivingDexSettings, updateLivingDexSettings } from './living-dex';
 import { createSave, listSaves, readProgress, removeSave, setProgress, touchSave, updateSave } from './saves';
@@ -50,6 +51,7 @@ export function createLocalBackend(open: () => Promise<LocalContext>): Backend {
       progress: run(readProgress),
       setProgress: run(setProgress),
     },
+    homeRegistry: { list: run(listHomeRegistrations), remove: run(removeHomeRegistrations) },
     livingDex: { settings: run(readLivingDexSettings), update: run(updateLivingDexSettings) },
     drafts: {
       list: run(listDrafts),
