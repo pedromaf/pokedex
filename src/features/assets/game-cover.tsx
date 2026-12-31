@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { PokeballSilhouette } from '@/components/pokeball-silhouette';
 import { assetUri } from '@/data/assets/asset-uri';
-import { useAssetManifest } from '@/data/assets/use-asset-manifest';
+import { assetManifest } from '@/data/assets/manifest';
 import { colors, radius as radii } from '@/theme';
 
 const BACKDROP_BLUR = 56;
@@ -17,9 +17,8 @@ type GameCoverProps = {
 };
 
 export function GameCover({ slug, name, size, radius = radii.sm }: GameCoverProps) {
-  const { data: manifest } = useAssetManifest();
   const [failed, setFailed] = useState<string | null>(null);
-  const uri = assetUri(manifest, 'sprites', manifest?.covers?.[slug]);
+  const uri = assetUri('sprites', assetManifest.covers[slug]);
   const shown = uri && failed !== uri ? uri : null;
 
   return (
@@ -67,8 +66,7 @@ const styles = StyleSheet.create({
 });
 
 export function CoverBackdrop({ slug, opacity }: { slug: string; opacity: number }) {
-  const { data: manifest } = useAssetManifest();
-  const uri = assetUri(manifest, 'sprites', manifest?.covers?.[slug]);
+  const uri = assetUri('sprites', assetManifest.covers[slug]);
   if (!uri) return null;
 
   return (

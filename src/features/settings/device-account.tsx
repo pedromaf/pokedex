@@ -1,22 +1,18 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
-import { fetchRemoteManifest } from '@/data/assets/manifest';
-import { assetManifestQueryKey } from '@/data/assets/use-asset-manifest';
 import { normalizeServerUrl, serverUrl, setServerUrl } from '@/data/server-url';
 import { colors, fonts, spacing } from '@/theme';
 
 import { SyncPanel } from './sync-panel';
 
-type ServerStatus = 'idle' | 'checking' | 'saved' | 'reachable' | 'unreachable' | 'invalid';
+type ServerStatus = 'idle' | 'saved' | 'invalid';
 
 export function DeviceAccount() {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const [address, setAddress] = useState(serverUrl);
   const [status, setStatus] = useState<ServerStatus>('idle');
 
@@ -28,23 +24,11 @@ export function DeviceAccount() {
     }
     setServerUrl(normalized);
     setAddress(normalized);
-    void queryClient.invalidateQueries({ queryKey: assetManifestQueryKey });
     setStatus('saved');
     return true;
   };
 
-  const check = async () => {
-    if (!save()) return;
-    setStatus('checking');
-    try {
-      await fetchRemoteManifest();
-      setStatus('reachable');
-    } catch {
-      setStatus('unreachable');
-    }
-  };
-
-  const message = status === 'idle' || status === 'checking' ? null : t(`settings.account.server.${status}`);
+  const message = status === 'idle' ? null : t(`settings.account.server.${status}`);
 
   return (
     <View style={styles.block}>
@@ -68,17 +52,9 @@ export function DeviceAccount() {
         error={status === 'invalid' ? t('settings.account.server.invalid') : undefined}
       />
       <Text style={styles.hint}>{t('settings.account.server.hint')}</Text>
-      {message && status !== 'invalid' ? (
-        <Text style={status === 'unreachable' ? styles.error : styles.success}>{message}</Text>
-      ) : null}
+      {message && status !== 'invalid' ? <Text style={styles.success}>{message}</Text> : null}
       <View style={styles.row}>
         <Button label={t('settings.account.server.save')} onPress={save} variant="secondary" />
-        <Button
-          label={t('settings.account.server.check')}
-          icon="lan-connect"
-          onPress={() => void check()}
-          disabled={status === 'checking'}
-        />
       </View>
       <View style={styles.divider} />
       <SyncPanel />
@@ -105,11 +81,6 @@ const styles = StyleSheet.create({
   },
   success: {
     color: colors.caught,
-    fontFamily: fonts.medium,
-    fontSize: 13,
-  },
-  error: {
-    color: colors.accent,
     fontFamily: fonts.medium,
     fontSize: 13,
   },

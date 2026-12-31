@@ -12,7 +12,10 @@ function folderPattern(folder) {
   return new RegExp(`^${escaped}[\\\\/].*$`);
 }
 
-config.resolver.blockList = [config.resolver.blockList, ...['.cache', 'dist', 'supabase', 'scripts'].map(folderPattern)]
+config.resolver.blockList = [
+  config.resolver.blockList,
+  ...['.cache', 'dist', 'supabase', 'scripts', 'public', 'plugins'].map(folderPattern),
+]
   .flat()
   .filter(Boolean);
 
