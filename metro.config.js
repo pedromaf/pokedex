@@ -16,4 +16,6 @@ config.resolver.blockList = [config.resolver.blockList, ...['.cache', 'dist', 's
   .flat()
   .filter(Boolean);
 
+if (!config.resolver.assetExts.includes('db')) config.resolver.assetExts.push('db');
+
 module.exports = config;
