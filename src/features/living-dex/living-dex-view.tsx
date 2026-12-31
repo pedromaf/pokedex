@@ -3,7 +3,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
 import { FilterMenu } from '@/components/filter-menu';
 import { LoadingState } from '@/components/loading-state';
@@ -154,6 +153,16 @@ export function LivingDexView() {
       testID="living-generation"
     />
   );
+  const search = (
+    <SearchField
+      value={query}
+      onChangeText={setQuery}
+      placeholder={t('dex.search')}
+      clearLabel={t('common.clear')}
+      shortcut
+      testID="living-search"
+    />
+  );
   const top = (
     <View style={styles.top}>
       {title}
@@ -177,34 +186,23 @@ export function LivingDexView() {
         />
       </View>
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={[styles.chipRow, desktop && styles.chipRowDesktop]}
-          contentContainerStyle={styles.filters}>
-          {filters.map((value) => (
-            <Chip
-              key={value}
-              label={t(`livingDex.filters.${value}`)}
-              selected={filter === value}
-              onPress={() => setFilter(value)}
-              testID={`living-filter-${value}`}
-            />
-          ))}
-        </ScrollView>
-        <View style={[styles.searchRow, desktop && styles.searchRowDesktop]}>
-          <View style={desktop ? styles.search : styles.searchField}>
-            <SearchField
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t('dex.search')}
-              clearLabel={t('common.clear')}
-              shortcut
-              testID="living-search"
+        {desktop ? null : search}
+        <View style={styles.menus}>
+          <View style={desktop ? null : styles.menu}>
+            <FilterMenu<Exclude<LivingDexFilter, 'all'>>
+              label={t('livingDex.filters.all')}
+              allLabel={t('livingDex.filters.all')}
+              value={filter === 'all' ? null : filter}
+              options={filters.flatMap((value) =>
+                value === 'all' ? [] : [{ value, label: t(`livingDex.filters.${value}`) }],
+              )}
+              onChange={(value) => setFilter(value ?? 'all')}
+              testID="living-filter"
             />
           </View>
-          {generationMenu}
+          <View style={desktop ? null : styles.menu}>{generationMenu}</View>
         </View>
+        {desktop ? <View style={styles.search}>{search}</View> : null}
       </View>
     </View>
   );
@@ -269,13 +267,6 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     paddingBottom: spacing.md,
   },
-  chipRow: {
-    flexGrow: 0,
-    flexShrink: 1,
-  },
-  chipRowDesktop: {
-    flexShrink: 0,
-  },
   controls: {
     gap: spacing.sm,
   },
@@ -285,19 +276,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.lg,
   },
-  searchRow: {
+  search: {
+    width: 280,
+    marginLeft: 'auto',
+  },
+  menus: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  searchRowDesktop: {
-    marginLeft: 'auto',
-  },
-  searchField: {
+  menu: {
     flex: 1,
-  },
-  search: {
-    width: 280,
   },
   summary: {
     flexDirection: 'row',
@@ -308,8 +297,5 @@ const styles = StyleSheet.create({
   },
   summaryItem: {
     flex: 1,
-  },
-  filters: {
-    gap: spacing.sm,
   },
 });

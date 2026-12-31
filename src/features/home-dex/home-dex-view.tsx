@@ -3,7 +3,6 @@ import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
@@ -99,6 +98,16 @@ export function HomeDexView({ dexId, originName, header }: HomeDexViewProps) {
 
   const openEntry = entries.find((entry) => entry.speciesId === openSpeciesId) ?? null;
 
+  const search = (
+    <SearchField
+      value={query}
+      onChangeText={setQuery}
+      placeholder={t('dex.search')}
+      clearLabel={t('common.clear')}
+      shortcut
+      testID="home-dex-search"
+    />
+  );
   const top = (
     <View style={styles.top}>
       {header}
@@ -109,47 +118,38 @@ export function HomeDexView({ dexId, originName, header }: HomeDexViewProps) {
         testID="home-dex-progress"
       />
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={[styles.chipRow, desktop && styles.chipRowDesktop]}
-          contentContainerStyle={styles.chips}>
-          {filters.map((value) => (
-            <Chip
-              key={value}
-              label={t(`homeDex.filters.${value}`)}
-              selected={filter === value}
-              onPress={() => setFilter(value)}
-              testID={`home-dex-filter-${value}`}
-            />
-          ))}
-        </ScrollView>
-        <View style={[styles.searchRow, desktop && styles.searchRowDesktop]}>
-          <View style={desktop ? styles.search : styles.searchField}>
-            <SearchField
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t('dex.search')}
-              clearLabel={t('common.clear')}
-              shortcut
-              testID="home-dex-search"
+        {desktop ? null : search}
+        <View style={styles.menus}>
+          <View style={desktop ? null : styles.menu}>
+            <FilterMenu<Exclude<HomeDexFilter, 'all'>>
+              label={t('homeDex.filters.all')}
+              allLabel={t('homeDex.filters.all')}
+              value={filter === 'all' ? null : filter}
+              options={filters.flatMap((value) =>
+                value === 'all' ? [] : [{ value, label: t(`homeDex.filters.${value}`) }],
+              )}
+              onChange={(value) => setFilter(value ?? 'all')}
+              testID="home-dex-filter"
             />
           </View>
           {dexId === NATIONAL_DEX ? (
-            <FilterMenu
-              label={t('games.filterGeneration')}
-              allLabel={t('livingDex.allGenerations')}
-              value={generation}
-              options={GENERATION_NUMERALS.map((numeral, index) => ({
-                value: index + 1,
-                label: t('games.generation', { number: numeral }),
-                detail: generationRegions(index + 1).join(' · '),
-              }))}
-              onChange={setGeneration}
-              testID="home-dex-generation"
-            />
+            <View style={desktop ? null : styles.menu}>
+              <FilterMenu
+                label={t('games.filterGeneration')}
+                allLabel={t('livingDex.allGenerations')}
+                value={generation}
+                options={GENERATION_NUMERALS.map((numeral, index) => ({
+                  value: index + 1,
+                  label: t('games.generation', { number: numeral }),
+                  detail: generationRegions(index + 1).join(' · '),
+                }))}
+                onChange={setGeneration}
+                testID="home-dex-generation"
+              />
+            </View>
           ) : null}
         </View>
+        {desktop ? <View style={styles.search}>{search}</View> : null}
       </View>
     </View>
   );
@@ -222,28 +222,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.lg,
   },
-  chipRow: {
-    flexGrow: 0,
-    flexShrink: 1,
+  search: {
+    width: 280,
+    marginLeft: 'auto',
   },
-  chipRowDesktop: {
-    flexShrink: 0,
-  },
-  chips: {
-    gap: spacing.sm,
-  },
-  searchRow: {
+  menus: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  searchRowDesktop: {
-    marginLeft: 'auto',
-  },
-  searchField: {
+  menu: {
     flex: 1,
-  },
-  search: {
-    width: 280,
   },
 });

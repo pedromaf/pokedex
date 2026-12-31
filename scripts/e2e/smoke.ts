@@ -453,6 +453,7 @@ try {
   await page.getByTestId('box-search-clear-filters').waitFor({ state: 'detached', timeout: 10000 });
   await page.goto(`${baseUrl}/living-dex`, { waitUntil: 'networkidle' });
   await page.getByTestId('living-mode-shiny').click();
+  await page.getByTestId('living-filter').click();
   await page.getByTestId('living-filter-missing').click();
   await page.getByTestId('species-card-1').waitFor({ timeout: 15000 });
   await page.getByTestId('species-card-1').click();
@@ -467,6 +468,7 @@ try {
   await expectText(page.getByTestId('home-dex-national'), '/ 1025');
   await page.getByTestId('home-dex-national').click();
   await page.waitForURL((url) => url.pathname === '/home-dex/view' && url.searchParams.get('id') === 'national');
+  await page.getByTestId('home-dex-filter').click();
   await page.getByTestId('home-dex-filter-registered').click();
   await page.getByTestId('species-card-2').waitFor({ state: 'detached', timeout: 10000 });
   await page.getByTestId('species-card-1').click();
