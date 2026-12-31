@@ -29,22 +29,31 @@ export function coerceRow<T>(row: Record<string, unknown>, kinds: ReadonlyMap<st
   return result as T;
 }
 
+export type RowQuery = {
+  eq?: Readonly<Record<string, number | string>>;
+  order?: readonly string[];
+};
+
 export async function readReferenceTable<T>(
   sql: Sql,
   columns: ReferenceColumns,
   table: string,
   select: readonly string[],
-  where = '',
-  params: readonly (string | number)[] = [],
+  query: RowQuery = {},
 ): Promise<T[]> {
   const kinds = columns.get(table);
   if (!kinds) throw new Error(`Unknown reference table ${table}`);
-  for (const column of select) {
+  const filters = Object.entries(query.eq ?? {});
+  for (const column of [...select, ...filters.map(([column]) => column), ...(query.order ?? [])]) {
     if (!kinds.has(column)) throw new Error(`Unknown reference column ${table}.${column}`);
   }
+  const where = filters.length ? ` WHERE ${filters.map(([column]) => `"${column}" = ?`).join(' AND ')}` : '';
+  const order = query.order?.length
+    ? ` ORDER BY ${query.order.map((column) => `"${column}"`).join(', ')}`
+    : '';
   const rows = await sql.all<Record<string, unknown>>(
-    `SELECT ${select.map((column) => `"${column}"`).join(', ')} FROM ref.${table}${where ? ` WHERE ${where}` : ''}`,
-    params,
+    `SELECT ${select.map((column) => `"${column}"`).join(', ')} FROM ref.${table}${where}${order}`,
+    filters.map(([, value]) => value),
   );
   return rows.map((row) => coerceRow<T>(row, kinds));
 }

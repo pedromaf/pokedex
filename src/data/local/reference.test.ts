@@ -12,8 +12,7 @@ describe('reference database', () => {
       columns,
       'forms',
       ['id', 'slug', 'is_storable'],
-      'id = ?',
-      [1],
+      { eq: { id: 1 } },
     );
     expect(bulbasaur).toEqual({ id: 1, slug: 'bulbasaur', is_storable: true });
     const [groups] = await readReferenceTable<{ version_group_ids: number[] }>(
@@ -21,8 +20,7 @@ describe('reference database', () => {
       columns,
       'form_game_groups',
       ['version_group_ids'],
-      'form_id = ?',
-      [1],
+      { eq: { form_id: 1 } },
     );
     expect(Array.isArray(groups.version_group_ids)).toBe(true);
     expect(groups.version_group_ids.length).toBeGreaterThan(5);
