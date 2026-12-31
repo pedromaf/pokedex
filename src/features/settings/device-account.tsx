@@ -10,6 +10,8 @@ import { assetManifestQueryKey } from '@/data/assets/use-asset-manifest';
 import { normalizeServerUrl, serverUrl, setServerUrl } from '@/data/server-url';
 import { colors, fonts, spacing } from '@/theme';
 
+import { SyncPanel } from './sync-panel';
+
 type ServerStatus = 'idle' | 'checking' | 'saved' | 'reachable' | 'unreachable' | 'invalid';
 
 export function DeviceAccount() {
@@ -78,6 +80,8 @@ export function DeviceAccount() {
           disabled={status === 'checking'}
         />
       </View>
+      <View style={styles.divider} />
+      <SyncPanel />
     </View>
   );
 }
@@ -108,6 +112,10 @@ const styles = StyleSheet.create({
     color: colors.accent,
     fontFamily: fonts.medium,
     fontSize: 13,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
   },
   row: {
     flexDirection: 'row',

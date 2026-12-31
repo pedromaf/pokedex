@@ -63,6 +63,34 @@
         "reachable": "Servidor encontrado. Já dá para baixar o pacote offline.",
         "unreachable": "Não foi possível conectar. Confira o endereço e se o PC está na mesma rede.",
         "invalid": "Endereço inválido."
+      },
+      "sync": {
+        "title": "Sincronizar com o servidor",
+        "intro": "Entre com a mesma conta do site para trocar os dados entre este aparelho e o servidor.",
+        "email": "E-mail",
+        "password": "Senha",
+        "signIn": "Entrar",
+        "signInError": "Não foi possível entrar. Confira o e-mail, a senha e o endereço do servidor.",
+        "signedInAs": "Conectado como {{email}}",
+        "lastSync": "última sincronização em {{date}}",
+        "compare": "Comparar dados",
+        "device": "Neste aparelho",
+        "server": "No servidor",
+        "summary": "Saves: {{saves}} · Pokémon: {{pokemon}} · Marcações na dex: {{progress}}",
+        "plan": {
+          "nothing": "Os dois lados estão vazios. Não há nada para sincronizar.",
+          "upload": "O servidor está vazio. Envie os dados deste aparelho.",
+          "download": "Este aparelho está vazio. Baixe os dados do servidor.",
+          "choose": "Os dois lados têm dados. Escolha qual vale: o outro lado será substituído."
+        },
+        "upload": "Enviar para o servidor",
+        "download": "Baixar do servidor",
+        "confirmTitle": "Substituir dados?",
+        "confirmUpload": "Os dados do servidor serão trocados pelos deste aparelho. Isso não pode ser desfeito.",
+        "confirmDownload": "Os dados deste aparelho serão trocados pelos do servidor. Isso não pode ser desfeito.",
+        "confirm": "Substituir",
+        "done": "Sincronização concluída.",
+        "error": "Não foi possível sincronizar. Nada foi alterado."
       }
     },
     "livingDex": {
