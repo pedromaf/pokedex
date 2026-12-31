@@ -79,10 +79,12 @@ type DexPageProps = {
 
 function DexPage({ dexId, title, documentTitle, subtitle, originName }: DexPageProps) {
   const { t } = useTranslation();
+  const { record } = useLocalSearchParams<{ record?: string }>();
+  const back = record ? `${BACK}?record=${record}` : BACK;
   const header = (
     <>
       <Breadcrumb
-        trail={[{ label: t('tabs.homeDex'), href: BACK }]}
+        trail={[{ label: t('tabs.homeDex'), href: back }]}
         current={title}
         testID="home-dex-breadcrumb"
       />

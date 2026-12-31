@@ -12,6 +12,8 @@ import {
   pokedexEntries,
   registryFor,
   sharedGroupIds,
+  speciesRegistrationIds,
+  withRegistrations,
 } from './home-dex';
 
 const speciesOf = (formId: number) => ({ 25: 25, 10001: 25, 26: 26, 1: 1 })[formId];
@@ -153,5 +155,36 @@ describe('shared dex groups', () => {
   it('keeps a lone member unchanged', () => {
     const yellow = group(2, 'yellow', ['Yellow'], 201);
     expect(mergeSharedGroups([yellow])).toEqual([yellow]);
+  });
+});
+
+describe('registered HOME dex', () => {
+  const speciesOf = (formId: number) => (formId === 10 ? 1 : formId);
+  const groupOfGame = (gameId: number) => gameId * 10;
+  const stored = homeRegistry(
+    [{ formId: 1, originGameId: 1, boxId: 'home' }],
+    new Set(['home']),
+    speciesOf,
+    groupOfGame,
+  );
+  const rows = [
+    { id: 'a', formId: 10, originGameId: 2 },
+    { id: 'b', formId: 4, originGameId: null },
+    { id: 'c', formId: 4, originGameId: 1 },
+  ];
+
+  it('adds registered species without copies to what is stored', () => {
+    const registry = withRegistrations(stored, rows, speciesOf, groupOfGame);
+    expect(registry.national.get(1)).toEqual({ copies: 1 });
+    expect(registry.national.get(4)).toEqual({ copies: 0 });
+    expect(registryFor(registry, 10).get(4)).toEqual({ copies: 0 });
+    expect(registryFor(registry, 20).get(1)).toEqual({ copies: 0 });
+    expect(stored.national.has(4)).toBe(false);
+  });
+
+  it('finds the registrations of a species in one dex or in all', () => {
+    expect(speciesRegistrationIds(rows, 4, speciesOf, groupOfGame, null)).toEqual(['b', 'c']);
+    expect(speciesRegistrationIds(rows, 4, speciesOf, groupOfGame, 10)).toEqual(['c']);
+    expect(speciesRegistrationIds(rows, 1, speciesOf, groupOfGame, 20)).toEqual(['a']);
   });
 });
