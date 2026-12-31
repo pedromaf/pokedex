@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { SelectField } from '@/components/select-field';
+import { Tabs } from '@/components/tabs';
 import { MoveCategoryIcon } from '@/components/special-marks';
-import { useHover } from '@/components/use-hover';
 import { type PokedataCommon, type PokedataPokemon } from '@/domain/pokedata';
-import { colors, fonts, radius, spacing, useLayout } from '@/theme';
+import { colors, fonts, spacing, useLayout } from '@/theme';
 
 import { Card, DetailSection, NoData } from './detail-layout';
 import { hasMoves, type MoveRow, type MoveSections, moveSections } from './moves';
@@ -64,52 +64,21 @@ export function MovesSection({ pokemon, common }: { pokemon: PokedataPokemon; co
                 testID="pokedex-moves-game"
               />
             </View>
-            <View style={styles.tabs}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.tabsRow}>
-                {available.map((key) => (
-                  <Tab
-                    key={key}
-                    label={t(`pokedex.moves.tabs.${key}`)}
-                    active={key === section}
-                    onPress={() => setSelectedSection(key)}
-                    testID={`pokedex-moves-tab-${key}`}
-                  />
-                ))}
-              </ScrollView>
-            </View>
+            <Tabs
+              items={available.map((key) => ({
+                value: key,
+                label: t(`pokedex.moves.tabs.${key}`),
+                testID: `pokedex-moves-tab-${key}`,
+              }))}
+              value={section ?? available[0]}
+              onChange={setSelectedSection}
+              style={styles.tabs}
+            />
             {section ? <MoveTable rows={rows} first={FIRST_COLUMN[section]} common={common} /> : null}
           </>
         ) : null}
       </Card>
     </DetailSection>
-  );
-}
-
-function Tab({
-  label,
-  active,
-  onPress,
-  testID,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-  testID: string;
-}) {
-  const { hovered, hoverProps } = useHover();
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      {...hoverProps}
-      style={[styles.tab, active && styles.tabActive]}
-      testID={testID}>
-      <Text style={[styles.tabLabel, (active || hovered) && styles.tabLabelActive]}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -210,29 +179,6 @@ const styles = StyleSheet.create({
   },
   tabs: {
     marginTop: spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  tabsRow: {
-    gap: spacing.xs,
-  },
-  tab: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-    marginBottom: -1,
-  },
-  tabActive: {
-    borderBottomColor: colors.accent,
-  },
-  tabLabel: {
-    color: colors.textMuted,
-    fontFamily: fonts.medium,
-    fontSize: 14,
-  },
-  tabLabelActive: {
-    color: colors.text,
   },
   row: {
     flexDirection: 'row',

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -7,7 +7,7 @@ import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
-import { ProgressBar } from '@/components/progress-bar';
+import { ProgressCard } from '@/components/progress-card';
 import { SearchField } from '@/components/search-field';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ShinyIcon } from '@/components/shiny-icon';
@@ -50,11 +50,12 @@ export type DexSource = { kind: 'dex'; pokedexIds: number[] } | { kind: 'mega' }
 type DexViewProps = {
   saveId: string;
   source: DexSource;
+  header?: ReactNode;
 };
 
-export function DexView({ saveId, source }: DexViewProps) {
+export function DexView({ saveId, source, header }: DexViewProps) {
   const { t } = useTranslation();
-  const { desktop, contentWidth } = useLayout();
+  const { desktop, contentWidth, padding } = useLayout();
   const reference = useReferenceData();
   const mega = source.kind === 'mega';
   const dex = useDexEntries(source.kind === 'dex' ? source.pokedexIds : NO_DEXES);
@@ -146,8 +147,14 @@ export function DexView({ saveId, source }: DexViewProps) {
     [change, progress, mode],
   );
 
-  if (dex.error || megaDex.error || reference.error || progressQuery.error) return <LoadError />;
-  if (!entries || !progress || !reference.data || !summary) return <LoadingState />;
+  const failed = dex.error || megaDex.error || reference.error || progressQuery.error;
+  if (failed || !entries || !progress || !reference.data || !summary)
+    return (
+      <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { padding }]}>
+        {header}
+        {failed ? <LoadError /> : <LoadingState />}
+      </ScrollView>
+    );
 
   const { forms } = reference.data;
   const stones = megaDex.data?.stones;
@@ -162,26 +169,27 @@ export function DexView({ saveId, source }: DexViewProps) {
     />
   );
 
-  return (
-    <View style={styles.container}>
+  const top = (
+    <View style={styles.top}>
+      {header}
       <View style={[styles.summary, desktop && styles.summaryDesktop]}>
-        <View style={desktop && styles.summaryItem}>
-          <ProgressBar
-            label={t('dex.progress.caught')}
-            done={summary.caught.done}
-            total={summary.caught.total}
-            color={mode === 'shiny' ? colors.shiny : undefined}
-          />
-        </View>
+        <ProgressCard
+          label={t('dex.progress.caught')}
+          done={summary.caught.done}
+          total={summary.caught.total}
+          color={mode === 'shiny' ? colors.shiny : undefined}
+          style={styles.summaryItem}
+          testID="dex-progress-caught"
+        />
         {mega ? null : (
-          <View style={desktop && styles.summaryItem}>
-            <ProgressBar
-              label={t('dex.progress.forms')}
-              done={summary.forms.done}
-              total={summary.forms.total}
-              color={colors.partial}
-            />
-          </View>
+          <ProgressCard
+            label={t('dex.progress.forms')}
+            done={summary.forms.done}
+            total={summary.forms.total}
+            color={colors.partial}
+            style={styles.summaryItem}
+            testID="dex-progress-forms"
+          />
         )}
       </View>
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
@@ -237,12 +245,19 @@ export function DexView({ saveId, source }: DexViewProps) {
           {mega ? t('dex.mega.hint') : t(desktop ? 'dex.emptyHint.pointer' : 'dex.emptyHint.touch')}
         </Text>
       ) : null}
+    </View>
+  );
+
+  return (
+    <View style={styles.page}>
       <FlatList
         key={columns}
         data={visible}
         numColumns={columns}
         keyExtractor={(entry) => String(entry.speciesId)}
-        contentContainerStyle={styles.grid}
+        ListHeaderComponent={top}
+        style={styles.page}
+        contentContainerStyle={[styles.pageContent, { padding }]}
         initialNumToRender={columns * 6}
         windowSize={7}
         ListEmptyComponent={<EmptyState message={t('dex.emptyFilter')} />}
@@ -331,24 +346,28 @@ const styles = StyleSheet.create({
     width: 280,
     marginLeft: 'auto',
   },
-  container: {
+  page: {
     flex: 1,
-    gap: spacing.md,
+  },
+  pageContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.xxl,
+  },
+  top: {
+    gap: spacing.lg,
+    paddingBottom: spacing.md,
   },
   summary: {
+    flexDirection: 'row',
     gap: spacing.sm,
   },
   summaryDesktop: {
-    flexDirection: 'row',
-    gap: spacing.xl,
+    gap: spacing.lg,
   },
   summaryItem: {
     flex: 1,
   },
   filters: {
     gap: spacing.sm,
-  },
-  grid: {
-    paddingBottom: spacing.xxl,
   },
 });

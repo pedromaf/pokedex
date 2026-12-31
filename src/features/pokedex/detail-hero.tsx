@@ -1,11 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { router } from 'expo-router';
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { BackButton } from '@/components/screen';
+import { Breadcrumb } from '@/components/breadcrumb';
 import { ShinyLabel } from '@/components/shiny-icon';
 import { useHover } from '@/components/use-hover';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
@@ -39,35 +38,28 @@ export function DetailHeader({
   onOpen: (id: number) => void;
 }) {
   const { t } = useTranslation();
-  const { hovered, hoverProps } = useHover();
 
   return (
-    <View style={styles.header}>
-      <BackButton backTo="/pokedex" />
-      <View style={styles.crumbs}>
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => router.navigate('/pokedex')}
-          {...hoverProps}
-          testID="pokedex-breadcrumb">
-          <Text style={[styles.crumb, hovered && styles.crumbHovered]} numberOfLines={1}>
-            {t('tabs.pokedex')}
-          </Text>
-        </Pressable>
-        <Text style={styles.crumbSeparator}>/</Text>
-        <Text style={styles.crumbCurrent} numberOfLines={1}>
-          {name}
-        </Text>
-      </View>
-      <View style={styles.pager}>
-        {previous ? (
-          <PagerButton neighbor={previous} direction="previous" onPress={onOpen} testID="pokedex-previous" />
-        ) : null}
-        {next ? (
-          <PagerButton neighbor={next} direction="next" onPress={onOpen} testID="pokedex-next" />
-        ) : null}
-      </View>
-    </View>
+    <Breadcrumb
+      parent={{ label: t('tabs.pokedex'), href: '/pokedex' }}
+      current={name}
+      testID="pokedex-breadcrumb"
+      actions={
+        <View style={styles.pager}>
+          {previous ? (
+            <PagerButton
+              neighbor={previous}
+              direction="previous"
+              onPress={onOpen}
+              testID="pokedex-previous"
+            />
+          ) : null}
+          {next ? (
+            <PagerButton neighbor={next} direction="next" onPress={onOpen} testID="pokedex-next" />
+          ) : null}
+        </View>
+      }
+    />
   );
 }
 
@@ -212,38 +204,6 @@ export function DetailHero({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  crumbs: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minWidth: 0,
-  },
-  crumb: {
-    color: colors.textMuted,
-    fontFamily: fonts.regular,
-    fontSize: 14,
-  },
-  crumbHovered: {
-    color: colors.text,
-  },
-  crumbSeparator: {
-    color: colors.textMuted,
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    opacity: 0.6,
-  },
-  crumbCurrent: {
-    flexShrink: 1,
-    color: colors.text,
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-  },
   pager: {
     flexDirection: 'row',
     gap: spacing.xs,
