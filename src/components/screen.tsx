@@ -41,7 +41,7 @@ export function Screen({
   overlay,
   children,
 }: ScreenProps) {
-  const { padding } = useLayout(size);
+  const { padding, desktop } = useLayout(size);
   useDocumentTitle(documentTitle ?? title);
 
   const body = (
@@ -52,7 +52,7 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safeArea} edges={desktop ? ['top', 'left', 'right'] : ['left', 'right']}>
       {flush ? (
         <View style={styles.frame}>{children}</View>
       ) : scroll ? (

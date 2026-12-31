@@ -1,23 +1,19 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Tabs } from 'expo-router/js-tabs';
 import { type ComponentProps } from 'react';
-import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { AppBar } from '@/features/navigation/app-bar';
 import { RouteErrorScreen } from '@/features/navigation/fallback-screens';
 import { Sidebar } from '@/features/navigation/sidebar';
-import { colors, fonts, useLayout } from '@/theme';
+import { colors, useLayout } from '@/theme';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 function tabIcon(name: IconName) {
   return function TabIcon({ focused, size }: { focused: boolean; size: number }) {
     return (
-      <MaterialCommunityIcons
-        name={name}
-        color={focused ? colors.accent : colors.textMuted}
-        size={size}
-      />
+      <MaterialCommunityIcons name={name} color={focused ? colors.accent : colors.textMuted} size={size} />
     );
   };
 }
@@ -32,26 +28,15 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      tabBar={desktop ? (props) => <Sidebar {...props} /> : undefined}
+      tabBar={(props) => (desktop ? <Sidebar {...props} /> : <AppBar {...props} />)}
       screenOptions={{
         headerShown: false,
-        tabBarPosition: desktop ? 'left' : 'bottom',
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: [
-          { backgroundColor: colors.sidebar, borderTopColor: colors.border },
-          Platform.OS === 'web' && { height: 72, paddingTop: 6, paddingBottom: 10 },
-        ],
-        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14 },
+        tabBarPosition: desktop ? 'left' : 'top',
         sceneStyle: { backgroundColor: colors.background },
       }}>
       <Tabs.Screen
         name="pokedex"
-        options={{
-          title: t('tabs.pokedex'),
-          tabBarLabel: t('tabs.pokedexShort'),
-          tabBarIcon: tabIcon('book-open-variant'),
-        }}
+        options={{ title: t('tabs.pokedex'), tabBarIcon: tabIcon('book-open-variant') }}
       />
       <Tabs.Screen
         name="index"
@@ -63,11 +48,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="living-dex"
-        options={{
-          title: t('tabs.livingDex'),
-          tabBarLabel: t('tabs.livingDexShort'),
-          tabBarIcon: tabIcon('pokeball'),
-        }}
+        options={{ title: t('tabs.livingDex'), tabBarIcon: tabIcon('pokeball') }}
       />
       <Tabs.Screen
         name="home-dex"
@@ -79,11 +60,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="settings"
-        options={{
-          title: t('tabs.settings'),
-          tabBarLabel: t('tabs.settingsShort'),
-          tabBarIcon: tabIcon('cog-outline'),
-        }}
+        options={{ title: t('tabs.settings'), tabBarIcon: tabIcon('cog-outline') }}
       />
     </Tabs>
   );

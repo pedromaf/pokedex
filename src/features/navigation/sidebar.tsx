@@ -13,7 +13,9 @@ import { colors, fonts, radius, SIDEBAR_WIDTH, spacing } from '@/theme';
 
 type Route = BottomTabBarProps['state']['routes'][number];
 
-export function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
+type SidebarProps = BottomTabBarProps & { onNavigate?: () => void };
+
+export function Sidebar({ state, descriptors, emitter, navigateToTab, onNavigate }: SidebarProps) {
   const { t } = useTranslation();
   const { session } = useSession();
   const pathname = usePathname();
@@ -21,6 +23,7 @@ export function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTa
   function open(route: Route, focused: boolean) {
     const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
     if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+    onNavigate?.();
   }
 
   return (
@@ -55,6 +58,7 @@ export function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTa
                         focused={active}
                         onPress={() => {
                           if (!active) router.navigate(href);
+                          onNavigate?.();
                         }}
                         testID={`sidebar-storage-${kind}`}
                       />
