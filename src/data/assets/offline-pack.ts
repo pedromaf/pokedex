@@ -14,6 +14,8 @@ export const offlinePackSupported = true;
 const root = new Directory(Paths.document, 'pokedex-assets');
 const manifestFile = new File(root, MANIFEST_PATH);
 const CONCURRENCY = 6;
+const ATTEMPTS = 4;
+const RETRY_DELAY_MS = 800;
 
 export type OfflinePackProgress = { done: number; total: number };
 
@@ -36,11 +38,28 @@ export function readLocalManifest(): AssetManifest | null {
   }
 }
 
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function downloadWithRetry(url: string, destination: File): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await File.downloadFileAsync(url, destination, { idempotent: true });
+      return;
+    } catch (error) {
+      if (attempt >= ATTEMPTS) throw error;
+      await wait(RETRY_DELAY_MS * attempt);
+    }
+  }
+}
+
 export async function downloadOfflinePack(
   remote: AssetManifest,
   onProgress: (progress: OfflinePackProgress) => void,
 ): Promise<void> {
-  const keys = filesToDownload(remote, readLocalManifest());
+  const local = readLocalManifest();
+  const keys = filesToDownload(remote, local);
   const total = keys.length;
   let done = 0;
   let next = 0;
@@ -52,8 +71,13 @@ export async function downloadOfflinePack(
     while (next < keys.length) {
       const { bucket, path } = splitManifestFileKey(keys[next++]);
       const destination = new File(root, bucket, path);
+      if (!local && destination.exists) {
+        done++;
+        onProgress({ done, total });
+        continue;
+      }
       destination.parentDirectory.create({ intermediates: true, idempotent: true });
-      await File.downloadFileAsync(publicAssetUrl(bucket, path), destination, { idempotent: true });
+      await downloadWithRetry(publicAssetUrl(bucket, path), destination);
       done++;
       onProgress({ done, total });
     }
