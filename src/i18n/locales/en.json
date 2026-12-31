@@ -44,7 +44,29 @@
       "signedInAs": "Signed in as",
       "signOut": "Sign out",
       "deviceTitle": "Data on this device",
-      "deviceHint": "Everything you record is saved on this phone and works without internet. To move your data to another device, use the backup on this screen."
+      "deviceHint": "Everything you record is saved on this phone and works without internet. To move your data to another device, use the backup on this screen.",
+      "copy": {
+        "title": "Automatic copy",
+        "hint": "Keep an up-to-date copy of your data in a folder you choose, such as Documents. It stays there even if you uninstall the app: to bring it back, use Import backup and pick pokedex-backup.json.",
+        "off": "Off.",
+        "target": "Saving to {{folder}} after every change.",
+        "saved": "Last copy: {{date}}.",
+        "failed": "The copy could not be saved. Choose the folder again.",
+        "choose": "Choose folder",
+        "change": "Change folder",
+        "now": "Save now",
+        "stop": "Turn off"
+      },
+      "erase": {
+        "title": "Erase data",
+        "hint": "Removes every save, Pokémon, dex mark and box name from this phone.",
+        "action": "Erase data on this device",
+        "confirmTitle": "Erase all data on this device?",
+        "confirm": "Everything recorded on this phone will be removed. The automatic copy is turned off, and the file already in your folder is kept.",
+        "confirmAction": "Erase",
+        "done": "The data on this device was erased.",
+        "error": "The data could not be erased."
+      }
     },
     "livingDex": {
       "title": "Living Dex",

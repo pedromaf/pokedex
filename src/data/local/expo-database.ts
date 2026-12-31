@@ -20,17 +20,23 @@ function wrap(db: SQLiteDatabase): Sql {
   };
 }
 
-export function expoDatabase(db: SQLiteDatabase): Database {
+export function expoDatabase(db: SQLiteDatabase, onChange: () => void = () => {}): Database {
   const sql = wrap(db);
   let queue: Promise<unknown> = Promise.resolve();
   return {
     ...sql,
+    async run(source, params) {
+      const result = await sql.run(source, params);
+      if (result.changes > 0) onChange();
+      return result;
+    },
     transaction<T>(work: (tx: Sql) => Promise<T>): Promise<T> {
       const next = queue.then(async () => {
         await db.execAsync('BEGIN');
         try {
           const result = await work(sql);
           await db.execAsync('COMMIT');
+          onChange();
           return result;
         } catch (error) {
           await db.execAsync('ROLLBACK');
