@@ -195,6 +195,7 @@ export function BoxPane({
                     zoneId={zoneIdFor(groupIndex)}
                     active={!overview}
                     keyboard={keyboard && !overview}
+                    compact={!fillHeight}
                     testPrefix={testPrefix}
                     slotLabel={slotLabel}
                     slotBadge={slotBadge}

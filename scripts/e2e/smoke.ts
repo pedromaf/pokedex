@@ -320,7 +320,7 @@ try {
   await page.getByTestId('home-select-pokemon').click();
   await page.getByTestId('home-slot-7').click();
   await page.getByTestId('home-slot-8').click();
-  await expectText(page.getByTestId('home-box-title'), '2 selecionados');
+  await expectText(page.getByTestId('home-box-meta'), '2 selecionados');
   await dragBetween('home-slot-7', 'home-slot-13');
   await expectAttribute(page.getByTestId('home-slot-13'), 'aria-label', 'Pikachu');
   await expectAttribute(page.getByTestId('home-slot-14'), 'aria-label', 'Charmander');
@@ -330,9 +330,9 @@ try {
   step = 'select an area';
   await page.getByTestId('home-select-pokemon').click();
   await page.getByTestId('home-select-pokemon').click();
-  await expectText(page.getByTestId('home-box-title'), '0 selecionados');
+  await expectText(page.getByTestId('home-box-meta'), '0 selecionados');
   await dragBetween('home-slot-12', 'home-slot-14');
-  await expectText(page.getByTestId('home-box-title'), '2 selecionados');
+  await expectText(page.getByTestId('home-box-meta'), '2 selecionados');
   console.log('checked area selection');
 
   step = 'group into free slots';
