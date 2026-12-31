@@ -1,7 +1,7 @@
 import { execFile, execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -30,9 +30,12 @@ const CONCURRENCY = 8;
 
 const run = promisify(execFile);
 const distRoot = join(cacheRoot, 'assets', 'dist');
+const projectRoot = join(import.meta.dirname, '..', '..');
+const packRoot = join(projectRoot, 'public', 'pack');
+const packManifestPath = join(projectRoot, 'src', 'data', 'assets', 'pack-manifest.json');
 
 type Manifest = {
-  generatedAt: string;
+  version: string;
   sources: { sprites: string; cries: string };
   forms: Record<number, Record<string, string>>;
   balls: Record<string, string>;
@@ -40,7 +43,6 @@ type Manifest = {
   covers: Record<string, string>;
   marks: Record<string, string>;
   pokedata: { common: string; species: string; source: string };
-  files: Record<string, string>;
 };
 
 type GitTree = { tree: { path: string; type: string; sha: string }[]; truncated: boolean };
@@ -253,10 +255,32 @@ function hashOf(content: Buffer): string {
   return createHash('sha256').update(content).digest('hex').slice(0, 16);
 }
 
-async function remoteManifest(client: SupabaseClient): Promise<Manifest | null> {
-  const { data, error } = await client.storage.from('sprites').download('manifest.json');
-  if (error || !data) return null;
-  return JSON.parse(await data.text()) as Manifest;
+async function listPack(root: string, prefix = ''): Promise<string[]> {
+  if (!existsSync(root)) return [];
+  const keys: string[] = [];
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    const key = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) keys.push(...(await listPack(join(root, entry.name), key)));
+    else keys.push(key);
+  }
+  return keys;
+}
+
+async function syncPack(files: Record<string, string>): Promise<void> {
+  const wanted = Object.keys(files);
+  let copied = 0;
+  await mapLimit(wanted, CONCURRENCY, async (key) => {
+    const target = join(packRoot, key);
+    const content = await readFile(join(distRoot, key));
+    if (existsSync(target) && hashOf(await readFile(target)) === files[key]) return;
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, content);
+    copied++;
+  });
+  const keep = new Set(wanted);
+  const stale = (await listPack(packRoot)).filter((key) => !keep.has(key));
+  for (const key of stale) await rm(join(packRoot, key));
+  console.log(`pack: ${copied} files copied, ${stale.length} removed, ${wanted.length} in total`);
 }
 
 async function main() {
@@ -316,8 +340,9 @@ async function main() {
   }
   console.log(`${dataFiles.size} Pokédex data files`);
 
+  const sortedFiles = Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b)));
   const manifest: Manifest = {
-    generatedAt: new Date().toISOString(),
+    version: hashOf(Buffer.from(JSON.stringify(sortedFiles))).slice(0, 12),
     sources: { sprites: SPRITES_COMMIT, cries: CRIES_COMMIT },
     forms: plan.forms as Manifest['forms'],
     balls: ballPlan.balls,
@@ -325,47 +350,10 @@ async function main() {
     covers: Object.fromEntries(Object.entries(covers).sort(([a], [b]) => a.localeCompare(b))),
     marks,
     pokedata: { common: POKEDATA_COMMON, species: POKEDATA_SPECIES, source: pokedata.common.source },
-    files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))),
   };
 
-  const previous = await remoteManifest(client);
-  const uploads = [
-    ...jobs.map((job) => ({
-      bucket: job.bucket,
-      target: job.target,
-      contentType: job.type === 'cry' ? 'audio/mp4' : 'image/webp',
-    })),
-    ...Object.values(covers).map((target) => ({ bucket: 'sprites' as const, target, contentType: 'image/webp' })),
-    ...Object.values(marks).map((target) => ({ bucket: 'sprites' as const, target, contentType: 'image/webp' })),
-    ...[...dataFiles.keys()].map((target) => ({ bucket: 'sprites' as const, target, contentType: 'application/json' })),
-  ];
-  const changed = uploads.filter((job) => {
-    const key = `${job.bucket}/${job.target}`;
-    return previous?.files[key] !== manifest.files[key];
-  });
-  console.log(`uploading ${changed.length} changed files`);
-
-  let uploaded = 0;
-  await mapLimit(changed, CONCURRENCY, async (job) => {
-    const content = await readFile(join(distRoot, job.bucket, job.target));
-    const { error } = await client.storage.from(job.bucket).upload(job.target, content, {
-      upsert: true,
-      contentType: job.contentType,
-      cacheControl: '86400',
-    });
-    if (error) throw new Error(`Upload of ${job.bucket}/${job.target} failed: ${error.message}`);
-    uploaded++;
-    if (uploaded % 250 === 0) console.log(`  uploaded ${uploaded}/${changed.length}`);
-  });
-
-  const manifestJson = JSON.stringify(manifest);
-  await writeFile(join(distRoot, 'manifest.json'), manifestJson);
-  const { error } = await client.storage.from('sprites').upload('manifest.json', manifestJson, {
-    upsert: true,
-    contentType: 'application/json',
-    cacheControl: '60',
-  });
-  if (error) throw new Error(`Upload of the manifest failed: ${error.message}`);
+  await syncPack(sortedFiles);
+  await writeFile(packManifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
   await writeFile(join(cacheRoot, 'assets', 'gaps.json'), JSON.stringify(plan.gaps, null, 2));
   console.log(`gaps: ${plan.gaps.length} forms (details in .cache/assets/gaps.json)`);
