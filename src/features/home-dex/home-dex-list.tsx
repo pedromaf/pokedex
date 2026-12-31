@@ -13,7 +13,7 @@ import { type CatalogGroup, type CatalogPokedex, saveGameGroups } from '@/domain
 import { type Count } from '@/domain/dex';
 import { gameRegion } from '@/domain/game-regions';
 import { GENERATION_NUMERALS } from '@/domain/generations';
-import { type HomeDexId, homeDexProgress, NATIONAL_DEX } from '@/domain/home-dex';
+import { type HomeDexId, homeDexProgress, mergeSharedGroups, NATIONAL_DEX } from '@/domain/home-dex';
 import { formatPercent } from '@/domain/percent';
 import { GameCovers } from '@/features/assets/game-cover';
 import { colors, fonts, radius, spacing, useLayout } from '@/theme';
@@ -30,7 +30,10 @@ function openDex(id: HomeDexId) {
 export function HomeDexList() {
   const { t } = useTranslation();
   const catalog = useCatalog();
-  const groups = useMemo(() => (catalog.data ? saveGameGroups(catalog.data) : null), [catalog.data]);
+  const groups = useMemo(
+    () => (catalog.data ? mergeSharedGroups(saveGameGroups(catalog.data)) : null),
+    [catalog.data],
+  );
   const { ready, registryOf, entriesOf, error } = useHomeDex();
   const { desktop, contentWidth } = useLayout();
 

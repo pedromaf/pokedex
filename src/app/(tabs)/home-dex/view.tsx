@@ -8,7 +8,7 @@ import { LoadError } from '@/components/load-error';
 import { Screen, ScreenHeader } from '@/components/screen';
 import { useCatalog } from '@/data/catalog';
 import { saveGameGroups } from '@/domain/catalog';
-import { type HomeDexId, NATIONAL_DEX, parseHomeDexId } from '@/domain/home-dex';
+import { type HomeDexId, mergeSharedGroups, NATIONAL_DEX, parseHomeDexId } from '@/domain/home-dex';
 import { HomeDexView } from '@/features/home-dex/home-dex-view';
 
 const BACK = '/home-dex';
@@ -43,7 +43,7 @@ export default function HomeDexScreen() {
       </Screen>
     );
 
-  const group = saveGameGroups(catalog.data).find((candidate) =>
+  const group = mergeSharedGroups(saveGameGroups(catalog.data)).find((candidate) =>
     candidate.pokedexes.some((dex) => dex.id === dexId),
   );
   const dex = group?.pokedexes.find((candidate) => candidate.id === dexId);
