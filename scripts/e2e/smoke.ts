@@ -423,11 +423,19 @@ try {
   console.log('checked drag to trash');
 
   step = 'living dex';
+  await addPokemon('home-slot-29', 'ivys', 2);
+  await expectAttribute(page.getByTestId('home-slot-29'), 'aria-label', 'Ivysaur');
   await page.goto(`${baseUrl}/living-dex`, { waitUntil: 'networkidle' });
   await page.getByTestId('living-search').fill('ivy');
   await page.getByTestId('species-card-1').waitFor({ state: 'detached', timeout: 10000 });
   await page.getByTestId('species-card-2').click();
-  await page.getByTestId('living-add-2').click();
+  await page.getByTestId('living-forms-pokedex').click();
+  await page.waitForURL((url) => url.pathname === '/pokedex/detail' && url.searchParams.get('id') === '2');
+  await expectText(page.getByTestId('pokedex-panel-data'), '#0002');
+  await page.goto(`${baseUrl}/living-dex`, { waitUntil: 'networkidle' });
+  await page.getByTestId('living-search').fill('ivy');
+  await page.getByTestId('species-card-1').waitFor({ state: 'detached', timeout: 10000 });
+  await page.getByTestId('species-card-2').click();
   await page.getByTestId('living-search-2').click();
   await page.waitForURL((url) => url.pathname === '/storage/home');
   await page.getByTestId('box-search-results-sheet').waitFor({ timeout: 15000 });
@@ -446,9 +454,10 @@ try {
   await page.getByTestId('living-filter-missing').click();
   await page.getByTestId('species-card-1').waitFor({ timeout: 15000 });
   await page.getByTestId('species-card-1').click();
-  await page.getByTestId('living-forms-pokedex').click();
-  await page.waitForURL((url) => url.pathname === '/pokedex/detail' && url.searchParams.get('id') === '1');
-  await expectText(page.getByTestId('pokedex-panel-data'), '#0001');
+  await page.waitForTimeout(500);
+  if (await page.getByTestId('living-forms-sheet').isVisible()) {
+    throw new Error('Living Dex opened a sheet for a missing species');
+  }
   console.log('checked living dex');
 
   step = 'home dex';

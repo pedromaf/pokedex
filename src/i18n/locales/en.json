@@ -561,12 +561,7 @@
       "species": "Complete species",
       "forms": "Forms"
     },
-    "missing": "Missing",
-    "add": "Add to HOME",
     "allGenerations": "All generations",
-    "addMissing": "Add the {{count}} missing to HOME",
-    "adding": "Adding…",
-    "addShort": "Add",
     "homeOnly": "Counts the Pokémon stored in HOME.",
     "searchForm": "Search HOME",
     "searchSpecies": "Search every copy in HOME"
