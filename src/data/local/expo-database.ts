@@ -1,0 +1,44 @@
+import { type SQLiteDatabase } from 'expo-sqlite';
+
+import { type Database, type Sql, type SqlParams } from './sql';
+
+function wrap(db: SQLiteDatabase): Sql {
+  return {
+    async exec(source) {
+      await db.execAsync(source);
+    },
+    async run(source, params: SqlParams = []) {
+      const result = await db.runAsync(source, [...params]);
+      return { changes: result.changes };
+    },
+    async all<T>(source: string, params: SqlParams = []) {
+      return db.getAllAsync<T>(source, [...params]);
+    },
+    async first<T>(source: string, params: SqlParams = []) {
+      return db.getFirstAsync<T>(source, [...params]);
+    },
+  };
+}
+
+export function expoDatabase(db: SQLiteDatabase): Database {
+  const sql = wrap(db);
+  let queue: Promise<unknown> = Promise.resolve();
+  return {
+    ...sql,
+    transaction<T>(work: (tx: Sql) => Promise<T>): Promise<T> {
+      const next = queue.then(async () => {
+        await db.execAsync('BEGIN');
+        try {
+          const result = await work(sql);
+          await db.execAsync('COMMIT');
+          return result;
+        } catch (error) {
+          await db.execAsync('ROLLBACK');
+          throw error;
+        }
+      });
+      queue = next.catch(() => undefined);
+      return next;
+    },
+  };
+}
