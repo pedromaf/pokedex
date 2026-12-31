@@ -557,6 +557,7 @@
     "searchSpecies": "Buscar todos da espécie no HOME"
   },
   "dashboard": {
+    "subtitle": "Seu progresso em um só lugar",
     "livingDex": "Living Dex",
     "normal": "Normal",
     "shiny": "Shiny",

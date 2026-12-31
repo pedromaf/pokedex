@@ -1,26 +1,33 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { type Href, router } from 'expo-router';
 import { Children, createContext, type PropsWithChildren, type ReactNode, use } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { GroupHeader } from '@/components/group-header';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { ProgressBar } from '@/components/progress-bar';
-import { useHover } from '@/components/use-hover';
 import { ShinyIcon } from '@/components/shiny-icon';
+import { useHover } from '@/components/use-hover';
 import { useCatalog } from '@/data/catalog';
 import { type Save, useSaves } from '@/data/saves';
 import { isAccountStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import { type CatalogGroup, findGroupByGame } from '@/domain/catalog';
+import { gameRegion } from '@/domain/game-regions';
 import { type LivingDexMode, type LivingDexProgress } from '@/domain/living-dex';
+import { formatPercent } from '@/domain/percent';
+import { sortSavesByRecent } from '@/domain/save-order';
 import { storageUsage } from '@/domain/storage-usage';
+import { GameCover } from '@/features/assets/game-cover';
 import { storageHref } from '@/features/boxes/storage-nav';
 import { useSaveSummary } from '@/features/dex/use-save-summary';
 import { useLivingDexProgress } from '@/features/living-dex/use-living-dex-progress';
-import { colors, radius, spacing, useLayout } from '@/theme';
+import { colors, fonts, radius, spacing, useLayout } from '@/theme';
 
 const CARD_MIN_WIDTH = 300;
+const LEADING_SIZE = 44;
 const CardWidth = createContext<number | undefined>(undefined);
 
 export function DashboardView() {
@@ -42,7 +49,7 @@ export function DashboardView() {
   const livingProgress = living.progress;
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <View style={styles.content}>
       <Group title={t('dashboard.livingDex')}>
         {(['normal', 'shiny'] as const).map((mode) => (
           <LivingCard key={mode} mode={mode} progress={livingProgress[mode]} />
@@ -55,9 +62,18 @@ export function DashboardView() {
             <Card
               key={storage.id}
               title={t(`boxes.${storage.kind}`)}
+              leading={
+                <IconTile>
+                  <MaterialCommunityIcons
+                    name={storage.kind === 'home' ? 'home-variant-outline' : 'bank-outline'}
+                    size={22}
+                    color={colors.text}
+                  />
+                </IconTile>
+              }
               href={storageHref(storage.kind)}
               testID={`dashboard-storage-${storage.kind}`}>
-              <ProgressBar
+              <Headline
                 label={t('dashboard.occupied')}
                 done={usage.occupied}
                 total={usage.capacity}
@@ -70,7 +86,9 @@ export function DashboardView() {
           );
         })}
       </Group>
-      <Group title={t('dashboard.saves')}>
+      <Group
+        title={t('dashboard.saves')}
+        count={saves.data.length > 0 ? t('games.savesCount', { count: saves.data.length }) : undefined}>
         {saves.data.length === 0 ? (
           <View style={[styles.card, styles.emptyCard]}>
             <Text style={styles.meta}>{t('dashboard.noSaves')}</Text>
@@ -82,41 +100,46 @@ export function DashboardView() {
             />
           </View>
         ) : (
-          saves.data.map((save) => (
+          sortSavesByRecent(saves.data).map((save) => (
             <SaveCard key={save.id} save={save} group={findGroupByGame(catalogGroups, save.gameId)} />
           ))
         )}
       </Group>
-    </ScrollView>
+    </View>
   );
 }
 
-function Group({ title, children }: PropsWithChildren<{ title: string }>) {
-  const { contentWidth } = useLayout();
-  const fit = Math.max(1, Math.floor((contentWidth + spacing.md) / (CARD_MIN_WIDTH + spacing.md)));
+function Group({ title, count, children }: PropsWithChildren<{ title: string; count?: string }>) {
+  const { desktop, contentWidth } = useLayout();
+  const gap = desktop ? spacing.lg : spacing.md;
+  const fit = Math.max(1, Math.floor((contentWidth + gap) / (CARD_MIN_WIDTH + gap)));
   const columns = Math.min(fit, Children.count(children));
-  const width = columns > 1 ? (contentWidth - spacing.md * (columns - 1)) / columns : undefined;
+  const width = columns > 1 ? (contentWidth - gap * (columns - 1)) / columns : undefined;
 
   return (
     <View style={styles.group}>
-      <Text style={styles.groupTitle}>{title}</Text>
+      <GroupHeader title={title} count={count} />
       <CardWidth value={width}>
-        <View style={styles.cards}>{children}</View>
+        <View style={[styles.cards, { gap }]}>{children}</View>
       </CardWidth>
     </View>
   );
 }
 
+function IconTile({ tint, children }: PropsWithChildren<{ tint?: string }>) {
+  return <View style={[styles.tile, tint ? { backgroundColor: tint } : null]}>{children}</View>;
+}
+
 type CardProps = PropsWithChildren<{
   title: string;
-  icon?: ReactNode;
+  leading?: ReactNode;
   subtitle?: string;
   accent?: string;
   href: Href;
   testID: string;
 }>;
 
-function Card({ title, icon, subtitle, accent, href, testID, children }: CardProps) {
+function Card({ title, leading, subtitle, accent, href, testID, children }: CardProps) {
   const { hovered, hoverProps } = useHover();
   const width = use(CardWidth);
 
@@ -133,23 +156,47 @@ function Card({ title, icon, subtitle, accent, href, testID, children }: CardPro
         pressed && styles.pressed,
       ]}>
       <View style={styles.cardHeader}>
+        {leading}
         <View style={styles.titles}>
-          <View style={styles.titleRow}>
-            {icon}
-            <Text style={[styles.cardTitle, accent ? { color: accent } : null]} numberOfLines={1}>
-              {title}
-            </Text>
-          </View>
+          <Text style={[styles.cardTitle, accent ? { color: accent } : null]} numberOfLines={1}>
+            {title}
+          </Text>
           {subtitle ? (
             <Text style={styles.meta} numberOfLines={1}>
               {subtitle}
             </Text>
           ) : null}
         </View>
-        <Text style={[styles.chevron, hovered && styles.chevronHovered]}>›</Text>
+        <MaterialCommunityIcons
+          name="chevron-right"
+          size={20}
+          color={hovered ? colors.text : colors.textMuted}
+        />
       </View>
       {children}
     </Pressable>
+  );
+}
+
+type HeadlineProps = { label: string; done: number; total: number; color: string };
+
+function Headline({ label, done, total, color }: HeadlineProps) {
+  const { i18n } = useTranslation();
+  const ratio = total === 0 ? 0 : Math.min(1, done / total);
+
+  return (
+    <View style={styles.headline}>
+      <Text style={styles.headlineLabel}>{label}</Text>
+      <View style={styles.headlineValues}>
+        <Text style={styles.percent}>{formatPercent(done, total, i18n.language)}</Text>
+        <Text style={styles.count}>
+          {done} / {total}
+        </Text>
+      </View>
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${ratio * 100}%`, backgroundColor: color }]} />
+      </View>
+    </View>
   );
 }
 
@@ -160,11 +207,19 @@ function LivingCard({ mode, progress }: { mode: LivingDexMode; progress: LivingD
   return (
     <Card
       title={t(`dashboard.${mode}`)}
-      icon={shiny ? <ShinyIcon size={18} /> : undefined}
+      leading={
+        <IconTile>
+          {shiny ? (
+            <ShinyIcon size={22} />
+          ) : (
+            <MaterialCommunityIcons name="pokeball" size={22} color={colors.accent} />
+          )}
+        </IconTile>
+      }
       accent={shiny ? colors.shiny : undefined}
       href={{ pathname: '/living-dex', params: { mode } }}
       testID={`dashboard-living-${mode}`}>
-      <ProgressBar
+      <Headline
         label={t('dashboard.species')}
         done={progress.species.done}
         total={progress.species.total}
@@ -184,11 +239,13 @@ function SaveCard({ save, group }: { save: Save; group: CatalogGroup | undefined
   const { t } = useTranslation();
   const summary = useSaveSummary(save, group);
   const game = group?.games.find((candidate) => candidate.id === save.gameId);
+  const subtitle = [game?.name, group ? gameRegion(group) : null].filter(Boolean).join(' · ');
 
   return (
     <Card
       title={save.name}
-      subtitle={game?.name}
+      subtitle={subtitle}
+      leading={game ? <GameCover slug={game.slug} name={game.name} size={LEADING_SIZE} /> : null}
       href={{ pathname: '/games/save', params: { id: save.id } }}
       testID={`dashboard-save-${save.id}`}>
       {summary ? (
@@ -201,42 +258,31 @@ function SaveCard({ save, group }: { save: Save; group: CatalogGroup | undefined
 }
 
 const styles = StyleSheet.create({
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
   content: {
     gap: spacing.xl,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.xxl,
   },
   group: {
-    gap: spacing.sm,
-  },
-  groupTitle: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    gap: spacing.md,
   },
   cards: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
   },
   card: {
     flexGrow: 1,
-    flexBasis: 300,
-    gap: spacing.md,
+    flexBasis: CARD_MIN_WIDTH,
+    gap: spacing.lg,
     padding: spacing.lg,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.lg,
+    borderWidth: 1,
     borderColor: colors.border,
   },
   emptyCard: {
     alignItems: 'flex-start',
+    gap: spacing.md,
   },
   cardHovered: {
     borderColor: colors.textMuted,
@@ -247,7 +293,15 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
+  },
+  tile: {
+    width: LEADING_SIZE,
+    height: LEADING_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
   },
   titles: {
     flex: 1,
@@ -255,18 +309,51 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     color: colors.text,
+    fontFamily: fonts.displaySemibold,
     fontSize: 17,
-    fontWeight: '700',
-  },
-  chevron: {
-    color: colors.textMuted,
-    fontSize: 22,
-  },
-  chevronHovered: {
-    color: colors.text,
   },
   meta: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 13,
+  },
+  headline: {
+    gap: spacing.xs,
+  },
+  headlineLabel: {
+    color: colors.textMuted,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  headlineValues: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  percent: {
+    color: colors.text,
+    fontFamily: fonts.display,
+    fontSize: 28,
+    fontVariant: ['tabular-nums'],
+  },
+  count: {
+    color: colors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+  },
+  track: {
+    height: 8,
+    marginTop: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceRaised,
+    overflow: 'hidden',
+  },
+  fill: {
+    height: '100%',
+    borderRadius: radius.pill,
   },
 });
