@@ -12,6 +12,7 @@ import {
   groupFormsBySpecies,
   nextQuickProgress,
   shinyEntries,
+  storedProgress,
   toggleEntryStatus,
   withModeStatus,
 } from './dex';
@@ -262,5 +263,18 @@ describe('bulkProgress', () => {
 
   it('changes nothing when every form already has the mark', () => {
     expect(bulkProgress([wooper], map, 'shiny', 'unmarkCaught')).toEqual({ changes: [], species: 0 });
+  });
+});
+
+describe('storedProgress', () => {
+  it('marks the boxed forms as caught, normal and shiny apart', () => {
+    const progress = storedProgress([
+      { formId: 25, isShiny: false },
+      { formId: 25, isShiny: true },
+      { formId: 4, isShiny: true },
+    ]);
+    expect(progress.get(25)).toEqual({ status: 'caught', shinyStatus: 'caught' });
+    expect(progress.get(4)).toEqual({ status: null, shinyStatus: 'caught' });
+    expect(progress.has(1)).toBe(false);
   });
 });
