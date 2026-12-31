@@ -150,18 +150,20 @@ function MoveTable({ rows, first, common }: { rows: MoveRow[]; first: FirstColum
               <Text style={[styles.cell, styles.firstCompact, styles.muted]}>{firstLabel(row)}</Text>
             ) : null}
             <View style={styles.compact}>
-              <Text style={[styles.cell, styles.moveName]}>{row.name}</Text>
-              <View style={styles.compactDetails}>
+              <View style={styles.compactTitle}>
                 <TypeBadge slug={typeSlug} compact />
-                {category}
-                <Text style={styles.compactNumbers}>
-                  {[
-                    `${t('pokedex.moves.columns.power')} ${dash(row.power)}`,
-                    `${t('pokedex.moves.columns.accuracy')} ${dash(row.accuracy, '%')}`,
-                    `${t('pokedex.moves.columns.pp')} ${dash(row.pp)}`,
-                  ].join(' · ')}
+                <Text style={[styles.cell, styles.moveName, styles.compactName]} numberOfLines={1}>
+                  {row.name}
                 </Text>
+                {category}
               </View>
+              <Text style={styles.compactNumbers}>
+                {[
+                  `${t('pokedex.moves.columns.power')} ${dash(row.power)}`,
+                  `${t('pokedex.moves.columns.accuracy')} ${dash(row.accuracy, '%')}`,
+                  `${t('pokedex.moves.columns.pp')} ${dash(row.pp)}`,
+                ].join(' · ')}
+              </Text>
             </View>
           </View>
         );
@@ -244,13 +246,18 @@ const styles = StyleSheet.create({
   },
   compact: {
     flex: 1,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
     gap: 4,
   },
-  compactDetails: {
+  compactTitle: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: spacing.sm,
+    maxWidth: '100%',
+  },
+  compactName: {
+    flexShrink: 1,
   },
   compactNumbers: {
     color: colors.textMuted,
