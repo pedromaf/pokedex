@@ -451,6 +451,15 @@ try {
   await page.getByTestId('box-filter-done').click();
   await page.getByTestId('box-search-clear-filters').click();
   await page.getByTestId('box-search-clear-filters').waitFor({ state: 'detached', timeout: 10000 });
+  await page.goto(`${baseUrl}/living-dex?record=registered`, { waitUntil: 'networkidle' });
+  await page.getByTestId('living-search').fill('ivy');
+  await page.getByTestId('species-card-1').waitFor({ state: 'detached', timeout: 10000 });
+  await page.getByTestId('species-card-2').click();
+  await page.getByTestId('living-remove-2').click();
+  await acceptConfirm();
+  await page.getByTestId('living-forms-sheet').waitFor({ state: 'detached', timeout: 10000 });
+  await page.getByTestId('living-record-stored').click();
+  await page.waitForURL((url) => url.searchParams.get('record') === 'stored');
   await page.goto(`${baseUrl}/living-dex`, { waitUntil: 'networkidle' });
   await page.getByTestId('living-mode-shiny').click();
   await page.getByTestId('living-filter').click();

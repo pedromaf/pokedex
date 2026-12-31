@@ -24,6 +24,8 @@ export type LivingSpecimen = {
   slot: number | null;
 };
 
+export type Obtained = { has(formId: number): boolean };
+
 export type LivingDexProgress = {
   species: Count;
   forms: Count;
@@ -67,14 +69,11 @@ export function obtainedForms<T extends LivingSpecimen>(
   return obtained;
 }
 
-export function livingEntryCount(entry: DexEntry, obtained: ReadonlyMap<number, unknown>): Count {
+export function livingEntryCount(entry: DexEntry, obtained: Obtained): Count {
   return { done: entry.formIds.filter((formId) => obtained.has(formId)).length, total: entry.formIds.length };
 }
 
-export function livingDexProgress(
-  entries: readonly DexEntry[],
-  obtained: ReadonlyMap<number, unknown>,
-): LivingDexProgress {
+export function livingDexProgress(entries: readonly DexEntry[], obtained: Obtained): LivingDexProgress {
   const progress: LivingDexProgress = {
     species: { done: 0, total: entries.length },
     forms: { done: 0, total: 0 },
@@ -90,7 +89,7 @@ export function livingDexProgress(
 
 export function filterLivingEntries(
   entries: readonly DexEntry[],
-  obtained: ReadonlyMap<number, unknown>,
+  obtained: Obtained,
   filter: LivingDexFilter,
 ): DexEntry[] {
   if (filter === 'all') return [...entries];
