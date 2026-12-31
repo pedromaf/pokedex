@@ -21,7 +21,7 @@
     "storage": "Caixas",
     "settings": "Configurações",
     "pokedex": "Pokémon Data",
-    "homeDex": "Dex"
+    "homeDex": "Pokédexes"
   },
   "navigation": {
     "openMenu": "Abrir menu",
@@ -813,7 +813,7 @@
     "notRegistered": "Ainda não registrada. Deposite uma cópia de qualquer forma no HOME para registrar.",
     "searchHome": "Buscar no HOME",
     "notFound": "Esta pokédex não existe.",
-    "backToList": "Voltar para Dex",
+    "backToList": "Voltar para Pokédexes",
     "originCopies_one": "{{count}} cópia no HOME com origem em {{game}}",
     "originCopies_other": "{{count}} cópias no HOME com origem em {{game}}",
     "notRegisteredOrigin": "Ainda não registrada. Deposite no HOME uma cópia com origem em {{game}} para registrar."
