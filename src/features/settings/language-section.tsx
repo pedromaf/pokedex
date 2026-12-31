@@ -5,7 +5,7 @@ import { Section } from '@/components/section';
 import { SegmentedControl } from '@/components/segmented-control';
 import { type LanguagePreference, setPreferences, usePreferences } from '@/data/preferences';
 import i18n, { resolveLanguage } from '@/i18n';
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 const options: LanguagePreference[] = ['system', 'pt-BR', 'en'];
 
@@ -19,7 +19,7 @@ export function LanguageSection() {
   }
 
   return (
-    <Section title={t('settings.language.title')}>
+    <Section title={t('settings.language.title')} icon="translate">
       <SegmentedControl<LanguagePreference>
         options={options.map((value) => ({
           value,
@@ -37,6 +37,7 @@ export function LanguageSection() {
 const styles = StyleSheet.create({
   hint: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 13,
   },
 });

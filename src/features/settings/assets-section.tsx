@@ -17,7 +17,7 @@ import {
 import { type CryStyle, setPreferences, usePreferences } from '@/data/preferences';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
-import { colors, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 const PREVIEW_FORM_ID = 25;
 
@@ -77,7 +77,7 @@ export function AssetsSection() {
   const cry = useCry(PREVIEW_FORM_ID);
 
   return (
-    <Section title={t('settings.assets.title')}>
+    <Section title={t('settings.assets.title')} icon="volume-high">
       <View style={styles.preview}>
         <Pressable
           accessibilityRole="button"
@@ -153,14 +153,17 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.text,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
+    fontSize: 14,
   },
   hint: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 13,
   },
   error: {
     color: colors.accent,
+    fontFamily: fonts.medium,
     fontSize: 13,
   },
 });

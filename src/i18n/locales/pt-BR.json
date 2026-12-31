@@ -28,6 +28,7 @@
     "closeMenu": "Fechar menu"
   },
   "settings": {
+    "subtitle": "Preferências do app e da sua conta",
     "assets": {
       "title": "Sprites e sons",
       "previewHint": "Toque no Pokémon para ouvir o cry.",
