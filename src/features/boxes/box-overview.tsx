@@ -33,6 +33,7 @@ type BoxOverviewProps = {
   pokemon: OwnedPokemon[];
   currentIndex: number;
   keyboard: boolean;
+  compact: boolean;
   slotSize: number;
   zoneId: string;
   testPrefix: string;
@@ -53,6 +54,7 @@ export function BoxOverview({
   pokemon,
   currentIndex,
   keyboard,
+  compact,
   slotSize,
   zoneId,
   testPrefix,
@@ -226,6 +228,45 @@ export function BoxOverview({
     [onOpenBox, onToggleBox, selecting],
   );
 
+  const meta = (
+    <Text
+      style={[styles.meta, compact && styles.metaCompact]}
+      numberOfLines={1}
+      testID={`${testPrefix}-overview-meta`}>
+      {selecting
+        ? t('boxes.selectedCount', { count: selected.size })
+        : [storage.save?.gameName, t('boxes.overviewPage', { current: page + 1, total: pageCount })]
+            .filter(Boolean)
+            .join(' · ')}
+    </Text>
+  );
+  const toolStyle = compact ? [styles.tool, styles.toolCompact] : styles.tool;
+  const tools = (
+    <>
+      <Pressable
+        ref={moveModeTitleRef}
+        accessibilityRole="button"
+        accessibilityLabel={t('boxes.boxMove.label', { mode: t(`boxes.boxMove.${moveMode}`) })}
+        onPress={() => onMoveModeChange(moveMode === 'swap' ? 'reorder' : 'swap')}
+        style={toolStyle}
+        testID={`${testPrefix}-box-move-mode`}>
+        <Text style={styles.toolText} numberOfLines={1}>
+          {t(`boxes.boxMove.${moveMode}`)}
+        </Text>
+      </Pressable>
+      <Pressable
+        ref={selectTitleRef}
+        accessibilityRole="button"
+        accessibilityLabel={t('boxes.selectBoxes')}
+        accessibilityState={{ selected: selecting }}
+        onPress={onToggleSelecting}
+        style={[toolStyle, selecting && styles.toolActive]}
+        testID={`${testPrefix}-select-boxes`}>
+        <Text style={styles.toolText}>{selecting ? '☑' : '☐'}</Text>
+      </Pressable>
+    </>
+  );
+
   return (
     <View style={[styles.container, { width: slotSize * columns }]} testID={`${testPrefix}-overview`}>
       <View style={styles.header}>
@@ -247,38 +288,12 @@ export function BoxOverview({
           {...titleHover.hoverProps}
           style={[styles.title, titleHover.hovered && styles.titleHovered]}
           testID={`${testPrefix}-overview-title`}>
-          <Text style={styles.titleText} numberOfLines={1}>
+          <Text style={[styles.titleText, compact && styles.titleTextCompact]} numberOfLines={1}>
             {t('boxes.overviewRange', { from: first + 1, to: last })}
           </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {selecting
-              ? t('boxes.selectedCount', { count: selected.size })
-              : [storage.save?.gameName, t('boxes.overviewPage', { current: page + 1, total: pageCount })]
-                  .filter(Boolean)
-                  .join(' · ')}
-          </Text>
+          {compact ? null : meta}
         </Pressable>
-        <Pressable
-          ref={moveModeTitleRef}
-          accessibilityRole="button"
-          accessibilityLabel={t('boxes.boxMove.label', { mode: t(`boxes.boxMove.${moveMode}`) })}
-          onPress={() => onMoveModeChange(moveMode === 'swap' ? 'reorder' : 'swap')}
-          style={styles.tool}
-          testID={`${testPrefix}-box-move-mode`}>
-          <Text style={styles.toolText} numberOfLines={1}>
-            {t(`boxes.boxMove.${moveMode}`)}
-          </Text>
-        </Pressable>
-        <Pressable
-          ref={selectTitleRef}
-          accessibilityRole="button"
-          accessibilityLabel={t('boxes.selectBoxes')}
-          accessibilityState={{ selected: selecting }}
-          onPress={onToggleSelecting}
-          style={[styles.tool, selecting && styles.toolActive]}
-          testID={`${testPrefix}-select-boxes`}>
-          <Text style={styles.toolText}>{selecting ? '☑' : '☐'}</Text>
-        </Pressable>
+        {compact ? null : tools}
         <View ref={nextRef} collapsable={false}>
           <Pressable
             ref={nextTitleRef}
@@ -291,6 +306,12 @@ export function BoxOverview({
           </Pressable>
         </View>
       </View>
+      {compact ? (
+        <View style={styles.subheader}>
+          <View style={styles.subheaderMeta}>{meta}</View>
+          {tools}
+        </View>
+      ) : null}
       <View ref={gridRef} collapsable={false} style={[styles.grid, { height: slotSize * rows }]}>
         {Array.from({ length: pageSize }, (_value, offset) => {
           const index = first + offset;
@@ -509,6 +530,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
+  titleTextCompact: {
+    fontSize: 17,
+  },
+  metaCompact: {
+    fontSize: 13,
+  },
   meta: {
     color: colors.textMuted,
     fontSize: 12,
@@ -596,6 +623,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  toolCompact: {
+    height: 32,
+    minWidth: 36,
+  },
+  subheader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  subheaderMeta: {
+    flex: 1,
   },
   toolActive: {
     backgroundColor: colors.sandbox,

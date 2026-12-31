@@ -218,6 +218,7 @@ export function BoxPane({
                     pokemon={pokemon}
                     currentIndex={tab.boxIndex}
                     keyboard={keyboard}
+                    compact={!fillHeight}
                     slotSize={slotSize}
                     zoneId={zoneIdFor(groupIndex)}
                     testPrefix={testPrefix}
