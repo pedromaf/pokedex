@@ -76,7 +76,7 @@
         "compare": "Compare data",
         "device": "On this device",
         "server": "On the server",
-        "summary": "{{saves}} saves, {{pokemon}} Pokémon and {{progress}} dex marks",
+        "summary": "Saves: {{saves}} · Pokémon: {{pokemon}} · Dex marks: {{progress}}",
         "plan": {
           "nothing": "Both sides are empty. There is nothing to sync.",
           "upload": "The server is empty. Send the data from this device.",

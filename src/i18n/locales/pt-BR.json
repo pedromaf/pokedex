@@ -76,7 +76,7 @@
         "compare": "Comparar dados",
         "device": "Neste aparelho",
         "server": "No servidor",
-        "summary": "{{saves}} saves, {{pokemon}} Pokémon e {{progress}} marcações na dex",
+        "summary": "Saves: {{saves}} · Pokémon: {{pokemon}} · Marcações na dex: {{progress}}",
         "plan": {
           "nothing": "Os dois lados estão vazios. Não há nada para sincronizar.",
           "upload": "O servidor está vazio. Envie os dados deste aparelho.",
