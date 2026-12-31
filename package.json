@@ -68,7 +68,8 @@
     "db:test": "supabase test db",
     "db:types": "supabase gen types --lang typescript --local > src/data/database.types.ts",
     "assets:build": "node scripts/assets/index.ts",
-    "e2e:web": "node scripts/e2e/smoke.ts"
+    "e2e:web": "node scripts/e2e/smoke.ts",
+    "reference:build": "node scripts/reference-db/index.ts"
   },
   "private": true
 }
