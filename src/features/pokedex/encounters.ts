@@ -19,3 +19,11 @@ export function groupEncounters(encounters: readonly PokedataEncounter[]): Encou
   }
   return [...rows.values()];
 }
+
+export type LocationGroup = { location: string; rows: EncounterRow[] };
+
+export function groupByLocation(rows: readonly EncounterRow[]): LocationGroup[] {
+  const groups = new Map<string, EncounterRow[]>();
+  for (const row of rows) groups.set(row.location, [...(groups.get(row.location) ?? []), row]);
+  return [...groups].map(([location, entries]) => ({ location, rows: entries }));
+}
