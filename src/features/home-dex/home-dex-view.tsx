@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -7,7 +7,8 @@ import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
-import { ProgressBar } from '@/components/progress-bar';
+import { FilterMenu } from '@/components/filter-menu';
+import { ProgressCard } from '@/components/progress-card';
 import { SearchField } from '@/components/search-field';
 import { setBoxFilter } from '@/data/box-filter';
 import { EMPTY_FILTER } from '@/domain/box-search';
@@ -21,6 +22,7 @@ import {
   NATIONAL_DEX,
 } from '@/domain/home-dex';
 import { matchesSearch } from '@/domain/search';
+import { generationRegions } from '@/domain/species-regions';
 import { storageHref } from '@/features/boxes/storage-nav';
 import { SpeciesCard } from '@/features/dex/species-card';
 import { openPokedexDetail } from '@/features/pokedex/pokedex-link';
@@ -33,9 +35,15 @@ const CARD_MIN_WIDTH = 104;
 const CARD_MIN_WIDTH_DESKTOP = 128;
 const filters: HomeDexFilter[] = ['all', 'missing', 'registered'];
 
-export function HomeDexView({ dexId, originName }: { dexId: HomeDexId; originName: string | null }) {
+type HomeDexViewProps = {
+  dexId: HomeDexId;
+  originName: string | null;
+  header: ReactNode;
+};
+
+export function HomeDexView({ dexId, originName, header }: HomeDexViewProps) {
   const { t } = useTranslation();
-  const { desktop, contentWidth } = useLayout();
+  const { desktop, contentWidth, padding } = useLayout();
   const { registryOf, entriesOf, reference, error } = useHomeDex();
   const [filter, setFilter] = useState<HomeDexFilter>('all');
   const [query, setQuery] = useState('');
@@ -81,30 +89,57 @@ export function HomeDexView({ dexId, originName }: { dexId: HomeDexId; originNam
     openPokedexDetail(speciesId);
   }, []);
 
-  if (error) return <LoadError />;
-  if (!registered || !summary || !reference || !species) return <LoadingState />;
+  if (error || !registered || !summary || !reference || !species)
+    return (
+      <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { padding }]}>
+        <View style={styles.top}>{header}</View>
+        {error ? <LoadError /> : <LoadingState />}
+      </ScrollView>
+    );
 
   const openEntry = entries.find((entry) => entry.speciesId === openSpeciesId) ?? null;
 
-  return (
-    <View style={styles.container}>
-      <ProgressBar label={t('homeDex.registered')} done={summary.done} total={summary.total} />
+  const top = (
+    <View style={styles.top}>
+      {header}
+      <ProgressCard
+        label={t('homeDex.registered')}
+        done={summary.done}
+        total={summary.total}
+        testID="home-dex-progress"
+      />
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipRow}
-          contentContainerStyle={styles.chips}>
-          {filters.map((value) => (
-            <Chip
-              key={value}
-              label={t(`homeDex.filters.${value}`)}
-              selected={filter === value}
-              onPress={() => setFilter(value)}
-              testID={`home-dex-filter-${value}`}
+        <View style={styles.filterRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={[styles.chipRow, desktop && styles.chipRowDesktop]}
+            contentContainerStyle={styles.chips}>
+            {filters.map((value) => (
+              <Chip
+                key={value}
+                label={t(`homeDex.filters.${value}`)}
+                selected={filter === value}
+                onPress={() => setFilter(value)}
+                testID={`home-dex-filter-${value}`}
+              />
+            ))}
+          </ScrollView>
+          {dexId === NATIONAL_DEX ? (
+            <FilterMenu
+              label={t('games.filterGeneration')}
+              allLabel={t('livingDex.allGenerations')}
+              value={generation}
+              options={GENERATION_NUMERALS.map((numeral, index) => ({
+                value: index + 1,
+                label: t('games.generation', { number: numeral }),
+                detail: generationRegions(index + 1).join(' · '),
+              }))}
+              onChange={setGeneration}
+              testID="home-dex-generation"
             />
-          ))}
-        </ScrollView>
+          ) : null}
+        </View>
         <View style={desktop ? styles.search : null}>
           <SearchField
             value={query}
@@ -116,35 +151,19 @@ export function HomeDexView({ dexId, originName }: { dexId: HomeDexId; originNam
           />
         </View>
       </View>
-      {dexId === NATIONAL_DEX ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipRow}
-          contentContainerStyle={styles.chips}>
-          <Chip
-            label={t('livingDex.allGenerations')}
-            selected={generation === null}
-            onPress={() => setGeneration(null)}
-            testID="home-dex-generation-all"
-          />
-          {GENERATION_NUMERALS.map((label, index) => (
-            <Chip
-              key={label}
-              label={label}
-              selected={generation === index + 1}
-              onPress={() => setGeneration(generation === index + 1 ? null : index + 1)}
-              testID={`home-dex-generation-chip-${index + 1}`}
-            />
-          ))}
-        </ScrollView>
-      ) : null}
+    </View>
+  );
+
+  return (
+    <View style={styles.page}>
       <FlatList
         key={columns}
         data={visible}
         numColumns={columns}
         keyExtractor={(entry) => String(entry.speciesId)}
-        contentContainerStyle={styles.grid}
+        ListHeaderComponent={top}
+        style={styles.page}
+        contentContainerStyle={[styles.pageContent, { padding }]}
         initialNumToRender={columns * 6}
         windowSize={7}
         ListEmptyComponent={<EmptyState message={t('dex.emptyFilter')} />}
@@ -183,9 +202,16 @@ export function HomeDexView({ dexId, originName }: { dexId: HomeDexId; originNam
 }
 
 const styles = StyleSheet.create({
-  container: {
+  page: {
     flex: 1,
-    gap: spacing.md,
+  },
+  pageContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.xxl,
+  },
+  top: {
+    gap: spacing.lg,
+    paddingBottom: spacing.md,
   },
   controls: {
     gap: spacing.sm,
@@ -196,8 +222,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.lg,
   },
+  filterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   chipRow: {
     flexGrow: 0,
+    flexShrink: 1,
+  },
+  chipRowDesktop: {
     flexShrink: 0,
   },
   chips: {
@@ -206,8 +240,5 @@ const styles = StyleSheet.create({
   search: {
     width: 280,
     marginLeft: 'auto',
-  },
-  grid: {
-    paddingBottom: spacing.xxl,
   },
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildCatalog, findGroupByGame, saveGames } from './catalog';
+import { buildCatalog, findGroupByGame, saveGameGroups, saveGames } from './catalog';
 
 const versionGroups = [
   {
@@ -94,6 +94,15 @@ describe('buildCatalog', () => {
   it('keeps games without saves in the catalog but out of the save list', () => {
     expect(catalog[1].games.map((game) => game.slug)).toEqual(['sword', 'shield']);
     expect(saveGames(catalog[1]).map((game) => game.slug)).toEqual(['sword']);
+  });
+
+  it('narrows groups to their save games, renaming the ones that lost a game', () => {
+    const withoutSaves = { ...catalog[0], id: 99, slug: 'blue-japan', games: [{ ...catalog[1].games[1] }] };
+    const groups = saveGameGroups([...catalog, withoutSaves]);
+    expect(groups.map((group) => group.slug)).toEqual(['scarlet-violet', 'sword-shield']);
+    expect(groups[0]).toBe(catalog[0]);
+    expect(groups[1].name).toBe('Sword');
+    expect(groups[1].games.map((game) => game.slug)).toEqual(['sword']);
   });
 
   it('finds the version group of a game', () => {

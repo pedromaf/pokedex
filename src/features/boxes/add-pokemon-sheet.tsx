@@ -14,6 +14,7 @@ import { ShinyLabel } from '@/components/shiny-icon';
 import { useCatalog } from '@/data/catalog';
 import { useDexEntries } from '@/data/dex-entries';
 import { type Form, type ReferenceData, type Species } from '@/data/reference';
+import { saveGameGroups } from '@/domain/catalog';
 import { GENERATION_NUMERALS } from '@/domain/generations';
 import { matchesSearch } from '@/domain/search';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
@@ -72,7 +73,7 @@ export function AddPokemonSheet({
 
   const dexOptions = useMemo(
     () =>
-      (catalog.data ?? []).flatMap((group) =>
+      saveGameGroups(catalog.data ?? []).flatMap((group) =>
         group.pokedexes.map((pokedex) => ({
           value: pokedex.id,
           label: `${group.name} · ${pokedex.name}`,

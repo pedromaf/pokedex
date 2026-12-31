@@ -7,7 +7,7 @@ export default function HomeDexListScreen() {
   const { t } = useTranslation();
 
   return (
-    <Screen title={t('tabs.homeDex')} subtitle={t('homeDex.subtitle')}>
+    <Screen title={t('tabs.homeDex')} subtitle={t('homeDex.subtitle')} scroll>
       <HomeDexList />
     </Screen>
   );
