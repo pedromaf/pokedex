@@ -118,6 +118,7 @@ import { AutoSortPicker } from '@/features/boxes/auto-sort-picker';
 import { useAutoSort } from '@/features/boxes/use-auto-sort';
 import { type SortStrategy } from '@/domain/auto-sort';
 import { RenameBoxDialog } from '@/features/boxes/rename-box-dialog';
+import { Breadcrumb } from '@/components/breadcrumb';
 import { Button } from '@/components/button';
 import { useUndoKeys } from '@/components/use-undo-keys';
 import { clearHistory, getFocusedScope, setFocusedScope } from '@/data/undo-history';
@@ -1044,11 +1045,20 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
 
   return (
     <Screen
-      title={desktop || current.save ? storageTitle : t('tabs.storage')}
-      subtitle={current.save?.gameName}
+      title={current.save ? undefined : desktop ? storageTitle : t('tabs.storage')}
       documentTitle={storageTitle}
-      backTo={current.save ? `/games/save?id=${current.save.id}` : undefined}
-      actions={desktop ? toolbar : null}>
+      actions={desktop && !current.save ? toolbar : null}>
+      {current.save ? (
+        <Breadcrumb
+          trail={[
+            { label: t('tabs.games'), href: '/games' },
+            { label: current.save.name, href: `/games/save?id=${current.save.id}` },
+          ]}
+          current={t('tabs.storage')}
+          actions={desktop ? toolbar : null}
+          testID="save-boxes-breadcrumb"
+        />
+      ) : null}
       {desktop || kind === null ? null : <StorageNav kind={kind} />}
       {desktop ? null : toolbar}
       {sandbox.draft ? (

@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Tabs } from '@/components/tabs';
 import { type Connection as StorageKind } from '@/domain/transfer';
-import { colors, radius, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 export const STORAGE_KINDS: readonly StorageKind[] = ['home', 'bank'];
 
@@ -15,54 +16,23 @@ export function StorageNav({ kind }: { kind: StorageKind }) {
   const { t } = useTranslation();
 
   return (
-    <View accessibilityRole="tablist" style={styles.nav}>
-      {STORAGE_KINDS.map((option) => {
-        const active = option === kind;
-        return (
-          <Pressable
-            key={option}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            onPress={() => {
-              if (!active) router.replace(storageHref(option));
-            }}
-            style={[styles.item, active && styles.itemActive]}
-            testID={`storage-nav-${option}`}>
-            <Text style={[styles.label, active && styles.labelActive]}>
-              {t(option === 'home' ? 'boxes.home' : 'boxes.bank')}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Tabs
+      items={STORAGE_KINDS.map((option) => ({
+        value: option,
+        label: t(option === 'home' ? 'boxes.home' : 'boxes.bank'),
+        testID: `storage-nav-${option}`,
+      }))}
+      value={kind}
+      onChange={(option) => {
+        if (option !== kind) router.replace(storageHref(option));
+      }}
+      style={styles.nav}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   nav: {
-    flexDirection: 'row',
-    gap: spacing.xs,
     marginBottom: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  item: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderTopLeftRadius: radius.sm,
-    borderTopRightRadius: radius.sm,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-  },
-  itemActive: {
-    borderBottomColor: colors.accent,
-  },
-  label: {
-    color: colors.textMuted,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  labelActive: {
-    color: colors.text,
   },
 });

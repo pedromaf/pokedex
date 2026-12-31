@@ -41,7 +41,7 @@ export function DetailHeader({
 
   return (
     <Breadcrumb
-      parent={{ label: t('tabs.pokedex'), href: '/pokedex' }}
+      trail={[{ label: t('tabs.pokedex'), href: '/pokedex' }]}
       current={name}
       testID="pokedex-breadcrumb"
       actions={
