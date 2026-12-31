@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { assetUri } from '@/data/assets/asset-uri';
-import { useAssetManifest } from '@/data/assets/use-asset-manifest';
+import { assetManifest } from '@/data/assets/manifest';
 import { colors } from '@/theme';
 
 type MoveCategory = 'physical' | 'special' | 'status';
@@ -28,9 +28,8 @@ function MarkImage({
   tint,
   label,
 }: MarkProps & { name: MarkName; tint?: string; label?: string }) {
-  const { data: manifest } = useAssetManifest();
   const [failed, setFailed] = useState<string | null>(null);
-  const uri = assetUri(manifest, 'sprites', manifest?.marks?.[name]);
+  const uri = assetUri('sprites', assetManifest.marks[name]);
 
   if (!uri || failed === uri)
     return <View style={{ width: size, height: size }} accessibilityLabel={label} />;

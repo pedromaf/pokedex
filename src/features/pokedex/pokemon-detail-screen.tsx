@@ -15,7 +15,7 @@ import { LoadError } from '@/components/load-error';
 import { LoadingState } from '@/components/loading-state';
 import { Screen } from '@/components/screen';
 import { SelectField } from '@/components/select-field';
-import { useAssetManifest } from '@/data/assets/use-asset-manifest';
+import { assetManifest } from '@/data/assets/manifest';
 import { usePokedataCommon, usePokedataSpecies } from '@/data/pokedata';
 import { type ReferenceData, useReferenceData } from '@/data/reference';
 import { type PokedataPokemon } from '@/domain/pokedata';
@@ -70,7 +70,6 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
   const [shiny, setShiny] = useState(false);
   const [active, setActive] = useState<SectionKey>('overview');
   const forms = useVarietyForms(reference.data, speciesId);
-  const { data: manifest } = useAssetManifest();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const offsets = useRef(new Map<SectionKey, number>());
   const navHeight = useRef(0);
@@ -83,12 +82,6 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
     return (
       <Screen title={t('tabs.pokedex')} backTo="/pokedex">
         <LoadError />
-      </Screen>
-    );
-  if (manifest && !manifest.pokedata)
-    return (
-      <Screen title={name || t('tabs.pokedex')} backTo="/pokedex">
-        <EmptyState message={t('pokedex.noData')} />
       </Screen>
     );
   if (!reference.data || (valid && species && (!common.data || !details.data)))
@@ -119,7 +112,7 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
   };
   const varietyFormId = pokemon ? forms.bySlug.get(pokemon.slug) : undefined;
   const spriteFormId =
-    (varietyFormId !== undefined && manifest?.forms[String(varietyFormId)]?.sprite ? varietyFormId : null) ??
+    (varietyFormId !== undefined && assetManifest.forms[String(varietyFormId)]?.sprite ? varietyFormId : null) ??
     forms.fallback ??
     speciesId;
   const formPicker =
@@ -135,7 +128,7 @@ export function PokemonDetailScreen({ speciesId, pokemonId, formSlug = null }: P
             value: entry.id,
             label: label(entry),
             icon:
-              formId !== undefined && manifest?.forms[String(formId)]?.sprite ? (
+              formId !== undefined && assetManifest.forms[String(formId)]?.sprite ? (
                 <PokemonSprite formId={formId} size={32} />
               ) : undefined,
           };

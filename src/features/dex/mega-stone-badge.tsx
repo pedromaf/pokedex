@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { assetUri } from '@/data/assets/asset-uri';
-import { useAssetManifest } from '@/data/assets/use-asset-manifest';
+import { assetManifest } from '@/data/assets/manifest';
 import { colors } from '@/theme';
 
 const SIZE = 20;
@@ -14,9 +14,8 @@ type MegaStoneBadgeProps = {
 };
 
 export function MegaStoneBadge({ slug, caught }: MegaStoneBadgeProps) {
-  const { data: manifest } = useAssetManifest();
   const [failed, setFailed] = useState<string | null>(null);
-  const uri = slug ? assetUri(manifest, 'sprites', manifest?.megaStones?.[slug]) : null;
+  const uri = slug ? assetUri('sprites', assetManifest.megaStones[slug]) : null;
 
   if (!uri || failed === uri) return <View style={styles.placeholder} />;
 

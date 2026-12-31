@@ -2,15 +2,14 @@ import { type AudioPlayer, createAudioPlayer } from 'expo-audio';
 import { useCallback, useEffect, useRef } from 'react';
 
 import { assetUri } from '@/data/assets/asset-uri';
-import { useAssetManifest } from '@/data/assets/use-asset-manifest';
+import { assetManifest } from '@/data/assets/manifest';
 import { usePreferences } from '@/data/preferences';
 
 export function useCry(formId: number) {
-  const { data: manifest } = useAssetManifest();
   const { cryStyle } = usePreferences();
-  const assets = manifest?.forms[String(formId)];
+  const assets = assetManifest.forms[String(formId)];
   const path = cryStyle === 'legacy' ? (assets?.cryLegacy ?? assets?.cry) : assets?.cry;
-  const uri = assetUri(manifest, 'cries', path);
+  const uri = assetUri('cries', path);
   const player = useRef<{ uri: string; instance: AudioPlayer } | null>(null);
 
   useEffect(

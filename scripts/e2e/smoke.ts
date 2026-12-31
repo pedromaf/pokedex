@@ -180,9 +180,14 @@ try {
 
     if (route === '/settings') {
       const sprite = await page.locator('img').first().getAttribute('src');
-      if (!sprite?.includes('/storage/v1/object/public/sprites/')) {
-        failures.push(`${route}: preview sprite is not served from Storage (${sprite})`);
+      if (!sprite?.startsWith('/pack/sprites/')) {
+        failures.push(`${route}: preview sprite is not served from the bundled pack (${sprite})`);
       }
+      const loaded = await page
+        .locator('img')
+        .first()
+        .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0);
+      if (!loaded) failures.push(`${route}: preview sprite did not load`);
       const shownEmail = await page.getByTestId('account-email').textContent();
       if (shownEmail !== email) failures.push(`${route}: account shows ${shownEmail}`);
     }
