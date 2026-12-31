@@ -12,6 +12,7 @@ import { useDexEntries } from '@/data/dex-entries';
 import { useReferenceData } from '@/data/reference';
 import { useMegaDex } from '@/data/mega-dex';
 import { useSaveProgress, useSetFormsProgress } from '@/data/saves';
+import { pokemonInStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import {
   caughtForms,
   type DexEntry,
@@ -24,9 +25,11 @@ import {
   modeStatus,
   nextQuickProgress,
   shinyEntries,
+  storedProgress,
   toggleEntryStatus,
   withModeStatus,
 } from '@/domain/dex';
+import { type DexRecord } from '@/domain/home-registry';
 import { matchesSearch } from '@/domain/search';
 import { colors, spacing, useLayout } from '@/theme';
 
@@ -47,10 +50,11 @@ export type DexSource = { kind: 'dex'; pokedexIds: number[] } | { kind: 'mega' }
 type DexViewProps = {
   saveId: string;
   source: DexSource;
+  record: DexRecord;
   header?: ReactNode;
 };
 
-export function DexView({ saveId, source, header }: DexViewProps) {
+export function DexView({ saveId, source, record, header }: DexViewProps) {
   const { t } = useTranslation();
   const { desktop, contentWidth, padding } = useLayout();
   const reference = useReferenceData();
@@ -63,8 +67,16 @@ export function DexView({ saveId, source, header }: DexViewProps) {
   const [query, setQuery] = useState('');
   const [openSpeciesId, setOpenSpeciesId] = useState<number | null>(null);
   const [mode] = useDexMode();
+  const storagesQuery = useStorages();
+  const pokemonQuery = useOwnedPokemon();
+  const readOnly = record === 'stored';
 
-  const progress = progressQuery.data;
+  const boxed = useMemo(() => {
+    const storage = storagesQuery.data?.find((candidate) => candidate.save?.id === saveId);
+    if (!readOnly || !storage || !pokemonQuery.data) return undefined;
+    return storedProgress(pokemonInStorage(storage, pokemonQuery.data));
+  }, [readOnly, storagesQuery.data, pokemonQuery.data, saveId]);
+  const progress = readOnly ? boxed : progressQuery.data;
   const referenceForms = reference.data?.forms;
   const baseEntries = mega ? megaDex.data?.entries : dex.entries;
   const entries = useMemo(() => {
@@ -116,10 +128,11 @@ export function DexView({ saveId, source, header }: DexViewProps) {
         setOpenSpeciesId(entry.speciesId);
         return;
       }
+      if (readOnly) return;
       const formId = entry.formIds[0];
       change(formId, nextQuickProgress(progress?.get(formId), mode));
     },
-    [change, progress, mode],
+    [change, progress, mode, readOnly],
   );
 
   const onLongPress = useCallback(
@@ -142,7 +155,12 @@ export function DexView({ saveId, source, header }: DexViewProps) {
     [change, progress, mode],
   );
 
-  const failed = dex.error || megaDex.error || reference.error || progressQuery.error;
+  const failed =
+    dex.error ||
+    megaDex.error ||
+    reference.error ||
+    progressQuery.error ||
+    (readOnly && (storagesQuery.error || pokemonQuery.error));
   if (failed || !entries || !progress || !reference.data || !summary)
     return (
       <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { padding }]}>
@@ -155,7 +173,7 @@ export function DexView({ saveId, source, header }: DexViewProps) {
   const stones = megaDex.data?.stones;
   const filters = mega ? megaFilters : dexFilters;
   const openEntry = entries.find((entry) => entry.speciesId === openSpeciesId) ?? null;
-  const bulkActions = (
+  const bulkActions = readOnly ? null : (
     <DexBulkActions
       entries={visible}
       progress={progress}
@@ -220,7 +238,7 @@ export function DexView({ saveId, source, header }: DexViewProps) {
           {desktop ? null : bulkActions}
         </View>
       </View>
-      {progress.size === 0 ? (
+      {progress.size === 0 && !readOnly ? (
         <Text style={styles.hint} testID="dex-empty-hint">
           {mega ? t('dex.mega.hint') : t(desktop ? 'dex.emptyHint.pointer' : 'dex.emptyHint.touch')}
         </Text>
@@ -264,7 +282,7 @@ export function DexView({ saveId, source, header }: DexViewProps) {
                 }
                 onPress={onPress}
                 onLongPress={onLongPress}
-                onToggle={onToggle}
+                onToggle={readOnly ? undefined : onToggle}
               />
             </View>
           );
@@ -276,6 +294,7 @@ export function DexView({ saveId, source, header }: DexViewProps) {
         forms={forms}
         progress={progress}
         mode={mode}
+        readOnly={readOnly}
         onChange={change}
         onCatchAll={catchAll}
         onClose={() => setOpenSpeciesId(null)}

@@ -267,6 +267,10 @@
     "record": {
       "registered": "Registrados",
       "stored": "Guardados"
+    },
+    "boxed": {
+      "in": "Guardado nas caixas deste save",
+      "out": "Não está nas caixas deste save"
     }
   },
   "boxes": {
