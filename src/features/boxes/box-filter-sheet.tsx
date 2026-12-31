@@ -113,11 +113,13 @@ export function BoxFilterSheet({ visible, filter, reference, onChange, onClose }
           label={t('boxes.pokemon.origin')}
           value={filter.originGameId}
           placeholder={t('boxes.search.any')}
-          options={reference.games.map((game) => ({
-            value: game.id,
-            label: game.name,
-            detail: t('boxes.pokemon.generation', { number: game.generationId }),
-          }))}
+          options={reference.games
+            .filter((game) => game.offeredAsOrigin || game.id === filter.originGameId)
+            .map((game) => ({
+              value: game.id,
+              label: game.name,
+              detail: t('boxes.pokemon.generation', { number: game.generationId }),
+            }))}
           onChange={(originGameId) => set({ originGameId })}
           testID="box-filter-origin"
         />

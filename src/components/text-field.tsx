@@ -6,17 +6,21 @@ import { colors, fonts, radius, spacing } from '@/theme';
 type TextFieldProps = TextInputProps & {
   label: string;
   error?: string | null;
+  required?: boolean;
 };
 
 const webInput = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
-export function TextField({ label, error, style, onFocus, onBlur, ...props }: TextFieldProps) {
+export function TextField({ label, error, required, style, onFocus, onBlur, ...props }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   const disabled = props.editable === false;
 
   return (
     <View style={[styles.field, disabled && styles.disabled]}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>
+        {label}
+        {required ? <Text style={styles.required}> *</Text> : null}
+      </Text>
       <TextInput
         accessibilityLabel={label}
         aria-disabled={disabled}
@@ -72,6 +76,9 @@ const styles = StyleSheet.create({
   },
   invalid: {
     borderColor: colors.accent,
+  },
+  required: {
+    color: colors.accent,
   },
   error: {
     color: colors.accent,

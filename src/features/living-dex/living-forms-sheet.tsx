@@ -5,10 +5,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { ModalBody, ModalCard, ModalHeader, useModalLayout } from '@/components/modal-card';
 import { ShinyIcon } from '@/components/shiny-icon';
-import { type Form } from '@/data/reference';
+import { type Form, useReferenceData } from '@/data/reference';
 import { type Box, findFirstFreeSlot, type OwnedPokemon, useCreatePokemon } from '@/data/storage';
 import { useStorageSessionActive } from '@/data/transfer-session';
+import { defaultBallId } from '@/domain/balls';
 import { type DexEntry } from '@/domain/dex';
+import { DEFAULT_LEVEL } from '@/domain/game-limits';
 import { type LivingDexMode } from '@/domain/living-dex';
 import { type Connection } from '@/domain/transfer';
 import { PokemonSprite } from '@/features/assets/pokemon-sprite';
@@ -127,6 +129,7 @@ export function LivingFormsSheet({
 function AddMissing({ forms, mode }: { forms: Form[]; mode: LivingDexMode }) {
   const { t } = useTranslation();
   const createPokemon = useCreatePokemon();
+  const reference = useReferenceData();
   const homeLocked = useStorageSessionActive('home');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -152,6 +155,8 @@ function AddMissing({ forms, mode }: { forms: Form[]; mode: LivingDexMode }) {
           target,
           isShiny: mode === 'shiny',
           gender: form.gender,
+          level: DEFAULT_LEVEL,
+          ballId: defaultBallId(reference.data?.balls ?? []),
           countsForLivingDex: true,
         });
       }

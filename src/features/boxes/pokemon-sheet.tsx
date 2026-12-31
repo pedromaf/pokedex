@@ -17,6 +17,7 @@ import { type Ball, type FormGender, type Game, type ReferenceData } from '@/dat
 import { usePokedataCommon } from '@/data/pokedata';
 import { type OwnedPokemon, type PokemonDetails } from '@/data/storage';
 import {
+  DEFAULT_LEVEL,
   digitsOnly,
   levelInput,
   parseLevel,
@@ -25,7 +26,7 @@ import {
   trainerIdMaxLength,
   trainerNameMaxLength,
 } from '@/domain/game-limits';
-import { ballLabelIsHisuian, ballsForGame, displayedBallId } from '@/domain/balls';
+import { ballLabelIsHisuian, ballsForGame, defaultBallId, displayedBallId } from '@/domain/balls';
 import { originDexOptions, type OriginPokedex } from '@/domain/origin';
 import { ALPHA_ORIGIN_GROUPS, canOriginateIn } from '@/domain/origin-availability';
 import { BallIcon } from '@/features/assets/ball-icon';
@@ -33,7 +34,7 @@ import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
 import { formLabel } from '@/features/dex/form-label';
 import { openPokedexDetail, PokedexLink } from '@/features/pokedex/pokedex-link';
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 type PokemonSheetProps = {
   pokemon: OwnedPokemon | null;
@@ -113,7 +114,7 @@ export function PokemonSheet(props: PokemonSheetProps) {
 
 const NATIONAL_DEX = -1;
 
-type GenderOption = FormGender | 'unknown';
+type GenderOption = FormGender | 'none';
 
 type SheetField = {
   key: string;
@@ -153,17 +154,19 @@ function PokemonDetailsForm({
   const common = usePokedataCommon();
   const [nickname, setNickname] = useState(pokemon.nickname ?? '');
   const [isShiny, setIsShiny] = useState(pokemon.isShiny);
-  const [level, setLevel] = useState(pokemon.level === null ? '' : String(pokemon.level));
+  const initialLevel = String(pokemon.level ?? DEFAULT_LEVEL);
+  const initialBallId = pokemon.ballId ?? defaultBallId(reference.balls);
+  const [level, setLevel] = useState(initialLevel);
   const [isAlpha, setIsAlpha] = useState(pokemon.isAlpha);
   const [hasGigantamax, setHasGigantamax] = useState(pokemon.hasGigantamax);
   const [gender, setGender] = useState<FormGender | null>(pokemon.gender);
-  const [ballId, setBallId] = useState(pokemon.ballId);
+  const [ballId, setBallId] = useState(initialBallId);
   const [originGameId, setOriginGameId] = useState(pokemon.originGameId);
   const [originPokedexId, setOriginPokedexId] = useState(pokemon.originPokedexId);
   const [originDexNational, setOriginDexNational] = useState(pokemon.originDexNational);
   const [otName, setOtName] = useState(pokemon.otName ?? '');
   const [otId, setOtId] = useState(pokemon.otId ?? '');
-  const [notes, setNotes] = useState(pokemon.notes ?? '');
+  const [showRequired, setShowRequired] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const shownBallId = displayedBallId(ballId, reference, saveGame?.versionGroupId ?? null);
   const ball = reference.balls.find((candidate) => candidate.id === shownBallId);
@@ -173,17 +176,16 @@ function PokemonDetailsForm({
   const dirty =
     nickname !== (pokemon.nickname ?? '') ||
     isShiny !== pokemon.isShiny ||
-    parseLevel(level) !== pokemon.level ||
+    level !== initialLevel ||
     isAlpha !== pokemon.isAlpha ||
     hasGigantamax !== pokemon.hasGigantamax ||
     gender !== pokemon.gender ||
-    ballId !== pokemon.ballId ||
+    ballId !== initialBallId ||
     originGameId !== pokemon.originGameId ||
     originPokedexId !== pokemon.originPokedexId ||
     originDexNational !== pokemon.originDexNational ||
     otName !== (pokemon.otName ?? '') ||
-    otId !== (pokemon.otId ?? '') ||
-    notes !== (pokemon.notes ?? '');
+    otId !== (pokemon.otId ?? '');
 
   useEffect(() => {
     onDirtyChange(dirty);
@@ -211,13 +213,14 @@ function PokemonDetailsForm({
     ? reference.games.filter(
         (game) =>
           game.id === pokemon.originGameId ||
-          canOriginateIn(
-            { id: form.id, speciesId: form.speciesId, regional: form.kind === 'regional' },
-            game.versionGroupId,
-            availability,
-          ),
+          (game.offeredAsOrigin &&
+            canOriginateIn(
+              { id: form.id, speciesId: form.speciesId, regional: form.kind === 'regional' },
+              game.versionGroupId,
+              availability,
+            )),
       )
-    : reference.games;
+    : reference.games.filter((game) => game.id === pokemon.originGameId || game.offeredAsOrigin);
   const inSave = saveGame !== undefined;
   const dexOptionsFor = (versionGroupId: number | undefined) =>
     versionGroupId !== undefined && form
@@ -236,7 +239,19 @@ function PokemonDetailsForm({
       : baseDexOptions;
   const chosenDex = dexOptions.some((dex) => dex.id === originPokedexId) ? originPokedexId : null;
   const useNational = !inSave && (originDexNational || chosenDex === null);
-  const keptBallId = displayedBallId(pokemon.ballId, reference, saveGame?.versionGroupId ?? null);
+  const dexValue = useNational ? NATIONAL_DEX : (chosenDex ?? dexOptions[0]?.id ?? null);
+  const missing = {
+    level: parseLevel(level) === null,
+    origin: originGameId === null,
+    gender: chooseGender && gender === null,
+    ball: ballId === null,
+    otName: otName.trim() === '',
+    otId: otId.trim() === '',
+  };
+  const incomplete = Object.values(missing).some(Boolean);
+  const requiredError = (field: keyof typeof missing) =>
+    showRequired && missing[field] ? t('boxes.pokemon.required') : null;
+  const keptBallId = displayedBallId(initialBallId, reference, saveGame?.versionGroupId ?? null);
   const ballOptions = ballsForGame(reference.balls, reference, saveGame?.versionGroupId ?? null, keptBallId);
   const ballName = (option: Ball) =>
     ballLabelIsHisuian(option) ? t('boxes.pokemon.hisuianBall', { name: option.name }) : option.name;
@@ -247,6 +262,10 @@ function PokemonDetailsForm({
   }
 
   function save() {
+    if (incomplete) {
+      setShowRequired(true);
+      return;
+    }
     onSave({
       nickname: nickname.trim() || null,
       isShiny,
@@ -256,11 +275,10 @@ function PokemonDetailsForm({
       gender,
       ballId,
       originGameId,
-      originPokedexId: useNational ? null : chosenDex,
+      originPokedexId: useNational ? null : dexValue,
       originDexNational: useNational,
-      otName: otName.trim() || null,
-      otId: otId.trim() || null,
-      notes: notes.trim() || null,
+      otName: otName.trim(),
+      otId: otId.trim(),
     });
   }
 
@@ -311,6 +329,8 @@ function PokemonDetailsForm({
           inputMode="numeric"
           maxLength={3}
           placeholder={t('boxes.pokemon.levelPlaceholder')}
+          required
+          error={requiredError('level')}
           testID="pokemon-level"
         />
       ),
@@ -321,16 +341,31 @@ function PokemonDetailsForm({
       key: 'gender',
       node: (
         <View style={styles.field}>
-          <Text style={styles.fieldLabel}>{t('boxes.pokemon.gender')}</Text>
+          <Text style={styles.fieldLabel}>
+            {t('boxes.pokemon.gender')}
+            <Text style={styles.required}> *</Text>
+          </Text>
           <SegmentedControl<GenderOption>
             options={[
-              { value: 'male', label: `${genderGlyph('male')} ${t('dex.forms.male')}` },
-              { value: 'female', label: `${genderGlyph('female')} ${t('dex.forms.female')}` },
-              { value: 'unknown', label: t('boxes.pokemon.genderUnknown') },
+              {
+                value: 'male',
+                label: `${genderGlyph('male')} ${t('dex.forms.male')}`,
+                testID: 'pokemon-gender-male',
+              },
+              {
+                value: 'female',
+                label: `${genderGlyph('female')} ${t('dex.forms.female')}`,
+                testID: 'pokemon-gender-female',
+              },
             ]}
-            value={gender ?? 'unknown'}
-            onChange={(value) => setGender(value === 'unknown' ? null : value)}
+            value={gender ?? 'none'}
+            onChange={(value) => setGender(value === 'none' ? null : value)}
           />
+          {requiredError('gender') ? (
+            <Text style={styles.error} accessibilityRole="alert">
+              {requiredError('gender')}
+            </Text>
+          ) : null}
         </View>
       ),
     });
@@ -344,12 +379,14 @@ function PokemonDetailsForm({
           value={shownBallId}
           placeholder={t('boxes.pokemon.notSet')}
           hint={trueBall ? t('boxes.pokemon.originalBall', { name: ballName(trueBall) }) : undefined}
+          clearable={false}
+          required
           options={ballOptions.map((ball) => ({
             value: ball.id,
             label: ballName(ball),
             icon: <BallIcon slug={ball.slug} size={22} />,
           }))}
-          onChange={(value) => setBallId(value === keptBallId ? pokemon.ballId : value)}
+          onChange={(value) => setBallId(value === keptBallId ? initialBallId : value)}
           testID="pokemon-ball"
         />
       ),
@@ -361,6 +398,9 @@ function PokemonDetailsForm({
           label={t('boxes.pokemon.origin')}
           value={originGameId}
           placeholder={t('boxes.pokemon.notSet')}
+          clearable={false}
+          required
+          error={requiredError('origin')}
           options={originGames.map((game) => ({
             value: game.id,
             label: game.name,
@@ -386,8 +426,10 @@ function PokemonDetailsForm({
       node: (
         <SelectField
           label={t('boxes.pokemon.originDex')}
-          value={useNational ? NATIONAL_DEX : chosenDex}
+          value={dexValue}
           placeholder={t('boxes.pokemon.noDex')}
+          clearable={false}
+          required
           options={[
             ...dexOptions.map((dex) => ({ value: dex.id, label: dexLabel(dex) })),
             ...(inSave
@@ -419,7 +461,9 @@ function PokemonDetailsForm({
           value={otName}
           onChangeText={setOtName}
           maxLength={otLimit}
-          error={otTooLong ? t('saveForm.trainerNameTooLong', { max: otLimit }) : null}
+          required
+          error={otTooLong ? t('saveForm.trainerNameTooLong', { max: otLimit }) : requiredError('otName')}
+          testID="pokemon-ot-name"
         />
       ),
     },
@@ -432,7 +476,9 @@ function PokemonDetailsForm({
           onChangeText={(value) => setOtId(digitsOnly(value))}
           inputMode="numeric"
           maxLength={trainerIdMaxLength(originGame?.generationId)}
-          error={otIdInvalid ? t('saveForm.trainerIdOutOfRange') : null}
+          required
+          error={otIdInvalid ? t('saveForm.trainerIdOutOfRange') : requiredError('otId')}
+          testID="pokemon-ot-id"
         />
       ),
     },
@@ -520,15 +566,6 @@ function PokemonDetailsForm({
             {wide && row.length === 1 ? <View style={half} /> : null}
           </View>
         ))}
-        <View pointerEvents={locked ? 'none' : 'auto'}>
-          <TextField
-            label={t('boxes.pokemon.notes')}
-            value={notes}
-            onChangeText={setNotes}
-            multiline
-            style={styles.notes}
-          />
-        </View>
         {wide || locked ? null : sideActions}
       </ModalBody>
       <ModalFooter>
@@ -583,7 +620,15 @@ const styles = StyleSheet.create({
   fieldLabel: {
     color: colors.textMuted,
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: fonts.medium,
+  },
+  required: {
+    color: colors.accent,
+  },
+  error: {
+    color: colors.accent,
+    fontFamily: fonts.regular,
+    fontSize: 12,
   },
   pair: {
     flexDirection: 'row',
@@ -615,10 +660,6 @@ const styles = StyleSheet.create({
   },
   markToggleHovered: {
     backgroundColor: colors.surfaceRaised,
-  },
-  notes: {
-    minHeight: 80,
-    textAlignVertical: 'top',
   },
 });
 

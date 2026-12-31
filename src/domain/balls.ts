@@ -1,4 +1,9 @@
 export const STRANGE_BALL_SLUG = 'lastrange-ball';
+export const DEFAULT_BALL_SLUG = 'poke-ball';
+
+export function defaultBallId(balls: readonly { id: number; slug: string }[]): number | null {
+  return balls.find((ball) => ball.slug === DEFAULT_BALL_SLUG)?.id ?? null;
+}
 
 export function ballLabelIsHisuian(ball: { slug: string; isHisuian: boolean }): boolean {
   return ball.isHisuian && ball.slug !== STRANGE_BALL_SLUG;

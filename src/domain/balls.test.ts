@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ballsForGame, displayedBallId } from './balls';
+import { ballsForGame, defaultBallId, displayedBallId } from './balls';
 
 const POKE = 4;
 const MASTER = 1;
@@ -52,5 +52,17 @@ describe('displayedBallId', () => {
     expect(displayedBallId(MASTER, rules, SV)).toBe(MASTER);
     expect(displayedBallId(HISUI_POKE, rules, null)).toBe(HISUI_POKE);
     expect(displayedBallId(null, rules, SV)).toBeNull();
+  });
+});
+
+describe('defaultBallId', () => {
+  it('picks the Poké Ball, or nothing when the list lacks it', () => {
+    expect(
+      defaultBallId([
+        { id: 2, slug: 'great-ball' },
+        { id: 4, slug: 'poke-ball' },
+      ]),
+    ).toBe(4);
+    expect(defaultBallId([{ id: 2, slug: 'great-ball' }])).toBeNull();
   });
 });
