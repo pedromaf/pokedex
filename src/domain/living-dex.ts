@@ -97,6 +97,6 @@ export function filterLivingEntries(
   return entries.filter((entry) => {
     const count = livingEntryCount(entry, obtained);
     if (filter === 'missing') return count.done < count.total;
-    return count.done > 0 && count.done < count.total;
+    return count.total > 1 && count.done < count.total;
   });
 }

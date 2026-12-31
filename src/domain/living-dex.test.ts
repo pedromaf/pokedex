@@ -86,7 +86,13 @@ describe('livingDexProgress and filters', () => {
       25, 26,
     ]);
     expect(filterLivingEntries(entries, obtained, 'incomplete').map((entry) => entry.speciesId)).toEqual([
-      25,
+      25, 26,
+    ]);
+  });
+
+  it('lists every species with several forms as incomplete when nothing is stored', () => {
+    expect(filterLivingEntries(entries, new Map(), 'incomplete').map((entry) => entry.speciesId)).toEqual([
+      25, 26,
     ]);
   });
 });
