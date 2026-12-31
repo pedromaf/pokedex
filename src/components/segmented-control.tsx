@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 type Option<T extends string> = { value: T; label: string; icon?: ReactNode; testID?: string };
 
@@ -60,7 +60,8 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.textMuted,
-    fontWeight: '500',
+    fontFamily: fonts.medium,
+    fontSize: 14,
     textAlign: 'center',
   },
   selectedLabel: {

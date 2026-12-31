@@ -9,7 +9,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { supabase } from '@/data/supabase';
 import { authErrorMessageKey } from '@/features/auth/auth-errors';
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 type Mode = 'signIn' | 'signUp';
 
@@ -41,7 +41,7 @@ export default function SignInScreen() {
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
             <View style={styles.brand}>
-              <PokeballSilhouette size={32} color={colors.accent} />
+              <PokeballSilhouette size={36} color={colors.accent} />
               <Text style={styles.title}>{t('app.name')}</Text>
             </View>
             <Text style={styles.subtitle}>{t('auth.subtitle')}</Text>
@@ -114,8 +114,8 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     gap: spacing.lg,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.xl,
+    borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.xl,
   },
@@ -126,17 +126,23 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '700',
+    fontFamily: fonts.display,
+    fontSize: 30,
   },
   subtitle: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    lineHeight: 20,
   },
   hint: {
     color: colors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: 13,
   },
   error: {
     color: colors.accent,
+    fontFamily: fonts.medium,
+    fontSize: 14,
   },
 });
