@@ -627,9 +627,9 @@ try {
   step = 'select boxes by area';
   await page.getByTestId('home-split-select-boxes').click();
   await page.getByTestId('home-split-select-boxes').click();
-  await expectText(page.getByTestId('home-split-overview-title'), '0 selecionadas');
+  await expectText(page.getByTestId('home-split-overview-meta'), '0 selecionadas');
   await dragBetween('home-split-overview-box-7', 'home-split-overview-box-14');
-  await expectText(page.getByTestId('home-split-overview-title'), '4 selecionadas');
+  await expectText(page.getByTestId('home-split-overview-meta'), '4 selecionadas');
   console.log('checked box area selection');
 
   step = 'save boxes';
