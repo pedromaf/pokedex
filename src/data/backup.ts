@@ -1,18 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { backend } from './backend';
+import { type BackupSummary } from './backend/api';
 import { type Json } from './database.types';
-import { supabase } from './supabase';
 import { clearHistory } from './undo-history';
 
-export type BackupSummary = {
-  saves: number;
-  pokemon: number;
-};
+export type { BackupSummary } from './backend/api';
 
 export async function exportBackup(): Promise<Json> {
-  const { data, error } = await supabase.rpc('export_backup');
-  if (error) throw error;
-  return data;
+  return (await backend.backup.exportBackup()) as Json;
 }
 
 export function readBackup(text: string): { backup: Json; summary: BackupSummary } | null {
@@ -31,11 +27,7 @@ export function readBackup(text: string): { backup: Json; summary: BackupSummary
 export function useImportBackup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (backup: Json): Promise<BackupSummary> => {
-      const { data, error } = await supabase.rpc('import_backup', { backup });
-      if (error) throw error;
-      return data as BackupSummary;
-    },
+    mutationFn: (backup: Json): Promise<BackupSummary> => backend.backup.importBackup(backup),
     onSuccess: () => {
       clearHistory();
       return queryClient.invalidateQueries();

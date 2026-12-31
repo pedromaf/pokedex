@@ -2,9 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 
 import { type DexNumbers, type OriginPokedex, type OriginVersionGroup } from '@/domain/origin';
 
-import { type Enums } from './database.types';
-import { fetchAll } from './fetch-all';
-import { supabase } from './supabase';
+import { selectReferenceRows } from './backend/reference-rows';
+import { type Enums, type Tables } from './database.types';
 
 const ALPHA_VERSION_GROUPS = new Set(['legends-arceus', 'legends-za', 'mega-dimension']);
 
@@ -72,6 +71,8 @@ export type ReferenceData = {
   formOrder: (formId: number) => number;
 };
 
+type Row<T extends Parameters<typeof selectReferenceRows>[0], K extends keyof Tables<T>> = Pick<Tables<T>, K>;
+
 async function fetchReferenceData(): Promise<ReferenceData> {
   const [
     speciesRows,
@@ -85,77 +86,108 @@ async function fetchReferenceData(): Promise<ReferenceData> {
     gameFormGroupRows,
     gameBallRows,
   ] = await Promise.all([
-    fetchAll((from, to) =>
-      supabase
-        .from('species')
-        .select('id, slug, name, generation_id, gender_rate')
-        .order('id')
-        .range(from, to),
+    selectReferenceRows<Row<'species', 'id' | 'slug' | 'name' | 'generation_id' | 'gender_rate'>>(
+      'species',
+      ['id', 'slug', 'name', 'generation_id', 'gender_rate'],
+      { order: ['id'] },
     ),
-    fetchAll((from, to) =>
-      supabase
-        .from('forms')
-        .select(
-          'id, species_id, slug, name, form_name, kind, gender, is_default, is_storable, shiny_available, introduced_in_version_group_id, sort_order',
-        )
-        .order('id')
-        .range(from, to),
+    selectReferenceRows<
+      Row<
+        'forms',
+        | 'id'
+        | 'species_id'
+        | 'slug'
+        | 'name'
+        | 'form_name'
+        | 'kind'
+        | 'gender'
+        | 'is_default'
+        | 'is_storable'
+        | 'shiny_available'
+        | 'introduced_in_version_group_id'
+        | 'sort_order'
+      >
+    >(
+      'forms',
+      [
+        'id',
+        'species_id',
+        'slug',
+        'name',
+        'form_name',
+        'kind',
+        'gender',
+        'is_default',
+        'is_storable',
+        'shiny_available',
+        'introduced_in_version_group_id',
+        'sort_order',
+      ],
+      { order: ['id'] },
     ),
-    fetchAll((from, to) =>
-      supabase
-        .from('version_groups')
-        .select(
-          'id, slug, name, short_name, generation_id, bank_compatible, substitute_ball_id, supports_saves',
-        )
-        .order('id')
-        .range(from, to),
+    selectReferenceRows<
+      Row<
+        'version_groups',
+        | 'id'
+        | 'slug'
+        | 'name'
+        | 'short_name'
+        | 'generation_id'
+        | 'bank_compatible'
+        | 'substitute_ball_id'
+        | 'supports_saves'
+      >
+    >(
+      'version_groups',
+      [
+        'id',
+        'slug',
+        'name',
+        'short_name',
+        'generation_id',
+        'bank_compatible',
+        'substitute_ball_id',
+        'supports_saves',
+      ],
+      { order: ['id'] },
     ),
-    fetchAll((from, to) =>
-      supabase
-        .from('games')
-        .select('id, slug, name, version_group_id, sort_order, platform, supports_saves')
-        .order('id')
-        .range(from, to),
+    selectReferenceRows<
+      Row<'games', 'id' | 'slug' | 'name' | 'version_group_id' | 'sort_order' | 'platform' | 'supports_saves'>
+    >('games', ['id', 'slug', 'name', 'version_group_id', 'sort_order', 'platform', 'supports_saves'], {
+      order: ['id'],
+    }),
+    selectReferenceRows<Row<'balls', 'id' | 'slug' | 'name' | 'is_hisuian' | 'sort_order'>>(
+      'balls',
+      ['id', 'slug', 'name', 'is_hisuian', 'sort_order'],
+      { order: ['sort_order'] },
     ),
-    fetchAll((from, to) =>
-      supabase
-        .from('balls')
-        .select('id, slug, name, is_hisuian, sort_order')
-        .order('sort_order')
-        .range(from, to),
+    selectReferenceRows<
+      Row<
+        'pokedexes',
+        'id' | 'name' | 'short_name' | 'version_group_id' | 'dlc_version_group_id' | 'sort_order'
+      >
+    >('pokedexes', ['id', 'name', 'short_name', 'version_group_id', 'dlc_version_group_id', 'sort_order'], {
+      order: ['id'],
+    }),
+    selectReferenceRows<Row<'pokedex_entries', 'pokedex_id' | 'species_id' | 'entry_number'>>(
+      'pokedex_entries',
+      ['pokedex_id', 'species_id', 'entry_number'],
+      { order: ['pokedex_id', 'species_id'] },
     ),
-    fetchAll((from, to) =>
-      supabase
-        .from('pokedexes')
-        .select('id, name, short_name, version_group_id, dlc_version_group_id, sort_order')
-        .order('id')
-        .range(from, to),
+    selectReferenceRows<Row<'form_version_groups', 'form_id' | 'version_group_ids'>>(
+      'form_version_groups',
+      ['form_id', 'version_group_ids'],
+      { order: ['form_id'] },
     ),
-    fetchAll((from, to) =>
-      supabase
-        .from('pokedex_entries')
-        .select('pokedex_id, species_id, entry_number')
-        .order('pokedex_id')
-        .order('species_id')
-        .range(from, to),
+    selectReferenceRows<Row<'form_game_groups', 'form_id' | 'version_group_ids'>>(
+      'form_game_groups',
+      ['form_id', 'version_group_ids'],
+      { order: ['form_id'] },
     ),
-    fetchAll((from, to) =>
-      supabase
-        .from('form_version_groups')
-        .select('form_id, version_group_ids')
-        .order('form_id')
-        .range(from, to),
-    ),
-    fetchAll((from, to) =>
-      supabase.from('form_game_groups').select('form_id, version_group_ids').order('form_id').range(from, to),
-    ),
-    fetchAll((from, to) =>
-      supabase
-        .from('game_balls')
-        .select('version_group_id, ball_id')
-        .order('version_group_id')
-        .order('ball_id')
-        .range(from, to),
+    selectReferenceRows<Row<'game_balls', 'version_group_id' | 'ball_id'>>(
+      'game_balls',
+      ['version_group_id', 'ball_id'],
+      { order: ['version_group_id', 'ball_id'] },
     ),
   ]);
 

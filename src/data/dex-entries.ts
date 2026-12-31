@@ -3,28 +3,23 @@ import { useMemo } from 'react';
 
 import { combineDexEntries, type DexEntry, type EntryFormRow, groupFormsBySpecies } from '@/domain/dex';
 
-import { fetchAll } from './fetch-all';
+import { selectReferenceRows } from './backend/reference-rows';
 import { useReferenceData } from './reference';
-import { supabase } from './supabase';
 
 async function fetchEntryRows(pokedexId: number): Promise<EntryFormRow[]> {
   const [entries, entryForms] = await Promise.all([
-    fetchAll((from, to) =>
-      supabase
-        .from('pokedex_entries')
-        .select('species_id, entry_number')
-        .eq('pokedex_id', pokedexId)
-        .order('entry_number')
-        .range(from, to),
+    selectReferenceRows<{ species_id: number; entry_number: number }>(
+      'pokedex_entries',
+      ['species_id', 'entry_number'],
+      { eq: { pokedex_id: pokedexId }, order: ['entry_number'] },
     ),
-    fetchAll((from, to) =>
-      supabase
-        .from('pokedex_entry_forms')
-        .select('species_id, form_id')
-        .eq('pokedex_id', pokedexId)
-        .order('species_id')
-        .order('form_id')
-        .range(from, to),
+    selectReferenceRows<{ species_id: number; form_id: number }>(
+      'pokedex_entry_forms',
+      ['species_id', 'form_id'],
+      {
+        eq: { pokedex_id: pokedexId },
+        order: ['species_id', 'form_id'],
+      },
     ),
   ]);
   const numbers = new Map(entries.map((row) => [row.species_id, row.entry_number]));

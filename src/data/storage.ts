@@ -2,130 +2,31 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { type BoxScope, historyScopeFor } from '@/domain/box-workspace';
 import { applyGroupPlacements, type GroupPlacement } from '@/domain/group-move';
-import { saveName } from '@/domain/game-limits';
 import { applyMove, type SlotRef } from '@/domain/layout';
-import { type Connection, connectionOfPlatform, type StorageKind, type StorageRef } from '@/domain/transfer';
+import { type Connection } from '@/domain/transfer';
 import { orderChanges, positionChanges } from '@/domain/undo';
 
-import { type TablesUpdate } from './database.types';
-import { fetchAll } from './fetch-all';
-import { type FormGender } from './reference';
-import { supabase } from './supabase';
+import { backend } from './backend';
+import { type CreatePokemonInput, type OwnedPokemon, type PokemonDetails, type Storage } from './backend/api';
 import { saveProgressPrefix } from './saves';
 import { getFocusedScope, recordHistory } from './undo-history';
 
 export const BOX_NAME_MAX_LENGTH = 16;
 
-export type Box = {
-  id: string;
-  position: number;
-  defaultNumber: number;
-  name: string | null;
-};
-
-export type StorageSave = {
-  id: string;
-  name: string;
-  gameId: number;
-  gameSlug: string;
-  gameName: string;
-  trainerName: string;
-  trainerId: string;
-};
-
-export type Storage = StorageRef & {
-  slotsPerBox: number;
-  layoutVersion: number;
-  boxes: Box[];
-  save: StorageSave | null;
-};
-
-export type OwnedPokemon = {
-  id: string;
-  formId: number;
-  gender: FormGender | null;
-  isShiny: boolean;
-  level: number | null;
-  isAlpha: boolean;
-  hasGigantamax: boolean;
-  ballId: number | null;
-  originGameId: number | null;
-  originPokedexId: number | null;
-  originDexNational: boolean;
-  otName: string | null;
-  otId: string | null;
-  nickname: string | null;
-  notes: string | null;
-  countsForLivingDex: boolean;
-  reachedHome: boolean;
-  boxId: string | null;
-  slot: number | null;
-};
-
-export type PokemonDetails = Omit<OwnedPokemon, 'id' | 'reachedHome' | 'boxId' | 'slot'>;
+export type {
+  Box,
+  CreatePokemonInput,
+  OwnedPokemon,
+  PokemonDetails,
+  Storage,
+  StorageSave,
+} from './backend/api';
 
 export const storagesKey = ['storages'] as const;
 export const pokemonKey = ['owned-pokemon'] as const;
 
-const KIND_ORDER: Record<StorageKind, number> = { home: 0, bank: 1, save: 2 };
-
-async function fetchStorages(): Promise<Storage[]> {
-  const [storages, saves, boxes] = await Promise.all([
-    supabase.from('storages').select('id, kind, slots_per_box, layout_version, save_id'),
-    supabase
-      .from('saves')
-      .select('id, name, trainer_name, trainer_id, game_id, games(slug, name, platform, receives_transfers)'),
-    fetchAll((from, to) =>
-      supabase
-        .from('boxes')
-        .select('id, storage_id, position, default_number, name')
-        .order('position')
-        .range(from, to),
-    ),
-  ]);
-  if (storages.error) throw storages.error;
-  if (saves.error) throw saves.error;
-  const savesById = new Map(saves.data.map((save) => [save.id, save]));
-  return storages.data
-    .flatMap((row): Storage[] => {
-      const save = row.save_id ? savesById.get(row.save_id) : undefined;
-      if (row.kind === 'save' && !save?.games) return [];
-      return [
-        {
-          id: row.id,
-          kind: row.kind,
-          connection: save?.games ? connectionOfPlatform(save.games.platform) : null,
-          receives: save?.games ? save.games.receives_transfers : true,
-          slotsPerBox: row.slots_per_box,
-          layoutVersion: row.layout_version,
-          save:
-            save && save.games
-              ? {
-                  id: save.id,
-                  name: save.name ?? saveName(save.trainer_name, save.trainer_id),
-                  gameId: save.game_id,
-                  gameSlug: save.games.slug,
-                  gameName: save.games.name,
-                  trainerName: save.trainer_name,
-                  trainerId: save.trainer_id,
-                }
-              : null,
-          boxes: boxes
-            .filter((box) => box.storage_id === row.id)
-            .map((box) => ({
-              id: box.id,
-              position: box.position,
-              defaultNumber: box.default_number,
-              name: box.name,
-            })),
-        },
-      ];
-    })
-    .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
-}
-
 export function useStorages() {
-  return useQuery({ queryKey: storagesKey, queryFn: fetchStorages, staleTime: 60_000 });
+  return useQuery({ queryKey: storagesKey, queryFn: () => backend.storage.list(), staleTime: 60_000 });
 }
 
 export type AccountStorage = Storage & { kind: Connection };
@@ -147,84 +48,8 @@ export function homeBoxIds(storages: readonly Storage[]): Set<string> {
   );
 }
 
-const pokemonColumns =
-  'id, form_id, gender, is_shiny, level, is_alpha, has_gigantamax, ball_id, origin_game_id, origin_pokedex_id, origin_dex_national, ot_name, ot_id, nickname, notes, counts_for_living_dex, reached_home, box_id, slot_index';
-
-type PokemonRow = {
-  id: string;
-  form_id: number;
-  gender: FormGender | null;
-  is_shiny: boolean;
-  level: number | null;
-  is_alpha: boolean;
-  has_gigantamax: boolean;
-  ball_id: number | null;
-  origin_game_id: number | null;
-  origin_pokedex_id: number | null;
-  origin_dex_national: boolean;
-  ot_name: string | null;
-  ot_id: string | null;
-  nickname: string | null;
-  notes: string | null;
-  counts_for_living_dex: boolean;
-  reached_home: boolean;
-  box_id: string | null;
-  slot_index: number | null;
-};
-
-function toPokemon(row: PokemonRow): OwnedPokemon {
-  return {
-    id: row.id,
-    formId: row.form_id,
-    gender: row.gender,
-    isShiny: row.is_shiny,
-    level: row.level,
-    isAlpha: row.is_alpha,
-    hasGigantamax: row.has_gigantamax,
-    ballId: row.ball_id,
-    originGameId: row.origin_game_id,
-    originPokedexId: row.origin_pokedex_id,
-    originDexNational: row.origin_dex_national,
-    otName: row.ot_name,
-    otId: row.ot_id,
-    nickname: row.nickname,
-    notes: row.notes,
-    countsForLivingDex: row.counts_for_living_dex,
-    reachedHome: row.reached_home,
-    boxId: row.box_id,
-    slot: row.slot_index,
-  };
-}
-
-export function toDetailColumns(details: Partial<PokemonDetails>): TablesUpdate<'owned_pokemon'> {
-  const columns: TablesUpdate<'owned_pokemon'> = {};
-  if (details.formId !== undefined) columns.form_id = details.formId;
-  if (details.gender !== undefined) columns.gender = details.gender;
-  if (details.isShiny !== undefined) columns.is_shiny = details.isShiny;
-  if (details.level !== undefined) columns.level = details.level;
-  if (details.isAlpha !== undefined) columns.is_alpha = details.isAlpha;
-  if (details.hasGigantamax !== undefined) columns.has_gigantamax = details.hasGigantamax;
-  if (details.ballId !== undefined) columns.ball_id = details.ballId;
-  if (details.originGameId !== undefined) columns.origin_game_id = details.originGameId;
-  if (details.originPokedexId !== undefined) columns.origin_pokedex_id = details.originPokedexId;
-  if (details.originDexNational !== undefined) columns.origin_dex_national = details.originDexNational;
-  if (details.otName !== undefined) columns.ot_name = details.otName;
-  if (details.otId !== undefined) columns.ot_id = details.otId;
-  if (details.nickname !== undefined) columns.nickname = details.nickname;
-  if (details.notes !== undefined) columns.notes = details.notes;
-  if (details.countsForLivingDex !== undefined) columns.counts_for_living_dex = details.countsForLivingDex;
-  return columns;
-}
-
-async function fetchPokemon(): Promise<OwnedPokemon[]> {
-  const rows = await fetchAll((from, to) =>
-    supabase.from('owned_pokemon').select(pokemonColumns).order('id').range(from, to),
-  );
-  return rows.map(toPokemon);
-}
-
 export function useOwnedPokemon() {
-  return useQuery({ queryKey: pokemonKey, queryFn: fetchPokemon });
+  return useQuery({ queryKey: pokemonKey, queryFn: () => backend.storage.pokemon() });
 }
 
 export function historyScopeOf(
@@ -292,16 +117,7 @@ export function useMovePokemon() {
   const optimistic = useOptimisticPokemon();
   return useMutation({
     scope: { id: 'boxes' },
-    mutationFn: async ({ pokemonId, target }: MoveInput) => {
-      const { error } = target
-        ? await supabase.rpc('move_pokemon', {
-            pokemon_id: pokemonId,
-            target_box_id: target.boxId,
-            target_slot: target.slot,
-          })
-        : await supabase.from('owned_pokemon').update({ box_id: null, slot_index: null }).eq('id', pokemonId);
-      if (error) throw error;
-    },
+    mutationFn: ({ pokemonId, target }: MoveInput) => backend.storage.move(pokemonId, target),
     onMutate: ({ pokemonId, target }: MoveInput) =>
       optimistic.snapshot((current) => applyMove(current, pokemonId, target)),
     onSuccess: (_data, _input, context) => recordPositions(optimistic.queryClient, context),
@@ -319,10 +135,7 @@ export function useMovePokemonGroup() {
   const optimistic = useOptimisticPokemon();
   return useMutation({
     scope: { id: 'boxes' },
-    mutationFn: async ({ boxId, placements }: GroupMoveInput) => {
-      const { error } = await supabase.rpc('move_pokemon_group', { target_box_id: boxId, placements });
-      if (error) throw error;
-    },
+    mutationFn: ({ boxId, placements }: GroupMoveInput) => backend.storage.moveGroup(boxId, placements),
     onMutate: ({ boxId, placements }: GroupMoveInput) =>
       optimistic.snapshot((current) => applyGroupPlacements(current, boxId, placements)),
     onSuccess: (_data, _input, context) => recordPositions(optimistic.queryClient, context),
@@ -331,29 +144,11 @@ export function useMovePokemonGroup() {
   });
 }
 
-type CreateInput = Partial<PokemonDetails> & {
-  formId: number;
-  target: SlotRef | null;
-};
-
 export function useCreatePokemon() {
   const optimistic = useOptimisticPokemon();
   return useMutation({
     scope: { id: 'boxes' },
-    mutationFn: async ({ target, ...details }: CreateInput) => {
-      const { data, error } = await supabase
-        .from('owned_pokemon')
-        .insert({
-          ...toDetailColumns(details),
-          form_id: details.formId,
-          box_id: target?.boxId ?? null,
-          slot_index: target?.slot ?? null,
-        })
-        .select(pokemonColumns)
-        .single();
-      if (error) throw error;
-      return toPokemon(data);
-    },
+    mutationFn: (input: CreatePokemonInput) => backend.storage.create(input),
     onSuccess: (created) => {
       optimistic.queryClient.setQueryData<OwnedPokemon[]>(pokemonKey, (current) => [
         ...(current ?? []),
@@ -372,10 +167,8 @@ export function useUpdatePokemon() {
   const optimistic = useOptimisticPokemon();
   return useMutation({
     scope: { id: 'boxes' },
-    mutationFn: async ({ id, ...details }: Partial<PokemonDetails> & { id: string }) => {
-      const { error } = await supabase.from('owned_pokemon').update(toDetailColumns(details)).eq('id', id);
-      if (error) throw error;
-    },
+    mutationFn: ({ id, ...details }: Partial<PokemonDetails> & { id: string }) =>
+      backend.storage.update(id, details),
     onMutate: ({ id, ...details }) =>
       optimistic.snapshot((current) =>
         current.map((entry) => (entry.id === id ? { ...entry, ...details } : entry)),
@@ -405,10 +198,7 @@ export function useDeletePokemon() {
   const optimistic = useOptimisticPokemon();
   return useMutation({
     scope: { id: 'boxes' },
-    mutationFn: async (ids: string | string[]) => {
-      const { error } = await supabase.from('owned_pokemon').delete().in('id', [ids].flat());
-      if (error) throw error;
-    },
+    mutationFn: (ids: string | string[]) => backend.storage.remove([ids].flat()),
     onMutate: (ids) => {
       const removed = new Set([ids].flat());
       return optimistic.snapshot((current) => current.filter((entry) => !removed.has(entry.id)));
@@ -433,10 +223,8 @@ export function useDeletePokemon() {
 export function useRenameBox() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ boxId, name }: { boxId: string; name: string | null }) => {
-      const { error } = await supabase.from('boxes').update({ name }).eq('id', boxId);
-      if (error) throw error;
-    },
+    mutationFn: ({ boxId, name }: { boxId: string; name: string | null }) =>
+      backend.storage.renameBox(boxId, name),
     onMutate: ({ boxId }) => {
       const box = queryClient
         .getQueryData<Storage[]>(storagesKey)
@@ -461,13 +249,8 @@ export function useSetBoxOrder() {
   const queryClient = useQueryClient();
   return useMutation({
     scope: { id: 'boxes' },
-    mutationFn: async ({ storageId, boxIds }: { storageId: string; boxIds: string[] }) => {
-      const { error } = await supabase.rpc('set_box_order', {
-        target_storage_id: storageId,
-        box_ids: boxIds,
-      });
-      if (error) throw error;
-    },
+    mutationFn: ({ storageId, boxIds }: { storageId: string; boxIds: string[] }) =>
+      backend.storage.setBoxOrder(storageId, boxIds),
     onMutate: async ({ storageId, boxIds }) => {
       await queryClient.cancelQueries({ queryKey: storagesKey });
       const previous = queryClient.getQueryData<Storage[]>(storagesKey);
@@ -499,11 +282,8 @@ export function useSetBoxOrder() {
   });
 }
 
-export async function findFirstFreeSlot(kind: Connection): Promise<SlotRef | null> {
-  const { data, error } = await supabase.rpc('first_free_slot', { storage: kind });
-  if (error) throw error;
-  const row = data[0];
-  return row ? { boxId: row.box_id, slot: row.slot_index } : null;
+export function findFirstFreeSlot(kind: Connection): Promise<SlotRef | null> {
+  return backend.storage.firstFreeSlot(kind);
 }
 
 export function errorHint(error: unknown): string | null {
@@ -511,14 +291,4 @@ export function errorHint(error: unknown): string | null {
     return error.hint;
   }
   return null;
-}
-
-export function toInsertRow(pokemon: OwnedPokemon) {
-  return {
-    ...toDetailColumns(pokemon),
-    id: pokemon.id,
-    form_id: pokemon.formId,
-    box_id: pokemon.boxId,
-    slot_index: pokemon.slot,
-  };
 }

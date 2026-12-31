@@ -2,24 +2,53 @@ import { useQuery } from '@tanstack/react-query';
 
 import { buildCatalog, type CatalogGroup } from '@/domain/catalog';
 
-import { supabase } from './supabase';
+import { selectReferenceRows } from './backend/reference-rows';
+import { type Tables } from './database.types';
+
+const VERSION_GROUP_COLUMNS = [
+  'id',
+  'slug',
+  'name',
+  'generation_id',
+  'sort_order',
+  'supports_saves',
+] as const;
+const GAME_COLUMNS = [
+  'id',
+  'slug',
+  'name',
+  'version_group_id',
+  'sort_order',
+  'platform',
+  'box_count',
+  'slots_per_box',
+  'receives_transfers',
+  'supports_saves',
+] as const;
+const POKEDEX_COLUMNS = [
+  'id',
+  'slug',
+  'name',
+  'version_group_id',
+  'dlc_version_group_id',
+  'sort_order',
+] as const;
 
 async function fetchCatalog(): Promise<CatalogGroup[]> {
   const [versionGroups, games, pokedexes] = await Promise.all([
-    supabase.from('version_groups').select('id, slug, name, generation_id, sort_order, supports_saves'),
-    supabase
-      .from('games')
-      .select(
-        'id, slug, name, version_group_id, sort_order, platform, box_count, slots_per_box, receives_transfers, supports_saves',
-      ),
-    supabase.from('pokedexes').select('id, slug, name, version_group_id, dlc_version_group_id, sort_order'),
+    selectReferenceRows<Pick<Tables<'version_groups'>, (typeof VERSION_GROUP_COLUMNS)[number]>>(
+      'version_groups',
+      VERSION_GROUP_COLUMNS,
+    ),
+    selectReferenceRows<Pick<Tables<'games'>, (typeof GAME_COLUMNS)[number]>>('games', GAME_COLUMNS),
+    selectReferenceRows<Pick<Tables<'pokedexes'>, (typeof POKEDEX_COLUMNS)[number]>>(
+      'pokedexes',
+      POKEDEX_COLUMNS,
+    ),
   ]);
-  for (const result of [versionGroups, games, pokedexes]) {
-    if (result.error) throw result.error;
-  }
 
   return buildCatalog(
-    (versionGroups.data ?? []).map((row) => ({
+    versionGroups.map((row) => ({
       id: row.id,
       slug: row.slug,
       name: row.name,
@@ -27,7 +56,7 @@ async function fetchCatalog(): Promise<CatalogGroup[]> {
       sortOrder: row.sort_order,
       supportsSaves: row.supports_saves,
     })),
-    (games.data ?? []).map((row) => ({
+    games.map((row) => ({
       id: row.id,
       slug: row.slug,
       name: row.name,
@@ -39,7 +68,7 @@ async function fetchCatalog(): Promise<CatalogGroup[]> {
       receivesTransfers: row.receives_transfers,
       supportsSaves: row.supports_saves,
     })),
-    (pokedexes.data ?? []).map((row) => ({
+    pokedexes.map((row) => ({
       id: row.id,
       slug: row.slug,
       name: row.name,

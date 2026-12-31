@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { type DexEntry } from '@/domain/dex';
 
-import { supabase } from './supabase';
+import { selectReferenceRows } from './backend/reference-rows';
 
 export type MegaDex = {
   entries: DexEntry[];
@@ -10,11 +10,11 @@ export type MegaDex = {
 };
 
 async function fetchMegaDex(): Promise<MegaDex> {
-  const { data, error } = await supabase
-    .from('mega_dex_entries')
-    .select('sort_order, form_id, stone_slug')
-    .order('sort_order');
-  if (error) throw error;
+  const data = await selectReferenceRows<{ sort_order: number; form_id: number; stone_slug: string | null }>(
+    'mega_dex_entries',
+    ['sort_order', 'form_id', 'stone_slug'],
+    { order: ['sort_order'] },
+  );
   return {
     entries: data.map((row) => ({
       speciesId: row.form_id,
