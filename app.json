@@ -39,6 +39,13 @@
       "expo-audio",
       "expo-sharing",
       [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false,
+          "style": "light"
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {
