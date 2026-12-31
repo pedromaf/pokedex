@@ -101,6 +101,8 @@ export type TransferSession = {
 
 export type BackupSummary = { saves: number; pokemon: number };
 
+export type HomeRegistration = { id: string; formId: number; isShiny: boolean; originGameId: number | null };
+
 export type Backend = {
   storage: {
     list(): Promise<Storage[]>;
@@ -124,6 +126,10 @@ export type Backend = {
     remove(id: string): Promise<void>;
     progress(saveId: string, list: ProgressList): Promise<ProgressMap>;
     setProgress(saveId: string, list: ProgressList, changes: ProgressChange[]): Promise<void>;
+  };
+  homeRegistry: {
+    list(): Promise<HomeRegistration[]>;
+    remove(ids: string[]): Promise<void>;
   };
   livingDex: {
     settings(): Promise<LivingDexSettings | null>;

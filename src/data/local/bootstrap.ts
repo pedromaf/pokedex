@@ -55,6 +55,7 @@ export async function eraseUserData(context: LocalContext): Promise<void> {
       'transfer_sessions',
       'layout_drafts',
       'owned_pokemon',
+      'home_registrations',
       'saves',
       'storages',
       'living_dex_settings',

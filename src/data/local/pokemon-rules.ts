@@ -3,6 +3,7 @@ import { LETS_GO_GROUP } from '../../domain/transfer';
 import { type LocalContext } from './context';
 import { rule } from './errors';
 import { gameInfo } from './games';
+import { registerHome } from './home-registry';
 import { bool, placeholders, type Sql, type SqlValue } from './sql';
 
 export type PokemonRow = {
@@ -428,6 +429,7 @@ export async function writePokemon(
     await bumpLayoutVersion(sql, [old.box_id, row.box_id]);
   }
   await markSaveDex(sql, context, old, row, touched);
+  await registerHome(sql, context, old, row);
   return row;
 }
 
