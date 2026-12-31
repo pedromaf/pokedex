@@ -52,6 +52,7 @@ export function ModalCard({
   overlay,
 }: ModalCardProps) {
   const { wide } = useModalLayout();
+  const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const sheet = !wide && size !== 'sm';
   const rise = useSharedValue(sheet ? 1 : 0);
@@ -62,7 +63,7 @@ export function ModalCard({
     rise.set(withTiming(0, { duration: SHEET_OPEN_MS, easing: Easing.out(Easing.cubic) }));
   }, [visible, sheet, rise]);
 
-  const riseStyle = useAnimatedStyle(() => ({ transform: [{ translateY: `${rise.get() * 100}%` }] }));
+  const riseStyle = useAnimatedStyle(() => ({ transform: [{ translateY: rise.get() * height }] }));
 
   return (
     <Modal
