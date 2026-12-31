@@ -30,6 +30,7 @@ type BoxBoardProps = {
   zoneId: string;
   active: boolean;
   keyboard: boolean;
+  compact: boolean;
   testPrefix: string;
   slotLabel: (pokemon: OwnedPokemon | null, slot: number) => string;
   slotBadge: (pokemon: OwnedPokemon | null) => SlotBadge | null;
@@ -54,6 +55,7 @@ export function BoxBoard({
   zoneId,
   active,
   keyboard,
+  compact,
   testPrefix,
   slotLabel,
   slotBadge,
@@ -218,6 +220,47 @@ export function BoxBoard({
     );
   }
 
+  const meta = (
+    <Text
+      style={[styles.boxMeta, compact && styles.boxMetaCompact]}
+      numberOfLines={1}
+      testID={`${testPrefix}-box-meta`}>
+      {selecting
+        ? t('boxes.selectedPokemon', { count: selectedIds.length })
+        : [
+            storage.save?.gameName,
+            t('boxes.boxPosition', { current: boxIndex + 1, total: boxCount }),
+            `${fill.get(box.id) ?? 0}/${storage.slotsPerBox}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+    </Text>
+  );
+  const toolStyle = compact ? styles.tool : styles.arrow;
+  const tools = (
+    <>
+      <Pressable
+        ref={renameTitleRef}
+        accessibilityRole="button"
+        accessibilityLabel={t('boxes.renameBox')}
+        onPress={() => onRename(box)}
+        style={toolStyle}
+        testID={`${testPrefix}-rename-box`}>
+        <Text style={styles.renameGlyph}>✎</Text>
+      </Pressable>
+      <Pressable
+        ref={selectTitleRef}
+        accessibilityRole="button"
+        accessibilityLabel={t('boxes.selectPokemon')}
+        accessibilityState={{ selected: selecting }}
+        onPress={onToggleSelecting}
+        style={[toolStyle, selecting && styles.toolActive]}
+        testID={`${testPrefix}-select-pokemon`}>
+        <Text style={styles.toolGlyph}>{selecting ? '☑' : '☐'}</Text>
+      </Pressable>
+    </>
+  );
+
   return (
     <View style={[styles.board, { width: slotSize * columns }]} testID={`${testPrefix}-board`}>
       <View style={styles.header}>
@@ -240,41 +283,13 @@ export function BoxBoard({
             {...titleHover.hoverProps}
             style={[styles.boxTitle, titleHover.hovered && styles.boxTitleHovered]}
             testID={`${testPrefix}-box-title`}>
-            <Text style={styles.boxName} numberOfLines={1}>
+            <Text style={[styles.boxName, compact && styles.boxNameCompact]} numberOfLines={1}>
               {boxName(box, t)}
             </Text>
-            <Text style={styles.boxMeta} numberOfLines={1}>
-              {selecting
-                ? t('boxes.selectedPokemon', { count: selectedIds.length })
-                : [
-                    storage.save?.gameName,
-                    t('boxes.boxPosition', { current: boxIndex + 1, total: boxCount }),
-                    `${fill.get(box.id) ?? 0}/${storage.slotsPerBox}`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-            </Text>
+            {compact ? null : meta}
           </Pressable>
         </View>
-        <Pressable
-          ref={renameTitleRef}
-          accessibilityRole="button"
-          accessibilityLabel={t('boxes.renameBox')}
-          onPress={() => onRename(box)}
-          style={styles.arrow}
-          testID={`${testPrefix}-rename-box`}>
-          <Text style={styles.renameGlyph}>✎</Text>
-        </Pressable>
-        <Pressable
-          ref={selectTitleRef}
-          accessibilityRole="button"
-          accessibilityLabel={t('boxes.selectPokemon')}
-          accessibilityState={{ selected: selecting }}
-          onPress={onToggleSelecting}
-          style={[styles.arrow, selecting && styles.toolActive]}
-          testID={`${testPrefix}-select-pokemon`}>
-          <Text style={styles.toolGlyph}>{selecting ? '☑' : '☐'}</Text>
-        </Pressable>
+        {compact ? null : tools}
         <View ref={nextRef} collapsable={false}>
           <Pressable
             ref={nextTitleRef}
@@ -287,6 +302,12 @@ export function BoxBoard({
           </Pressable>
         </View>
       </View>
+      {compact ? (
+        <View style={styles.subheader}>
+          <View style={styles.subheaderMeta}>{meta}</View>
+          {tools}
+        </View>
+      ) : null}
       <View
         ref={gridRef}
         collapsable={false}
@@ -360,6 +381,22 @@ const styles = StyleSheet.create({
   boxTitleHovered: {
     backgroundColor: colors.surfaceRaised,
   },
+  tool: {
+    width: 36,
+    height: 32,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subheader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  subheaderMeta: {
+    flex: 1,
+  },
   toolActive: {
     backgroundColor: colors.sandbox,
   },
@@ -375,6 +412,12 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 16,
     fontWeight: '700',
+  },
+  boxNameCompact: {
+    fontSize: 17,
+  },
+  boxMetaCompact: {
+    fontSize: 13,
   },
   boxMeta: {
     color: colors.textMuted,
