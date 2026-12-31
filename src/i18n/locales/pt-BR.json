@@ -44,7 +44,29 @@
       "signedInAs": "Conectado como",
       "signOut": "Sair",
       "deviceTitle": "Dados neste aparelho",
-      "deviceHint": "Tudo o que você registra fica salvo neste celular e funciona sem internet. Para levar os dados a outro aparelho, use o backup desta tela."
+      "deviceHint": "Tudo o que você registra fica salvo neste celular e funciona sem internet. Para levar os dados a outro aparelho, use o backup desta tela.",
+      "copy": {
+        "title": "Cópia automática",
+        "hint": "Mantenha uma cópia sempre atualizada dos seus dados numa pasta à sua escolha, como Documentos. Ela continua lá mesmo se você desinstalar o app: para recuperar, use Importar backup e escolha pokedex-backup.json.",
+        "off": "Desligada.",
+        "target": "Salvando em {{folder}} a cada alteração.",
+        "saved": "Última cópia: {{date}}.",
+        "failed": "Não foi possível salvar a cópia. Escolha a pasta de novo.",
+        "choose": "Escolher pasta",
+        "change": "Trocar pasta",
+        "now": "Salvar agora",
+        "stop": "Desligar"
+      },
+      "erase": {
+        "title": "Apagar dados",
+        "hint": "Remove todos os saves, Pokémon, marcações na dex e nomes de caixa deste celular.",
+        "action": "Apagar dados deste aparelho",
+        "confirmTitle": "Apagar todos os dados deste aparelho?",
+        "confirm": "Tudo o que foi registrado neste celular será removido. A cópia automática é desligada, e o arquivo que já está na sua pasta é mantido.",
+        "confirmAction": "Apagar",
+        "done": "Os dados deste aparelho foram apagados.",
+        "error": "Não foi possível apagar os dados."
+      }
     },
     "livingDex": {
       "title": "Living Dex",

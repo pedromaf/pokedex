@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import "@/data/device-data";
 import { queryClient } from "@/data/query-client";
 import { localMode } from "@/features/auth/local-mode";
 import { SessionProvider, useSession } from "@/features/auth/session-provider";
