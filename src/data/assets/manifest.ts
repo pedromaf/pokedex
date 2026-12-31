@@ -1,4 +1,4 @@
-import { readSupabaseEnv } from '../supabase-env';
+import { serverUrl } from '../server-url';
 
 export type AssetBucket = 'sprites' | 'cries';
 
@@ -24,7 +24,7 @@ export type AssetManifest = {
 export const MANIFEST_PATH = 'manifest.json';
 
 export function publicAssetUrl(bucket: AssetBucket, path: string): string {
-  return `${readSupabaseEnv().url}/storage/v1/object/public/${bucket}/${path}`;
+  return `${serverUrl()}/storage/v1/object/public/${bucket}/${path}`;
 }
 
 export async function fetchRemoteManifest(): Promise<AssetManifest> {
