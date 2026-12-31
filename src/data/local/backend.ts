@@ -1,5 +1,6 @@
 import type { Backend } from '../backend/api';
 import { type LocalContext } from './context';
+import { applyDraft, createDraft, listDrafts, removeDraft, updateDraft } from './drafts';
 import { readLivingDexSettings, updateLivingDexSettings } from './living-dex';
 import { createSave, listSaves, readProgress, removeSave, setProgress, touchSave, updateSave } from './saves';
 import {
@@ -16,6 +17,7 @@ import {
   setPositions,
   updatePokemon,
 } from './storage';
+import { cancelSession, commitSession, currentSession, startSession, updateSession } from './transfer';
 
 function unavailable(): Promise<never> {
   return Promise.reject(new Error('On-device data is not available yet'));
@@ -53,18 +55,18 @@ export function createLocalBackend(open: () => Promise<LocalContext>): Backend {
     },
     livingDex: { settings: run(readLivingDexSettings), update: run(updateLivingDexSettings) },
     drafts: {
-      list: unavailable,
-      create: unavailable,
-      update: unavailable,
-      remove: unavailable,
-      apply: unavailable,
+      list: run(listDrafts),
+      create: run(createDraft),
+      update: run(updateDraft),
+      remove: run(removeDraft),
+      apply: run(applyDraft),
     },
     transfer: {
-      current: unavailable,
-      start: unavailable,
-      update: unavailable,
-      commit: unavailable,
-      cancel: unavailable,
+      current: run(currentSession),
+      start: run(startSession),
+      update: run(updateSession),
+      commit: run(commitSession),
+      cancel: run(cancelSession),
     },
     backup: { exportBackup: unavailable, importBackup: unavailable },
   };
