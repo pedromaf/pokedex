@@ -4,12 +4,11 @@ import { createClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
 import { type Database } from './database.types';
-import { serverUrl } from './server-url';
 import { readSupabaseEnv } from './supabase-env';
 
-const { publishableKey } = readSupabaseEnv();
+const { url, publishableKey } = readSupabaseEnv();
 
-export const supabase = createClient<Database>(serverUrl(), publishableKey, {
+export const supabase = createClient<Database>(url, publishableKey, {
   auth: {
     storage: localStorage,
     autoRefreshToken: true,
