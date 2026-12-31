@@ -1,8 +1,5 @@
 import { saveName } from '@/domain/game-limits';
 import { connectionOfPlatform, type StorageKind } from '@/domain/transfer';
-import { type BoxRenames, type SessionMove } from '@/domain/transfer-session';
-import { type DraftPlacement } from '@/domain/sandbox';
-
 import { type Json, type Tables, type TablesUpdate } from '../database.types';
 import { fetchAll } from '../fetch-all';
 import { supabase } from '../supabase';
@@ -15,6 +12,7 @@ import {
   type Storage,
   type TransferSession,
 } from './api';
+import { toMoves, toPlacements, toRenames } from './parse';
 
 const KIND_ORDER: Record<StorageKind, number> = { home: 0, bank: 1, save: 2 };
 
@@ -102,40 +100,6 @@ function check(result: { error: unknown }) {
   if (result.error) throw result.error;
 }
 
-function isSlot(value: Json | undefined): value is { box: string; slot: number } {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value) &&
-    typeof value.box === 'string' &&
-    typeof value.slot === 'number'
-  );
-}
-
-export function toMoves(value: Json): SessionMove[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry) => {
-    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return [];
-    if (typeof entry.id !== 'string' || !isSlot(entry.from) || !isSlot(entry.to)) return [];
-    return [
-      {
-        id: entry.id,
-        from: { box: entry.from.box, slot: entry.from.slot },
-        to: { box: entry.to.box, slot: entry.to.slot },
-      },
-    ];
-  });
-}
-
-export function toRenames(value: Json): BoxRenames {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
-  return Object.fromEntries(
-    Object.entries(value).flatMap(([boxId, name]) =>
-      typeof name === 'string' || name === null ? [[boxId, name]] : [],
-    ),
-  );
-}
-
 function toSession(
   row: Pick<Tables<'transfer_sessions'>, 'save_id' | 'storage_id' | 'moves' | 'renames' | 'revision'>,
 ): TransferSession {
@@ -146,11 +110,6 @@ function toSession(
     renames: toRenames(row.renames),
     revision: row.revision,
   };
-}
-
-function isPlacement(value: Json): value is DraftPlacement {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  return typeof value.id === 'string' && typeof value.box === 'string' && typeof value.slot === 'number';
 }
 
 function toDraft(
@@ -165,7 +124,7 @@ function toDraft(
     name: row.name,
     baseLayoutVersion: row.base_layout_version,
     boxOrder: row.box_order,
-    placements: Array.isArray(row.placements) ? row.placements.filter(isPlacement) : [],
+    placements: toPlacements(row.placements),
     updatedAt: row.updated_at,
   };
 }
