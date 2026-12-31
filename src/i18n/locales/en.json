@@ -44,45 +44,7 @@
       "signedInAs": "Signed in as",
       "signOut": "Sign out",
       "deviceTitle": "Data on this device",
-      "deviceHint": "Everything you record is saved on this phone and works without internet. To move your data to another device, use the backup on this screen.",
-      "server": {
-        "label": "Server address",
-        "hint": "Used to download images and sounds. On your home network, use the PC IP with port 54321, for example 192.168.0.10:54321.",
-        "save": "Save",
-        "check": "Test connection",
-        "saved": "Address saved.",
-        "reachable": "Server found. You can download the offline pack now.",
-        "unreachable": "Could not connect. Check the address and that the PC is on the same network.",
-        "invalid": "Invalid address."
-      },
-      "sync": {
-        "title": "Sync with the server",
-        "intro": "Sign in with the same account as the website to exchange data between this device and the server.",
-        "email": "Email",
-        "password": "Password",
-        "signIn": "Sign in",
-        "signInError": "Could not sign in. Check the email, the password and the server address.",
-        "signedInAs": "Signed in as {{email}}",
-        "lastSync": "last synced {{date}}",
-        "compare": "Compare data",
-        "device": "On this device",
-        "server": "On the server",
-        "summary": "Saves: {{saves}} · Pokémon: {{pokemon}} · Dex marks: {{progress}}",
-        "plan": {
-          "nothing": "Both sides are empty. There is nothing to sync.",
-          "upload": "The server is empty. Send the data from this device.",
-          "download": "This device is empty. Download the data from the server.",
-          "choose": "Both sides have data. Choose which one wins: the other side will be replaced."
-        },
-        "upload": "Send to the server",
-        "download": "Download from the server",
-        "confirmTitle": "Replace data?",
-        "confirmUpload": "The server data will be replaced by the data on this device. This cannot be undone.",
-        "confirmDownload": "The data on this device will be replaced by the server data. This cannot be undone.",
-        "confirm": "Replace",
-        "done": "Sync finished.",
-        "error": "Could not sync. Nothing was changed."
-      }
+      "deviceHint": "Everything you record is saved on this phone and works without internet. To move your data to another device, use the backup on this screen."
     },
     "livingDex": {
       "title": "Living Dex",
