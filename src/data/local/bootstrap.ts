@@ -49,6 +49,22 @@ export async function bootstrap(context: LocalContext): Promise<void> {
   });
 }
 
+export async function eraseUserData(context: LocalContext): Promise<void> {
+  await context.db.transaction(async (tx) => {
+    for (const table of [
+      'transfer_sessions',
+      'layout_drafts',
+      'owned_pokemon',
+      'saves',
+      'storages',
+      'living_dex_settings',
+    ]) {
+      await tx.run(`DELETE FROM ${table}`);
+    }
+  });
+  await bootstrap(context);
+}
+
 export async function prepareLocalDatabase(context: LocalContext): Promise<void> {
   await migrate(context.db);
   await bootstrap(context);

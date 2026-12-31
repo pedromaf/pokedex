@@ -2,6 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import { importDatabaseFromAssetAsync, openDatabaseAsync } from 'expo-sqlite';
 
 import { prepareLocalDatabase } from './bootstrap';
+import { notifyLocalChange } from './changes';
 import { type LocalContext } from './context';
 import { expoDatabase } from './expo-database';
 import { REFERENCE_VERSION } from './reference-version';
@@ -24,7 +25,7 @@ async function openContext(): Promise<LocalContext> {
   await raw.runAsync('ATTACH DATABASE ? AS ref', [`${directory}/${REFERENCE_FILE}`]);
 
   const context: LocalContext = {
-    db: expoDatabase(raw),
+    db: expoDatabase(raw, notifyLocalChange),
     newId: () => randomUUID(),
     now: () => new Date().toISOString(),
   };

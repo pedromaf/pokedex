@@ -20,7 +20,7 @@ function wrap(db: SQLiteDatabase): Sql {
   };
 }
 
-export function expoDatabase(db: SQLiteDatabase): Database {
+export function expoDatabase(db: SQLiteDatabase, onCommit: () => void = () => {}): Database {
   const sql = wrap(db);
   let queue: Promise<unknown> = Promise.resolve();
   return {
@@ -31,6 +31,7 @@ export function expoDatabase(db: SQLiteDatabase): Database {
         try {
           const result = await work(sql);
           await db.execAsync('COMMIT');
+          onCommit();
           return result;
         } catch (error) {
           await db.execAsync('ROLLBACK');
