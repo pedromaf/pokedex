@@ -4,6 +4,8 @@ import { createContext, type PropsWithChildren, use, useEffect, useState } from 
 import { queryClient } from '@/data/query-client';
 import { supabase } from '@/data/supabase';
 
+import { localMode } from './local-mode';
+
 type SessionState = {
   session: Session | null;
   isLoading: boolean;
@@ -12,7 +14,7 @@ type SessionState = {
 const SessionContext = createContext<SessionState>({ session: null, isLoading: true });
 
 export function SessionProvider({ children }: PropsWithChildren) {
-  const [state, setState] = useState<SessionState>({ session: null, isLoading: true });
+  const [state, setState] = useState<SessionState>({ session: null, isLoading: !localMode });
 
   useEffect(() => {
     const {
