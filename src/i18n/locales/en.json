@@ -277,6 +277,8 @@
       "registered": "Registered",
       "stored": "Stored"
     },
+    "searchForm": "Show in boxes",
+    "searchSpecies": "Search every copy in the boxes",
     "boxed": {
       "in": "Stored in this save's boxes",
       "out": "Not in this save's boxes"

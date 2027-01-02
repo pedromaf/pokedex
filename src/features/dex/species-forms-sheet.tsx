@@ -33,6 +33,8 @@ type SheetProps = {
   onChange: (formId: number, progress: FormProgress | null) => void;
   onCatchAll: (formIds: number[]) => void;
   onClose: () => void;
+  onSearchSpecies?: (speciesId: number) => void;
+  onSearchForm?: (formId: number) => void;
 };
 
 type StatusOption = DexStatus | 'none';
@@ -47,6 +49,8 @@ export function SpeciesFormsSheet({
   onChange,
   onCatchAll,
   onClose,
+  onSearchSpecies,
+  onSearchForm,
 }: SheetProps) {
   const { t } = useTranslation();
   const { wide } = useModalLayout();
@@ -86,6 +90,16 @@ export function SpeciesFormsSheet({
                 />
               </View>
             ) : null}
+            {onSearchSpecies ? (
+              <View style={styles.bulk}>
+                <Button
+                  label={t('dex.searchSpecies')}
+                  variant="secondary"
+                  onPress={() => onSearchSpecies(entry.speciesId)}
+                  testID="species-forms-search-species"
+                />
+              </View>
+            ) : null}
           </ModalHeader>
           <AutoCry formId={entry.formIds[0]} />
           <ModalBody contentContainerStyle={wide && entry.formIds.length > 1 && styles.grid}>
@@ -100,6 +114,7 @@ export function SpeciesFormsSheet({
                     mode={mode}
                     readOnly={readOnly}
                     onChange={(next) => onChange(formId, next)}
+                    onSearch={onSearchForm ? () => onSearchForm(formId) : undefined}
                   />
                 </View>
               );
@@ -128,9 +143,10 @@ type FormRowProps = {
   mode: DexMode;
   readOnly: boolean;
   onChange: (progress: FormProgress | null) => void;
+  onSearch?: () => void;
 };
 
-function FormRow({ form, progress, mode, readOnly, onChange }: FormRowProps) {
+function FormRow({ form, progress, mode, readOnly, onChange, onSearch }: FormRowProps) {
   const { t } = useTranslation();
   const { play } = useCry(form.id);
   const status: StatusOption = modeStatus(progress, mode) ?? 'none';
@@ -158,6 +174,14 @@ function FormRow({ form, progress, mode, readOnly, onChange }: FormRowProps) {
           />
         )}
       </View>
+      {readOnly && status === 'caught' && onSearch ? (
+        <Button
+          label={t('dex.searchForm')}
+          variant="secondary"
+          onPress={onSearch}
+          testID={`form-search-${form.id}`}
+        />
+      ) : null}
     </View>
   );
 }
