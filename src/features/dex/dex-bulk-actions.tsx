@@ -15,7 +15,7 @@ import {
   type FormChange,
   type ProgressMap,
 } from '@/domain/dex';
-import { colors, radius } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 type DexBulkActionsProps = {
   entries: readonly DexEntry[];
@@ -24,11 +24,16 @@ type DexBulkActionsProps = {
   onApply: (changes: FormChange[]) => void;
 };
 
-const icons: Record<BulkAction, { icon: 'eye' | 'pokeball'; badge: 'plus' | 'minus' }> = {
-  markSeen: { icon: 'eye', badge: 'plus' },
-  unmarkSeen: { icon: 'eye', badge: 'minus' },
-  markCaught: { icon: 'pokeball', badge: 'plus' },
-  unmarkCaught: { icon: 'pokeball', badge: 'minus' },
+const groups: { icon: 'eye-outline' | 'pokeball'; tint: string; actions: [BulkAction, BulkAction] }[] = [
+  { icon: 'eye-outline', tint: colors.textMuted, actions: ['markSeen', 'unmarkSeen'] },
+  { icon: 'pokeball', tint: colors.caught, actions: ['markCaught', 'unmarkCaught'] },
+];
+
+const glyphs: Record<BulkAction, 'plus' | 'minus'> = {
+  markSeen: 'plus',
+  unmarkSeen: 'minus',
+  markCaught: 'plus',
+  unmarkCaught: 'minus',
 };
 
 export function DexBulkActions({ entries, progress, mode, onApply }: DexBulkActionsProps) {
@@ -40,18 +45,28 @@ export function DexBulkActions({ entries, progress, mode, onApply }: DexBulkActi
 
   return (
     <View style={styles.row}>
-      {BULK_ACTIONS.map((action, index) => (
-        <BulkButton
-          key={action}
-          action={action}
-          label={t('dex.bulk.button', {
-            action: t(`dex.bulk.actions.${action}`),
-            count: results[index].species,
-            list,
+      {groups.map((group) => (
+        <View key={group.icon} style={styles.group}>
+          <View style={styles.groupIcon}>
+            <MaterialCommunityIcons name={group.icon} size={18} color={group.tint} />
+          </View>
+          {group.actions.map((action) => {
+            const result = results[BULK_ACTIONS.indexOf(action)];
+            return (
+              <BulkButton
+                key={action}
+                action={action}
+                label={t('dex.bulk.button', {
+                  action: t(`dex.bulk.actions.${action}`),
+                  count: result.species,
+                  list,
+                })}
+                disabled={result.species === 0}
+                onPress={() => setPending(action)}
+              />
+            );
           })}
-          disabled={results[index].species === 0}
-          onPress={() => setPending(action)}
-        />
+        </View>
       ))}
       <ConfirmDialog
         visible={pendingResult !== null}
@@ -82,7 +97,6 @@ type BulkButtonProps = {
 function BulkButton({ action, label, disabled, onPress }: BulkButtonProps) {
   const ref = useWebTitle(label);
   const { hovered, hoverProps } = useHover();
-  const { icon, badge } = icons[action];
   const color = disabled ? colors.textMuted : colors.text;
 
   return (
@@ -101,12 +115,7 @@ function BulkButton({ action, label, disabled, onPress }: BulkButtonProps) {
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}>
-      <View style={styles.icon}>
-        <MaterialCommunityIcons name={icon} size={17} color={color} />
-        <View style={styles.badge}>
-          <MaterialCommunityIcons name={badge} size={9} color={color} />
-        </View>
-      </View>
+      <MaterialCommunityIcons name={glyphs[action]} size={18} color={color} />
     </Pressable>
   );
 }
@@ -114,44 +123,39 @@ function BulkButton({ action, label, disabled, onPress }: BulkButtonProps) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: 6,
+    gap: spacing.sm,
   },
-  button: {
-    width: 36,
-    height: 36,
+  group: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    height: 36,
     borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     backgroundColor: colors.surfaceRaised,
+    overflow: 'hidden',
+  },
+  groupIcon: {
+    width: 30,
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: colors.border,
+  },
+  button: {
+    width: 34,
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   hovered: {
-    borderColor: colors.textMuted,
+    backgroundColor: colors.hover,
   },
   disabled: {
-    opacity: 0.4,
+    opacity: 0.35,
   },
   pressed: {
     opacity: 0.7,
-  },
-  icon: {
-    width: 24,
-    height: 22,
-    alignItems: 'flex-start',
-    justifyContent: 'flex-start',
-  },
-  badge: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
   },
 });
