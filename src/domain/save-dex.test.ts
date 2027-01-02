@@ -20,7 +20,7 @@ const ids = (list: { id: string }[]) => list.map((entry) => entry.id);
 
 describe('countedInSaveDex', () => {
   it('counts Pokémon from other games when allowed', () => {
-    expect(ids(countedInSaveDex(all, paldea, { otherGames: true }, sameGame))).toEqual([
+    expect(ids(countedInSaveDex(all, paldea, { otherGames: true, everyDex: false }, sameGame))).toEqual([
       'own',
       'traded',
       'transferred',
@@ -29,7 +29,7 @@ describe('countedInSaveDex', () => {
   });
 
   it('keeps only the save game and its pair when other games are left out', () => {
-    expect(ids(countedInSaveDex(all, paldea, { otherGames: false }, sameGame))).toEqual([
+    expect(ids(countedInSaveDex(all, paldea, { otherGames: false, everyDex: false }, sameGame))).toEqual([
       'own',
       'traded',
       'unknown',
@@ -37,6 +37,17 @@ describe('countedInSaveDex', () => {
   });
 
   it('counts only the origin dex', () => {
-    expect(ids(countedInSaveDex(all, kitakami, { otherGames: true }, sameGame))).toEqual(['teal']);
+    expect(ids(countedInSaveDex(all, kitakami, { otherGames: true, everyDex: false }, sameGame))).toEqual([
+      'teal',
+    ]);
+  });
+
+  it('counts every Pokémon of the save in every dex when asked', () => {
+    expect(ids(countedInSaveDex(all, kitakami, { otherGames: false, everyDex: true }, sameGame))).toEqual([
+      'own',
+      'traded',
+      'unknown',
+      'teal',
+    ]);
   });
 });

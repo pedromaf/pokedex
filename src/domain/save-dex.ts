@@ -1,4 +1,4 @@
-export type SaveDexRules = { otherGames: boolean };
+export type SaveDexRules = { otherGames: boolean; everyDex: boolean };
 
 type StoredPokemon = { originGameId: number | null; originPokedexId: number | null };
 
@@ -11,6 +11,6 @@ export function countedInSaveDex<T extends StoredPokemon>(
   return pokemon.filter(
     (entry) =>
       (rules.otherGames || entry.originGameId === null || sameGame(entry.originGameId)) &&
-      (pokedexId === null || entry.originPokedexId === pokedexId),
+      (pokedexId === null || rules.everyDex || entry.originPokedexId === pokedexId),
   );
 }

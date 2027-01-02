@@ -5,6 +5,7 @@ import { rule } from './errors';
 import { gameInfo } from './games';
 import { registerHome } from './home-registry';
 import { bool, placeholders, type Sql, type SqlValue } from './sql';
+import { everyDexOn, readMarks, spreadMarks } from './save-dex';
 import { checkTrainerIdOwner } from './trainers';
 
 export type PokemonRow = {
@@ -416,6 +417,7 @@ async function markSaveDex(
     if (!ownGame) return;
   }
   const column = row.is_shiny ? 'shiny_status' : 'status';
+  const before = await readMarks(sql, storage.save_id, row.origin_pokedex_id, row.form_id);
   await sql.run(
     `INSERT INTO save_form_progress (save_id, pokedex_id, form_id, ${column}, updated_at)
      VALUES (?, ?, ?, 'caught', ?)
@@ -423,6 +425,9 @@ async function markSaveDex(
        updated_at = excluded.updated_at`,
     [storage.save_id, row.origin_pokedex_id, row.form_id, context.now()],
   );
+  if (!(await everyDexOn(sql))) return;
+  const after = await readMarks(sql, storage.save_id, row.origin_pokedex_id, row.form_id);
+  await spreadMarks(sql, context.now(), storage.save_id, row.origin_pokedex_id, row.form_id, before, after);
 }
 
 function isSlotConflict(error: unknown): boolean {
