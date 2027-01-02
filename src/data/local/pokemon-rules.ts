@@ -5,6 +5,7 @@ import { rule } from './errors';
 import { gameInfo } from './games';
 import { registerHome } from './home-registry';
 import { bool, placeholders, type Sql, type SqlValue } from './sql';
+import { checkTrainerIdOwner } from './trainers';
 
 export type PokemonRow = {
   id: string;
@@ -358,6 +359,7 @@ async function beforeWrite(
   if (fires(['origin_game_id', 'origin_pokedex_id', 'form_id'])) await checkOriginDex(sql, row);
   if (fires(['ot_id', 'origin_game_id'])) await checkOtId(sql, row);
   if (fires(['ot_name', 'origin_game_id'])) await checkOtName(sql, row);
+  if (fires(['ot_name', 'ot_id'])) await checkTrainerIdOwner(sql, row.ot_id, row.ot_name, 'ot', row.id);
   await lockCheck(sql, [old?.box_id ?? null, row.box_id], options);
   await validate(sql, old, row);
 }

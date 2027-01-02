@@ -25,7 +25,7 @@ insert into public.owned_pokemon (id, form_id, box_id, slot_index, ot_name, ot_i
 values
   ('00000000-0000-0000-0000-0000000000b1', 906, pg_temp.box('save:scarlet'), 0, 'Brock', '123456'),
   ('00000000-0000-0000-0000-0000000000b2', 909, pg_temp.box('save:scarlet'), 1, 'Brock', '123456'),
-  ('00000000-0000-0000-0000-0000000000b3', 912, pg_temp.box('save:scarlet'), 2, 'Misty', '123456'),
+  ('00000000-0000-0000-0000-0000000000b3', 912, pg_temp.box('save:scarlet'), 2, 'Misty', '777777'),
   ('00000000-0000-0000-0000-0000000000b4', 25, pg_temp.box('home'), 0, 'Brock', '123456'),
   ('00000000-0000-0000-0000-0000000000b5', 906, pg_temp.box('save:violet'), 0, 'Brock', '123456');
 

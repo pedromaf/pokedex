@@ -18,12 +18,12 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$ insert into public.saves (game_id, trainer_name, trainer_id) values (41, 'Violet', '1') $$,
+  $$ insert into public.saves (game_id, trainer_name, trainer_id) values (41, 'Violet', '7') $$,
   'another game still takes saves'
 );
 
 select throws_ok(
-  $$ update public.saves set game_id = 40 where name = 'Violet (1)' $$,
+  $$ update public.saves set game_id = 40 where name = 'Violet (7)' $$,
   'P0001',
   'A game holds at most 5 saves',
   'moving a save into a full game is refused'

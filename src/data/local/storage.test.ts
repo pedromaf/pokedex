@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { readProgress, removeSave, updateSave } from './saves';
+import { createSave, readProgress, removeSave, updateSave } from './saves';
 import {
   firstFreeSlot,
   listPokemon,
@@ -301,12 +301,51 @@ describe('local save trainer rename', () => {
   it('updates the save Pokémon that carried the old trainer and nothing else', async () => {
     const f = await fixture();
     const own = await f.add(906, 'save:scarlet', 0, { otName: 'Ash', otId: '1' });
-    const traded = await f.add(909, 'save:scarlet', 1, { otName: 'Misty', otId: '1' });
+    const traded = await f.add(909, 'save:scarlet', 1, { otName: 'Misty', otId: '7' });
     const home = await f.add(25, 'home', 0, { otName: 'Ash', otId: '1' });
     await updateSave(f.context, await f.saveOf('scarlet'), { trainerName: 'Ashe', trainerId: '2' });
     expect(await f.pokemon(own)).toMatchObject({ otName: 'Ashe', otId: '2' });
-    expect(await f.pokemon(traded)).toMatchObject({ otName: 'Misty', otId: '1' });
+    expect(await f.pokemon(traded)).toMatchObject({ otName: 'Misty', otId: '7' });
     expect(await f.pokemon(home)).toMatchObject({ otName: 'Ash', otId: '1' });
+  });
+});
+
+describe('local trainer ID owner', () => {
+  it('binds each ID to one trainer name across saves and Pokémon', async () => {
+    const f = await fixture();
+    const scarlet = await f.saveOf('scarlet');
+    const violet = await lookup(f.context, 'games', 'violet');
+    const sword = await lookup(f.context, 'games', 'sword');
+    expect(
+      await outcome(createSave(f.context, { gameId: violet, trainerName: 'Gary', trainerId: '1' })),
+    ).toBe('trainer_id_taken');
+    expect(await outcome(createSave(f.context, { gameId: violet, trainerName: 'ash', trainerId: '1' }))).toBe(
+      'trainer_id_taken',
+    );
+    expect(
+      await outcome(createSave(f.context, { gameId: violet, trainerName: ' Ash ', trainerId: '1' })),
+    ).toBe('ok');
+    expect(await outcome(createSave(f.context, { gameId: sword, trainerName: 'Ash', trainerId: '01' }))).toBe(
+      'ok',
+    );
+    expect(await outcome(f.add(25, 'home', 0, { otName: 'Gary', otId: '1' }))).toBe('trainer_id_taken');
+    const traded = await f.add(25, 'home', 1, { otName: 'Misty', otId: '7' });
+    expect(await outcome(f.add(4, 'home', 2, { otName: 'Brock', otId: '7' }))).toBe('trainer_id_taken');
+    expect(await outcome(updatePokemon(f.context, traded, { otName: 'Kasumi' }))).toBe('ok');
+    const own = await f.add(906, 'save:scarlet', 0, { otName: 'Ash', otId: '1' });
+    expect(await outcome(updatePokemon(f.context, own, { otName: 'Brock' }))).toBe('trainer_id_taken');
+    expect(await outcome(updateSave(f.context, scarlet, { trainerName: 'Blue', trainerId: '1' }))).toBe(
+      'trainer_id_taken',
+    );
+    expect((await f.pokemon(own)).otName).toBe('Ash');
+  });
+
+  it('renames a pair held only by the save and its Pokémon', async () => {
+    const f = await fixture();
+    const scarlet = await f.saveOf('scarlet');
+    const own = await f.add(906, 'save:scarlet', 0, { otName: 'Ash', otId: '1' });
+    expect(await outcome(updateSave(f.context, scarlet, { trainerName: 'Blue', trainerId: '1' }))).toBe('ok');
+    expect(await f.pokemon(own)).toMatchObject({ otName: 'Blue', otId: '1' });
   });
 });
 

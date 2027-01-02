@@ -6,6 +6,7 @@ import { type LocalContext } from './context';
 import { rule } from './errors';
 import { gameInfo } from './games';
 import { type Sql } from './sql';
+import { checkTrainerIdOwner } from './trainers';
 
 type SaveRow = {
   id: string;
@@ -64,6 +65,7 @@ export async function insertSave(
     input.gameId,
   ]);
   if ((count?.total ?? 0) >= MAX_SAVES_PER_GAME) rule('A game holds at most 5 saves', 'save_limit');
+  await checkTrainerIdOwner(tx, input.trainerId, input.trainerName, 'trainer');
   const id = input.id ?? context.newId();
   const now = context.now();
   const createdAt = input.createdAt ?? now;
@@ -113,6 +115,7 @@ export async function updateSave(
        )`,
       [trainerName, input.trainerId, now, save.trainer_name, save.trainer_id, id],
     );
+    await checkTrainerIdOwner(tx, input.trainerId, trainerName, 'trainer');
   });
 }
 

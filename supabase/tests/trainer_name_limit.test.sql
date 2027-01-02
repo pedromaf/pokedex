@@ -24,7 +24,7 @@ select lives_ok(
 select lives_ok(
   $$ insert into public.saves (user_id, game_id, trainer_name, trainer_id)
      values ('00000000-0000-0000-0000-00000000002a', (select id from public.games where slug = 'scarlet'),
-       'BrockPewter1', '1') $$,
+       'BrockPewter1', '2') $$,
   'a Generation IX save takes 12 characters'
 );
 

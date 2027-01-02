@@ -19,6 +19,8 @@ import {
 } from '@/domain/game-limits';
 import { colors, spacing } from '@/theme';
 
+import { useTrainerFields, useTrainerPairs } from './use-trainer-fields';
+
 type ModalGame = { id: number; name: string };
 
 type SaveModalProps = {
@@ -74,7 +76,7 @@ export function SaveModal({
           game={game}
           choices={choices}
           save={save}
-          boxedCount={boxed.length}
+          boxed={boxed}
           trainerPokemonCount={save ? trainerPokemon(boxed, save).length : 0}
           onConfirmTrainer={(apply) => setConfirmingTrainer(() => apply)}
           connected={connected}
@@ -92,7 +94,7 @@ function SaveModalContent({
   game: initialGame,
   choices,
   save,
-  boxedCount,
+  boxed = NO_POKEMON,
   connected,
   onClose,
   onCreated,
@@ -100,8 +102,7 @@ function SaveModalContent({
   title,
   trainerPokemonCount,
   onConfirmTrainer,
-}: Omit<SaveModalProps, 'boxed'> & {
-  boxedCount: number;
+}: SaveModalProps & {
   trainerPokemonCount: number;
   onConfirmTrainer: (apply: () => void) => void;
   connected: boolean;
@@ -111,8 +112,14 @@ function SaveModalContent({
   const createSave = useCreateSave();
   const updateSave = useUpdateSave();
   const deleteSave = useDeleteSave();
-  const [trainerName, setTrainerName] = useState(save?.trainerName ?? '');
-  const [trainerId, setTrainerId] = useState(save?.trainerId ?? '');
+  const boxedIds = new Set(boxed.map((entry) => entry.id));
+  const boxedCount = boxed.length;
+  const pairs = useTrainerPairs({
+    skipSaveId: save?.id,
+    skipPokemon: (entry) => !!save && boxedIds.has(entry.id) && isTrainerPokemon(entry, save),
+  });
+  const trainer = useTrainerFields(save?.trainerName ?? '', save?.trainerId ?? '', pairs);
+  const { name: trainerName, id: trainerId } = trainer;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [chosen, setChosen] = useState<number | null>(null);
   const game = initialGame ?? choices?.find((choice) => choice.value === chosen) ?? null;
@@ -123,7 +130,8 @@ function SaveModalContent({
   const idInvalid = !trainerIdFits(trainerId, generationId);
   const nameTooLong = trainerName.trim().length > nameLimit;
   const pending = createSave.isPending || updateSave.isPending || deleteSave.isPending;
-  const valid = !!game && trainerName.trim() !== '' && trainerId !== '' && !nameTooLong && !idInvalid;
+  const valid =
+    !!game && trainerName.trim() !== '' && trainerId !== '' && !nameTooLong && !idInvalid && !trainer.taken;
   const failure = createSave.error ?? updateSave.error ?? deleteSave.error;
   const error = failure
     ? errorHint(failure) === 'save_limit'
@@ -132,7 +140,9 @@ function SaveModalContent({
         ? t('saveForm.trainerNameTooLong', { max: nameLimit })
         : errorHint(failure) === 'trainer_id_out_of_range'
           ? t('saveForm.trainerIdOutOfRange')
-          : t('common.saveError')
+          : errorHint(failure) === 'trainer_id_taken'
+            ? t('saveForm.trainerIdTakenElsewhere')
+            : t('common.saveError')
     : null;
 
   function submit() {
@@ -169,7 +179,7 @@ function SaveModalContent({
         <TextField
           label={t('saveForm.trainerName')}
           value={trainerName}
-          onChangeText={setTrainerName}
+          onChangeText={trainer.changeName}
           maxLength={nameLimit}
           error={nameTooLong ? t('saveForm.trainerNameTooLong', { max: nameLimit }) : null}
           autoFocus={!choices}
@@ -180,10 +190,16 @@ function SaveModalContent({
         <TextField
           label={t('saveForm.trainerId')}
           value={trainerId}
-          onChangeText={(value) => setTrainerId(digitsOnly(value))}
+          onChangeText={(value) => trainer.changeId(digitsOnly(value))}
           inputMode="numeric"
           maxLength={idLimit}
-          error={idInvalid ? t('saveForm.trainerIdOutOfRange') : null}
+          error={
+            idInvalid
+              ? t('saveForm.trainerIdOutOfRange')
+              : trainer.taken
+                ? t('saveForm.trainerIdTaken', { name: trainer.taken })
+                : null
+          }
           editable={!!game}
           onSubmitEditing={submit}
           testID="save-trainer-id"
@@ -234,8 +250,12 @@ function SaveModalContent({
 
 const NO_POKEMON: readonly OwnedPokemon[] = [];
 
+function isTrainerPokemon(entry: OwnedPokemon, save: Save): boolean {
+  return entry.otName === save.trainerName && entry.otId === save.trainerId;
+}
+
 function trainerPokemon(boxed: readonly OwnedPokemon[], save: Save): OwnedPokemon[] {
-  return boxed.filter((entry) => entry.otName === save.trainerName && entry.otId === save.trainerId);
+  return boxed.filter((entry) => isTrainerPokemon(entry, save));
 }
 
 const styles = StyleSheet.create({

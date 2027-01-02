@@ -34,6 +34,7 @@ import { PokemonSprite } from '@/features/assets/pokemon-sprite';
 import { useCry } from '@/features/assets/use-cry';
 import { formLabel } from '@/features/dex/form-label';
 import { openPokedexDetail, PokedexLink } from '@/features/pokedex/pokedex-link';
+import { useTrainerFields, useTrainerPairs } from '@/features/saves/use-trainer-fields';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 import { PokemonSummary } from './pokemon-summary';
@@ -199,8 +200,9 @@ function PokemonDetailsForm({
   const [originGameId, setOriginGameId] = useState(pokemon.originGameId);
   const [originPokedexId, setOriginPokedexId] = useState(pokemon.originPokedexId);
   const [originDexNational, setOriginDexNational] = useState(pokemon.originDexNational);
-  const [otName, setOtName] = useState(pokemon.otName ?? '');
-  const [otId, setOtId] = useState(pokemon.otId ?? '');
+  const trainerPairs = useTrainerPairs({ skipPokemon: (entry) => entry.id === pokemon.id });
+  const trainer = useTrainerFields(pokemon.otName ?? '', pokemon.otId ?? '', trainerPairs);
+  const { name: otName, id: otId } = trainer;
   const [showRequired, setShowRequired] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const shownBallId = displayedBallId(ballId, reference, saveGame?.versionGroupId ?? null);
@@ -233,7 +235,7 @@ function PokemonDetailsForm({
   const otLimit = trainerNameMaxLength(originGame?.generationId);
   const otTooLong = otName.trim().length > otLimit;
   const otIdInvalid = !trainerIdFits(otId.trim(), originGame?.generationId);
-  const detailsInvalid = otTooLong || otIdInvalid;
+  const detailsInvalid = otTooLong || otIdInvalid || trainer.taken !== null;
   const alphaAllowed =
     form !== undefined &&
     reference.alphaSpecies.has(form.speciesId) &&
@@ -494,7 +496,7 @@ function PokemonDetailsForm({
         <TextField
           label={t('boxes.pokemon.otName')}
           value={otName}
-          onChangeText={setOtName}
+          onChangeText={trainer.changeName}
           maxLength={otLimit}
           required
           error={otTooLong ? t('saveForm.trainerNameTooLong', { max: otLimit }) : requiredError('otName')}
@@ -508,11 +510,17 @@ function PokemonDetailsForm({
         <TextField
           label={t('boxes.pokemon.otId')}
           value={otId}
-          onChangeText={(value) => setOtId(digitsOnly(value))}
+          onChangeText={(value) => trainer.changeId(digitsOnly(value))}
           inputMode="numeric"
           maxLength={trainerIdMaxLength(originGame?.generationId)}
           required
-          error={otIdInvalid ? t('saveForm.trainerIdOutOfRange') : requiredError('otId')}
+          error={
+            otIdInvalid
+              ? t('saveForm.trainerIdOutOfRange')
+              : trainer.taken
+                ? t('saveForm.trainerIdTaken', { name: trainer.taken })
+                : requiredError('otId')
+          }
           testID="pokemon-ot-id"
         />
       ),
