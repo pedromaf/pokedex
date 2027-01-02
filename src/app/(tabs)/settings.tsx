@@ -7,6 +7,7 @@ import { AssetsSection } from '@/features/settings/assets-section';
 import { BackupSection } from '@/features/settings/backup-section';
 import { LanguageSection } from '@/features/settings/language-section';
 import { LivingDexSection } from '@/features/settings/living-dex-section';
+import { SaveDexSection } from '@/features/settings/save-dex-section';
 import { spacing } from '@/theme';
 
 export default function SettingsScreen() {
@@ -16,6 +17,7 @@ export default function SettingsScreen() {
     <Screen title={t('tabs.settings')} subtitle={t('settings.subtitle')} size="narrow" scroll>
       <View style={styles.content}>
         <LivingDexSection />
+        <SaveDexSection />
         <AssetsSection />
         <BackupSection />
         <LanguageSection />

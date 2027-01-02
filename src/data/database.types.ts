@@ -235,14 +235,14 @@ isOneToOne: false
                   ]
                 },"living_dex_settings": {
                   Row: {
-                    "normal_kinds": (Database["public"]['Enums']["form_kind"])[],"shiny_kinds": (Database["public"]['Enums']["form_kind"])[],"updated_at": string,"user_id": string
+                    "normal_kinds": (Database["public"]['Enums']["form_kind"])[],"save_dex_every_dex": boolean,"save_dex_other_games": boolean,"shiny_kinds": (Database["public"]['Enums']["form_kind"])[],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "normal_kinds"?: (Database["public"]['Enums']["form_kind"])[],"shiny_kinds"?: (Database["public"]['Enums']["form_kind"])[],"updated_at"?: string,"user_id"?: string
+                    "normal_kinds"?: (Database["public"]['Enums']["form_kind"])[],"save_dex_every_dex"?: boolean,"save_dex_other_games"?: boolean,"shiny_kinds"?: (Database["public"]['Enums']["form_kind"])[],"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "normal_kinds"?: (Database["public"]['Enums']["form_kind"])[],"shiny_kinds"?: (Database["public"]['Enums']["form_kind"])[],"updated_at"?: string,"user_id"?: string
+                    "normal_kinds"?: (Database["public"]['Enums']["form_kind"])[],"save_dex_every_dex"?: boolean,"save_dex_other_games"?: boolean,"shiny_kinds"?: (Database["public"]['Enums']["form_kind"])[],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -691,6 +691,9 @@ isOneToOne: false
       } },
 "trainer_id_fits":
 { Args: { "target_game_id": number,"trainer_id": string }; Returns: boolean
+                           },
+"trainer_id_other_name":
+{ Args: { "target_id": string,"target_name": string,"target_user": string }; Returns: string
                            },
 "trainer_name_limit":
 { Args: { "target_game_id": number }; Returns: number

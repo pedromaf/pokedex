@@ -378,6 +378,28 @@ export const remoteBackend: Backend = {
       check(await supabase.from('home_registrations').delete().in('id', ids));
     },
   },
+  saveDex: {
+    async settings() {
+      const { data, error } = await supabase
+        .from('living_dex_settings')
+        .select('save_dex_other_games, save_dex_every_dex')
+        .maybeSingle();
+      if (error) throw error;
+      return data ? { otherGames: data.save_dex_other_games, everyDex: data.save_dex_every_dex } : null;
+    },
+    async update(patch) {
+      const { data: auth } = await supabase.auth.getUser();
+      check(
+        await supabase
+          .from('living_dex_settings')
+          .update({
+            ...(patch.otherGames === undefined ? {} : { save_dex_other_games: patch.otherGames }),
+            ...(patch.everyDex === undefined ? {} : { save_dex_every_dex: patch.everyDex }),
+          })
+          .eq('user_id', auth.user?.id ?? ''),
+      );
+    },
+  },
   livingDex: {
     async settings() {
       const { data, error } = await supabase

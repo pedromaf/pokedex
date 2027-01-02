@@ -77,6 +77,8 @@ export type ProgressChange = { formId: number; progress: FormProgress | null };
 
 export type LivingDexSettings = Record<'normal' | 'shiny', readonly FormKind[]>;
 
+export type SaveDexSettings = { otherGames: boolean; everyDex: boolean };
+
 export type LayoutDraft = {
   id: string;
   storageId: string;
@@ -146,6 +148,10 @@ export type Backend = {
   livingDex: {
     settings(): Promise<LivingDexSettings | null>;
     update(mode: 'normal' | 'shiny', kinds: FormKind[]): Promise<void>;
+  };
+  saveDex: {
+    settings(): Promise<SaveDexSettings | null>;
+    update(patch: Partial<SaveDexSettings>): Promise<void>;
   };
   drafts: {
     list(): Promise<LayoutDraft[]>;
