@@ -399,14 +399,14 @@ isOneToOne: false
                   ]
                 },"save_form_progress": {
                   Row: {
-                    "form_id": number,"save_id": string,"shiny_status": Database["public"]['Enums']["dex_status"] | null,"status": Database["public"]['Enums']["dex_status"] | null,"updated_at": string,"user_id": string
+                    "form_id": number,"pokedex_id": number,"save_id": string,"shiny_status": Database["public"]['Enums']["dex_status"] | null,"status": Database["public"]['Enums']["dex_status"] | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "form_id": number,"save_id": string,"shiny_status"?: Database["public"]['Enums']["dex_status"] | null,"status"?: Database["public"]['Enums']["dex_status"] | null,"updated_at"?: string,"user_id"?: string
+                    "form_id": number,"pokedex_id": number,"save_id": string,"shiny_status"?: Database["public"]['Enums']["dex_status"] | null,"status"?: Database["public"]['Enums']["dex_status"] | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "form_id"?: number,"save_id"?: string,"shiny_status"?: Database["public"]['Enums']["dex_status"] | null,"status"?: Database["public"]['Enums']["dex_status"] | null,"updated_at"?: string,"user_id"?: string
+                    "form_id"?: number,"pokedex_id"?: number,"save_id"?: string,"shiny_status"?: Database["public"]['Enums']["dex_status"] | null,"status"?: Database["public"]['Enums']["dex_status"] | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -414,6 +414,12 @@ isOneToOne: false
       columns: ["form_id"]
 isOneToOne: false
       referencedRelation: "forms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "save_form_progress_pokedex_id_fkey"
+      columns: ["pokedex_id"]
+isOneToOne: false
+      referencedRelation: "pokedexes"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "save_form_progress_save_id_user_id_fkey"

@@ -369,10 +369,21 @@ async function markSaveDex(
   row: PokemonRow,
   touched: ReadonlySet<PokemonColumn>,
 ) {
-  if (old && !['box_id', 'form_id', 'is_shiny'].some((column) => touched.has(column as PokemonColumn)))
+  if (
+    old &&
+    !['box_id', 'form_id', 'is_shiny', 'origin_pokedex_id'].some((column) =>
+      touched.has(column as PokemonColumn),
+    )
+  )
     return;
-  if (row.box_id === null) return;
-  if (old && old.box_id === row.box_id && old.form_id === row.form_id && old.is_shiny === row.is_shiny)
+  if (row.box_id === null || row.origin_pokedex_id === null) return;
+  if (
+    old &&
+    old.box_id === row.box_id &&
+    old.form_id === row.form_id &&
+    old.is_shiny === row.is_shiny &&
+    old.origin_pokedex_id === row.origin_pokedex_id
+  )
     return;
   const storage = await storageOfBox(sql, row.box_id);
   if (storage.save_id === null) return;
@@ -381,15 +392,17 @@ async function markSaveDex(
      JOIN ref.games g ON g.id = s.game_id
      JOIN ref.pokedexes d ON d.version_group_id = g.version_group_id
      JOIN ref.pokedex_entry_forms ef ON ef.pokedex_id = d.id
-     WHERE s.id = ? AND ef.form_id = ? LIMIT 1`,
-    [storage.save_id, row.form_id],
+     WHERE s.id = ? AND d.id = ? AND ef.form_id = ? LIMIT 1`,
+    [storage.save_id, row.origin_pokedex_id, row.form_id],
   );
   if (!listed) return;
   const column = row.is_shiny ? 'shiny_status' : 'status';
   await sql.run(
-    `INSERT INTO save_form_progress (save_id, form_id, ${column}, updated_at) VALUES (?, ?, 'caught', ?)
-     ON CONFLICT (save_id, form_id) DO UPDATE SET ${column} = 'caught', updated_at = excluded.updated_at`,
-    [storage.save_id, row.form_id, context.now()],
+    `INSERT INTO save_form_progress (save_id, pokedex_id, form_id, ${column}, updated_at)
+     VALUES (?, ?, ?, 'caught', ?)
+     ON CONFLICT (save_id, pokedex_id, form_id) DO UPDATE SET ${column} = 'caught',
+       updated_at = excluded.updated_at`,
+    [storage.save_id, row.origin_pokedex_id, row.form_id, context.now()],
   );
 }
 

@@ -694,6 +694,10 @@ try {
   }
   await page.goto(saveUrl, { waitUntil: 'networkidle' });
   await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
+  await page.getByTestId('dex-tab-kitakami').click();
+  await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu');
+  await page.getByTestId('dex-tab-paldea').click();
+  await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
   await page.getByTestId('save-edit').click();
   await page.getByTestId('save-trainer-name').fill('Boxer');
   await page.getByTestId('save-submit').click();

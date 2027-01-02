@@ -47,6 +47,26 @@ async function boxesOf(sql: Sql, storageId: string): Promise<ExportedBox[]> {
   );
 }
 
+async function dexProgressOf(sql: Sql, saveId: string) {
+  const rows = await sql.all<{
+    dex: string;
+    form_id: number;
+    status: string | null;
+    shiny_status: string | null;
+  }>(
+    `SELECT d.slug AS dex, p.form_id, p.status, p.shiny_status
+     FROM save_form_progress p JOIN ref.pokedexes d ON d.id = p.pokedex_id
+     WHERE p.save_id = ? ORDER BY d.slug, p.form_id`,
+    [saveId],
+  );
+  return rows.map((row) => ({
+    dex: row.dex,
+    form: row.form_id,
+    status: row.status,
+    shinyStatus: row.shiny_status,
+  }));
+}
+
 async function progressOf(sql: Sql, table: string, saveId: string) {
   const rows = await sql.all<{ form_id: number; status: string | null; shiny_status: string | null }>(
     `SELECT form_id, status, shiny_status FROM ${table} WHERE save_id = ? ORDER BY form_id`,
@@ -82,7 +102,7 @@ export async function exportBackup(context: LocalContext): Promise<unknown> {
       trainerId: row.trainer_id,
       createdAt: row.created_at,
       boxes: await boxesOf(sql, row.storage_id),
-      progress: await progressOf(sql, 'save_form_progress', row.id),
+      progress: await dexProgressOf(sql, row.id),
       megaProgress: await progressOf(sql, 'save_mega_progress', row.id),
     });
   }
@@ -207,6 +227,36 @@ function progressChanges(value: unknown, legacyShiny: boolean): ProgressChange[]
     if (normal === null && shiny === null) return [];
     return [{ formId, progress: { status: normal, shinyStatus: shiny } }];
   });
+}
+
+async function dexProgressChanges(
+  sql: Sql,
+  gameId: number,
+  value: unknown,
+): Promise<Map<number, ProgressChange[]>> {
+  const dexes = await sql.all<{ id: number; slug: string }>(
+    `SELECT d.id, d.slug FROM ref.pokedexes d JOIN ref.games g ON g.version_group_id = d.version_group_id
+     WHERE g.id = ?`,
+    [gameId],
+  );
+  const listed = await sql.all<{ pokedex_id: number; form_id: number }>(
+    `SELECT ef.pokedex_id, ef.form_id FROM ref.pokedex_entry_forms ef
+     JOIN ref.pokedexes d ON d.id = ef.pokedex_id JOIN ref.games g ON g.version_group_id = d.version_group_id
+     WHERE g.id = ?`,
+    [gameId],
+  );
+  const lists = new Set(listed.map((row) => `${row.pokedex_id}:${row.form_id}`));
+  const byDex = new Map<number, ProgressChange[]>();
+  for (const entry of entries(value)) {
+    const [change] = progressChanges([entry], true);
+    if (!change) continue;
+    const slug = text(entry.dex);
+    const targets = dexes.filter(
+      (dex) => (slug === null || dex.slug === slug) && lists.has(`${dex.id}:${change.formId}`),
+    );
+    for (const dex of targets) byDex.set(dex.id, [...(byDex.get(dex.id) ?? []), change]);
+  }
+  return byDex;
 }
 
 async function lookupId(sql: Sql, table: string, slug: unknown): Promise<number | null> {
@@ -350,8 +400,10 @@ async function importAll(tx: Sql, context: LocalContext, backup: Entry): Promise
       const storage = await tx.first<{ id: string }>('SELECT id FROM storages WHERE save_id = ?', [id]);
       if (storage) await importBoxLayout(tx, storage.id, entries(save.boxes));
     }
-    await writeProgress(tx, context, id, 'dex', progressChanges(save.progress, true));
-    await writeProgress(tx, context, id, 'mega', progressChanges(save.megaProgress, false));
+    for (const [pokedexId, changes] of await dexProgressChanges(tx, game.id, save.progress)) {
+      await writeProgress(tx, context, id, 'dex', pokedexId, changes);
+    }
+    await writeProgress(tx, context, id, 'mega', null, progressChanges(save.megaProgress, false));
     saves += 1;
   }
 

@@ -4,6 +4,7 @@ import { type LocalContext } from './context';
 import { RuleError } from './errors';
 import { readLivingDexSettings, updateLivingDexSettings } from './living-dex';
 import { createSave, listSaves, readProgress, removeSave, setProgress, touchSave, updateSave } from './saves';
+import { migrate } from './schema';
 import { createTestContext } from './test-context';
 
 async function gameId(context: LocalContext, slug: string): Promise<number> {
@@ -73,6 +74,33 @@ describe('local saves', () => {
     context.close();
   });
 
+  it('spreads old save progress over the dexes that list the form when upgrading', async () => {
+    const context = await createTestContext();
+    const save = await createSave(context, {
+      gameId: await gameId(context, 'scarlet'),
+      trainerName: 'A',
+      trainerId: '1',
+    });
+    await context.db.exec('DROP TABLE save_form_progress');
+    await context.db.exec(
+      `CREATE TABLE save_form_progress (save_id TEXT NOT NULL, form_id INTEGER NOT NULL, status TEXT,
+         shiny_status TEXT, updated_at TEXT NOT NULL, PRIMARY KEY (save_id, form_id))`,
+    );
+    await context.db.run("INSERT INTO save_form_progress VALUES (?, 25, 'caught', NULL, '2026-12-31')", [
+      save,
+    ]);
+    await context.db.exec('PRAGMA user_version = 2');
+    await migrate(context.db);
+    const dexId = async (slug: string) =>
+      (await context.db.first<{ id: number }>('SELECT id FROM ref.pokedexes WHERE slug = ?', [slug]))?.id ??
+      0;
+    expect((await readProgress(context, save, 'dex', await dexId('paldea'))).get(25)?.status).toBe('caught');
+    expect((await readProgress(context, save, 'dex', await dexId('kitakami'))).get(25)?.status).toBe(
+      'caught',
+    );
+    context.close();
+  });
+
   it('records when a save was last opened', async () => {
     const context = await createTestContext();
     const id = await createSave(context, {
@@ -97,29 +125,33 @@ describe('local saves', () => {
       "SELECT id FROM ref.forms WHERE slug = 'sprigatito'",
     );
     const pidgey = 16;
-    await setProgress(context, scarlet, 'dex', [
+    const paldea = await context.db.first<{ id: number }>(
+      "SELECT id FROM ref.pokedexes WHERE slug = 'paldea'",
+    );
+    const dex = paldea?.id ?? 0;
+    await setProgress(context, scarlet, 'dex', dex, [
       { formId: sprigatito?.id ?? 0, progress: { status: 'caught', shinyStatus: null } },
     ]);
-    expect((await readProgress(context, scarlet, 'dex')).get(sprigatito?.id ?? 0)).toEqual({
+    expect((await readProgress(context, scarlet, 'dex', dex)).get(sprigatito?.id ?? 0)).toEqual({
       status: 'caught',
       shinyStatus: null,
     });
     expect(
       await hintOf(
-        setProgress(context, scarlet, 'dex', [
+        setProgress(context, scarlet, 'dex', dex, [
           { formId: pidgey, progress: { status: 'seen', shinyStatus: null } },
         ]),
       ),
     ).toBe('23514');
     expect(
       await hintOf(
-        setProgress(context, scarlet, 'mega', [
+        setProgress(context, scarlet, 'mega', null, [
           { formId: pidgey, progress: { status: 'seen', shinyStatus: null } },
         ]),
       ),
     ).toBe('23514');
-    await setProgress(context, scarlet, 'dex', [{ formId: sprigatito?.id ?? 0, progress: null }]);
-    expect((await readProgress(context, scarlet, 'dex')).size).toBe(0);
+    await setProgress(context, scarlet, 'dex', dex, [{ formId: sprigatito?.id ?? 0, progress: null }]);
+    expect((await readProgress(context, scarlet, 'dex', dex)).size).toBe(0);
     context.close();
   });
 

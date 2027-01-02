@@ -131,7 +131,6 @@ function toDraft(
 
 const sessionColumns = 'save_id, storage_id, moves, renames, revision';
 const draftColumns = 'id, storage_id, name, base_layout_version, box_order, placements, updated_at';
-const progressTables = { dex: 'save_form_progress', mega: 'save_mega_progress' } as const;
 const DELETE_CHUNK = 200;
 
 export const remoteBackend: Backend = {
@@ -298,20 +297,27 @@ export const remoteBackend: Backend = {
     async remove(id) {
       check(await supabase.from('saves').delete().eq('id', id));
     },
-    async progress(saveId, list) {
+    async progress(saveId, list, pokedexId) {
       const rows = await fetchAll((from, to) =>
-        supabase
-          .from(progressTables[list])
-          .select('form_id, status, shiny_status')
-          .eq('save_id', saveId)
-          .order('form_id')
-          .range(from, to),
+        list === 'dex'
+          ? supabase
+              .from('save_form_progress')
+              .select('form_id, status, shiny_status')
+              .eq('save_id', saveId)
+              .eq('pokedex_id', pokedexId ?? -1)
+              .order('form_id')
+              .range(from, to)
+          : supabase
+              .from('save_mega_progress')
+              .select('form_id, status, shiny_status')
+              .eq('save_id', saveId)
+              .order('form_id')
+              .range(from, to),
       );
       return new Map(rows.map((row) => [row.form_id, { status: row.status, shinyStatus: row.shiny_status }]));
     },
-    async setProgress(saveId, list, changes) {
-      const table = progressTables[list];
-      const upserts = changes.flatMap(({ formId, progress }) =>
+    async setProgress(saveId, list, pokedexId, changes) {
+      const rows = changes.flatMap(({ formId, progress }) =>
         progress
           ? [
               {
@@ -324,14 +330,27 @@ export const remoteBackend: Backend = {
           : [],
       );
       const removed = changes.filter(({ progress }) => !progress).map(({ formId }) => formId);
-      if (upserts.length > 0) check(await supabase.from(table).upsert(upserts));
-      for (let start = 0; start < removed.length; start += DELETE_CHUNK) {
+      const dex = pokedexId ?? -1;
+      if (rows.length > 0) {
         check(
-          await supabase
-            .from(table)
-            .delete()
-            .eq('save_id', saveId)
-            .in('form_id', removed.slice(start, start + DELETE_CHUNK)),
+          list === 'dex'
+            ? await supabase
+                .from('save_form_progress')
+                .upsert(rows.map((row) => ({ ...row, pokedex_id: dex })))
+            : await supabase.from('save_mega_progress').upsert(rows),
+        );
+      }
+      for (let start = 0; start < removed.length; start += DELETE_CHUNK) {
+        const chunk = removed.slice(start, start + DELETE_CHUNK);
+        check(
+          list === 'dex'
+            ? await supabase
+                .from('save_form_progress')
+                .delete()
+                .eq('save_id', saveId)
+                .eq('pokedex_id', dex)
+                .in('form_id', chunk)
+            : await supabase.from('save_mega_progress').delete().eq('save_id', saveId).in('form_id', chunk),
         );
       }
     },

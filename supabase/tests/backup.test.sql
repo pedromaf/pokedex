@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(15);
 
 insert into auth.users (id, email)
 values
@@ -40,10 +40,11 @@ insert into public.saves (id, user_id, game_id, trainer_name, trainer_id)
 values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a',
   (select id from public.games where slug = 'scarlet'), 'Ash', '123456');
 
-insert into public.save_form_progress (save_id, user_id, form_id, status, shiny_status)
+insert into public.save_form_progress (save_id, user_id, pokedex_id, form_id, status, shiny_status)
 values
-  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', 25, 'seen', 'caught'),
-  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', 26, null, 'seen');
+  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', (select id from public.pokedexes where slug = 'paldea'), 25, 'seen', 'caught'),
+  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', (select id from public.pokedexes where slug = 'kitakami'), 25, 'caught', null),
+  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', (select id from public.pokedexes where slug = 'paldea'), 26, null, 'seen');
 
 insert into public.saves (id, user_id, game_id, trainer_name, trainer_id, created_at)
 values ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-00000000000a',
@@ -93,6 +94,13 @@ select is(
    where entry ->> 'originDex' = 'kitakami'),
   1,
   'the backup keeps the origin dex'
+);
+
+select is(
+  (select entry -> 'progress' from snapshot, jsonb_array_elements(backup -> 'saves') as s (entry) where entry ->> 'trainerId' = '123456')
+    @> '[{"dex": "kitakami", "form": 25, "status": "caught"}, {"dex": "paldea", "form": 25, "status": "seen"}]'::jsonb,
+  true,
+  'the backup keeps the save progress of each dex apart'
 );
 
 select is(
@@ -150,6 +158,22 @@ select throws_ok(
   '22023',
   null,
   'a backup with two Pokémon in one slot is refused'
+);
+
+select is(
+  (select public.import_backup(jsonb_set(backup, '{saves,0,progress}', '[{"form": 25, "status": "caught"}]'::jsonb)) ->> 'saves'
+   from snapshot),
+  '2',
+  'an older backup without dex progress still imports'
+);
+
+select is(
+  (select count(*)::integer from public.save_form_progress p join public.saves sv on sv.id = p.save_id
+   where sv.trainer_id = '123456' and p.form_id = 25),
+  (select count(distinct d.id)::integer from public.pokedexes d
+   join public.pokedex_entry_forms ef on ef.pokedex_id = d.id
+   where d.version_group_id = (select version_group_id from public.games where slug = 'scarlet') and ef.form_id = 25),
+  'progress without a dex goes to every dex of the game that lists the form'
 );
 
 reset role;

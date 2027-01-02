@@ -39,6 +39,7 @@ select
     order by f.id limit 1
   ) as outside_scarlet_id,
   (select id from public.forms where slug = 'wooper-paldea') as paldean_wooper_id,
+  (select id from public.pokedexes where slug = 'paldea') as paldea_dex_id,
   (select id from public.forms where species_id = 25 and is_default) as pikachu_id,
   (select id from public.forms where species_id = 25 and kind = 'gender') as female_pikachu_id,
   (select id from public.forms where species_id = 81 and is_default) as magnemite_id,
@@ -56,22 +57,22 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$ insert into public.save_form_progress (save_id, form_id, status, shiny_status)
-     select '00000000-0000-0000-0000-0000000005a1', paldean_wooper_id, 'caught', 'seen' from fixture $$,
+  $$ insert into public.save_form_progress (save_id, pokedex_id, form_id, status, shiny_status)
+     select '00000000-0000-0000-0000-0000000005a1', paldea_dex_id, paldean_wooper_id, 'caught', 'seen' from fixture $$,
   'a user records progress for a form of the save''s game'
 );
 
 select throws_ok(
-  $$ insert into public.save_form_progress (save_id, form_id, status, shiny_status)
-     select '00000000-0000-0000-0000-0000000005a1', outside_scarlet_id, null, null from fixture $$,
+  $$ insert into public.save_form_progress (save_id, pokedex_id, form_id, status, shiny_status)
+     select '00000000-0000-0000-0000-0000000005a1', paldea_dex_id, outside_scarlet_id, null, null from fixture $$,
   '23514',
   null,
   'progress needs a normal or a shiny status'
 );
 
 select throws_ok(
-  $$ insert into public.save_form_progress (save_id, form_id, status)
-     select '00000000-0000-0000-0000-0000000005a1', outside_scarlet_id, 'seen' from fixture $$,
+  $$ insert into public.save_form_progress (save_id, pokedex_id, form_id, status)
+     select '00000000-0000-0000-0000-0000000005a1', paldea_dex_id, outside_scarlet_id, 'seen' from fixture $$,
   '23514',
   null,
   'progress cannot be recorded for a form outside the save''s game'
@@ -176,8 +177,8 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ insert into public.save_form_progress (save_id, form_id, status)
-     select '00000000-0000-0000-0000-0000000005a1', paldean_wooper_id, 'seen' from fixture $$,
+  $$ insert into public.save_form_progress (save_id, pokedex_id, form_id, status)
+     select '00000000-0000-0000-0000-0000000005a1', paldea_dex_id, paldean_wooper_id, 'seen' from fixture $$,
   '23514',
   null,
   'a user cannot record progress in another user''s save'

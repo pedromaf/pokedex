@@ -138,7 +138,31 @@ FROM (
 );
 `;
 
-export const MIGRATIONS: readonly string[] = [V1, V2];
+const V3 = `
+CREATE TABLE save_form_progress_by_dex (
+  save_id TEXT NOT NULL REFERENCES saves (id) ON DELETE CASCADE,
+  pokedex_id INTEGER NOT NULL,
+  form_id INTEGER NOT NULL,
+  status TEXT CHECK (status IN ('seen', 'caught')),
+  shiny_status TEXT CHECK (shiny_status IN ('seen', 'caught')),
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (save_id, pokedex_id, form_id),
+  CHECK (status IS NOT NULL OR shiny_status IS NOT NULL)
+);
+
+INSERT INTO save_form_progress_by_dex (save_id, pokedex_id, form_id, status, shiny_status, updated_at)
+SELECT p.save_id, d.id, p.form_id, p.status, p.shiny_status, p.updated_at
+FROM save_form_progress p
+JOIN saves s ON s.id = p.save_id
+JOIN ref.games g ON g.id = s.game_id
+JOIN ref.pokedexes d ON d.version_group_id = g.version_group_id
+WHERE EXISTS (SELECT 1 FROM ref.pokedex_entry_forms ef WHERE ef.pokedex_id = d.id AND ef.form_id = p.form_id);
+
+DROP TABLE save_form_progress;
+ALTER TABLE save_form_progress_by_dex RENAME TO save_form_progress;
+`;
+
+export const MIGRATIONS: readonly string[] = [V1, V2, V3];
 
 export async function migrate(db: Database): Promise<number> {
   const row = await db.first<{ user_version: number }>('PRAGMA user_version');
