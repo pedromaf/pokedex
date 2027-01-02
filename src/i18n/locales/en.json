@@ -12,7 +12,8 @@
     "cancel": "Cancel",
     "save": "Save",
     "search": "Search",
-    "clear": "Clear"
+    "clear": "Clear",
+    "backToTop": "Back to top"
   },
   "tabs": {
     "dashboard": "Dashboard",
