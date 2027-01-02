@@ -23,7 +23,7 @@ export type DexEntry = {
   formIds: number[];
 };
 
-export type DexFilter = 'all' | 'missing' | 'incompleteForms';
+export type DexFilter = 'all' | 'caught' | 'seen' | 'missing' | 'incompleteForms';
 
 export type Count = {
   done: number;
@@ -138,6 +138,10 @@ export function filterEntries(
   switch (filter) {
     case 'all':
       return [...entries];
+    case 'caught':
+      return entries.filter((entry) => entryStatus(entry, progress, mode) === 'caught');
+    case 'seen':
+      return entries.filter((entry) => entryStatus(entry, progress, mode) === 'seen');
     case 'missing':
       return entries.filter((entry) => entryStatus(entry, progress, mode) !== 'caught');
     case 'incompleteForms':
