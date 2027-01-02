@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Chip } from '@/components/chip';
+import { FilterMenu } from '@/components/filter-menu';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
@@ -41,8 +41,9 @@ import { SpeciesFormsSheet } from './species-forms-sheet';
 
 const CARD_MIN_WIDTH = 104;
 const CARD_MIN_WIDTH_DESKTOP = 128;
-const dexFilters: DexFilter[] = ['all', 'missing', 'incompleteForms'];
-const megaFilters: DexFilter[] = ['all', 'missing'];
+const dexFilters: DexFilter[] = ['all', 'caught', 'seen', 'missing', 'incompleteForms'];
+const storedFilters: DexFilter[] = ['all', 'caught', 'missing', 'incompleteForms'];
+const megaFilters: DexFilter[] = ['all', 'caught', 'missing'];
 const NO_DEXES: number[] = [];
 
 export type DexSource = { kind: 'dex'; pokedexIds: number[] } | { kind: 'mega' };
@@ -171,7 +172,7 @@ export function DexView({ saveId, source, record, header }: DexViewProps) {
 
   const { forms } = reference.data;
   const stones = megaDex.data?.stones;
-  const filters = mega ? megaFilters : dexFilters;
+  const filters = mega ? megaFilters : readOnly ? storedFilters : dexFilters;
   const openEntry = entries.find((entry) => entry.speciesId === openSpeciesId) ?? null;
   const bulkActions = readOnly ? null : (
     <DexBulkActions
@@ -179,6 +180,17 @@ export function DexView({ saveId, source, record, header }: DexViewProps) {
       progress={progress}
       mode={mode}
       onApply={(changes) => setFormsProgress.mutate(changes)}
+    />
+  );
+
+  const search = (
+    <SearchField
+      value={query}
+      onChangeText={setQuery}
+      placeholder={t('dex.search')}
+      clearLabel={t('common.clear')}
+      shortcut
+      testID="dex-search"
     />
   );
 
@@ -206,37 +218,23 @@ export function DexView({ saveId, source, record, header }: DexViewProps) {
         )}
       </View>
       <View style={[styles.controls, desktop && styles.controlsDesktop]}>
+        {desktop ? null : search}
         <View style={styles.filterRow}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={[styles.chipRow, desktop && styles.chipRowDesktop]}
-            contentContainerStyle={styles.filters}>
-            {filters.map((value) => (
-              <Chip
-                key={value}
-                label={t(`dex.filters.${value}`)}
-                selected={filter === value}
-                onPress={() => setFilter(value)}
-                testID={`dex-filter-${value}`}
-              />
-            ))}
-          </ScrollView>
-          {desktop ? bulkActions : null}
-        </View>
-        <View style={desktop ? styles.search : styles.searchRow}>
-          <View style={desktop ? null : styles.searchField}>
-            <SearchField
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t('dex.search')}
-              clearLabel={t('common.clear')}
-              shortcut
-              testID="dex-search"
+          <View style={desktop ? null : styles.menu}>
+            <FilterMenu<Exclude<DexFilter, 'all'>>
+              label={t('dex.filters.all')}
+              allLabel={t('dex.filters.all')}
+              value={filter === 'all' ? null : filter}
+              options={filters.flatMap((value) =>
+                value === 'all' ? [] : [{ value, label: t(`dex.filters.${value}`) }],
+              )}
+              onChange={(value) => setFilter(value ?? 'all')}
+              testID="dex-filter"
             />
           </View>
-          {desktop ? null : bulkActions}
+          {bulkActions}
         </View>
+        {desktop ? <View style={styles.search}>{search}</View> : null}
       </View>
       {progress.size === 0 && !readOnly ? (
         <Text style={styles.hint} testID="dex-empty-hint">
@@ -309,13 +307,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: spacing.sm,
   },
-  chipRow: {
-    flexGrow: 0,
-    flexShrink: 1,
-  },
-  chipRowDesktop: {
-    flexShrink: 0,
-  },
   filterRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -334,12 +325,7 @@ const styles = StyleSheet.create({
     width: 280,
     marginLeft: 'auto',
   },
-  searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  searchField: {
+  menu: {
     flex: 1,
   },
   page: {
@@ -362,8 +348,5 @@ const styles = StyleSheet.create({
   },
   summaryItem: {
     flex: 1,
-  },
-  filters: {
-    gap: spacing.sm,
   },
 });

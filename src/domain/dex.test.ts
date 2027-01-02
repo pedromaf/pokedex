@@ -120,6 +120,12 @@ describe('filterEntries', () => {
     expect(filterEntries([wooper, pikachu, tauros], map, 'incompleteForms', 'normal')).toEqual([wooper, pikachu]);
   });
 
+  it('splits caught species from species only seen', () => {
+    const map = progress([[194, caught], [25, seen]]);
+    expect(filterEntries([wooper, pikachu, tauros], map, 'caught', 'normal')).toEqual([wooper]);
+    expect(filterEntries([wooper, pikachu, tauros], map, 'seen', 'normal')).toEqual([pikachu]);
+  });
+
   it('keeps everything with all', () => {
     expect(filterEntries([wooper, pikachu], progress([]), 'all', 'normal')).toEqual([wooper, pikachu]);
   });

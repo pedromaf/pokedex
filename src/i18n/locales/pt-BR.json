@@ -208,6 +208,8 @@
     "emptyFilter": "Nada por aqui com esse filtro.",
     "filters": {
       "all": "Todos",
+      "caught": "Capturados",
+      "seen": "Só vistos",
       "missing": "Faltando",
       "incompleteForms": "Formas incompletas"
     },
