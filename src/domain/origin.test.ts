@@ -6,10 +6,42 @@ const scarletViolet = { id: 25, name: 'Scarlet / Violet', shortName: 'SV' };
 const go = { id: 100, name: 'Pokémon GO', shortName: 'GO' };
 
 const pokedexes: OriginPokedex[] = [
-  { id: 33, name: 'Blueberry', shortName: 'BB', versionGroupId: 25, isDlc: true, sortOrder: 9 },
-  { id: 32, name: 'Kitakami', shortName: 'KI', versionGroupId: 25, isDlc: true, sortOrder: 8 },
-  { id: 31, name: 'Paldea', shortName: 'PA', versionGroupId: 25, isDlc: false, sortOrder: 7 },
-  { id: 27, name: 'Galar', shortName: 'GA', versionGroupId: 20, isDlc: false, sortOrder: 1 },
+  {
+    id: 33,
+    name: 'Blueberry',
+    shortName: 'BB',
+    versionGroupId: 25,
+    isDlc: true,
+    isNational: false,
+    sortOrder: 9,
+  },
+  {
+    id: 32,
+    name: 'Kitakami',
+    shortName: 'KI',
+    versionGroupId: 25,
+    isDlc: true,
+    isNational: false,
+    sortOrder: 8,
+  },
+  {
+    id: 31,
+    name: 'Paldea',
+    shortName: 'PA',
+    versionGroupId: 25,
+    isDlc: false,
+    isNational: false,
+    sortOrder: 7,
+  },
+  {
+    id: 27,
+    name: 'Galar',
+    shortName: 'GA',
+    versionGroupId: 20,
+    isDlc: false,
+    isNational: false,
+    sortOrder: 1,
+  },
 ];
 
 const numbers: DexNumbers = new Map([

@@ -89,6 +89,13 @@ describe('local saves', () => {
     await context.db.run("INSERT INTO save_form_progress VALUES (?, 25, 'caught', NULL, '2026-12-31')", [
       save,
     ]);
+    await context.db.exec('DROP TABLE home_registrations');
+    await context.db.exec(
+      `CREATE TABLE home_registrations (id TEXT PRIMARY KEY NOT NULL, form_id INTEGER NOT NULL,
+         is_shiny INTEGER NOT NULL DEFAULT 0, origin_game_id INTEGER, created_at TEXT NOT NULL);
+       CREATE UNIQUE INDEX home_registrations_unique ON home_registrations
+         (form_id, is_shiny, ifnull(origin_game_id, 0));`,
+    );
     await context.db.exec('PRAGMA user_version = 2');
     await migrate(context.db);
     const dexId = async (slug: string) =>

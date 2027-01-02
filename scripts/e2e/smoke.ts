@@ -533,6 +533,40 @@ try {
   await page.getByTestId('home-dex-record-stored').click();
   await page.waitForURL((url) => url.searchParams.get('record') === 'stored');
   await page.getByTestId('species-card-1').waitFor({ timeout: 10000 });
+  const slugId = async (table: 'games' | 'pokedexes', slug: string) =>
+    (await admin.from(table).select('id').eq('slug', slug).single()).data?.id;
+  const kitakamiId = await slugId('pokedexes', 'kitakami');
+  const paldeaId = await slugId('pokedexes', 'paldea');
+  const { data: lastHomeBox } = await admin
+    .from('boxes')
+    .select('id, storages!inner(kind)')
+    .eq('user_id', await userId())
+    .eq('storages.kind', 'home')
+    .eq('position', 29)
+    .single();
+  const wooper = await admin
+    .from('owned_pokemon')
+    .insert({
+      user_id: await userId(),
+      form_id: 194,
+      origin_game_id: await slugId('games', 'scarlet'),
+      origin_pokedex_id: kitakamiId,
+      box_id: lastHomeBox?.id,
+      slot_index: 0,
+    })
+    .select('id')
+    .single();
+  if (wooper.error) throw new Error(wooper.error.message);
+  await page.goto(`${baseUrl}/home-dex/view?id=${kitakamiId}`, { waitUntil: 'networkidle' });
+  await page.getByTestId('home-dex-filter').click();
+  await page.getByTestId('home-dex-filter-registered').click();
+  await page.getByTestId('species-card-194').waitFor({ timeout: 15000 });
+  await page.goto(`${baseUrl}/home-dex/view?id=${paldeaId}`, { waitUntil: 'networkidle' });
+  await page.getByTestId('home-dex-filter').click();
+  await page.getByTestId('home-dex-filter-missing').click();
+  await page.getByTestId('species-card-194').waitFor({ timeout: 15000 });
+  await admin.from('owned_pokemon').delete().eq('id', wooper.data.id);
+  await admin.from('home_registrations').delete().eq('user_id', await userId()).eq('form_id', 194);
   console.log('checked home dex');
 
   step = 'dashboard';

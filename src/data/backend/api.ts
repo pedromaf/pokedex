@@ -101,7 +101,14 @@ export type TransferSession = {
 
 export type BackupSummary = { saves: number; pokemon: number };
 
-export type HomeRegistration = { id: string; formId: number; isShiny: boolean; originGameId: number | null };
+export type HomeRegistration = {
+  id: string;
+  formId: number;
+  isShiny: boolean;
+  originGameId: number | null;
+  originPokedexId: number | null;
+  originDexNational: boolean;
+};
 
 export type Backend = {
   storage: {

@@ -164,11 +164,15 @@ async function fetchReferenceData(): Promise<ReferenceData> {
     selectReferenceRows<
       Row<
         'pokedexes',
-        'id' | 'name' | 'short_name' | 'version_group_id' | 'dlc_version_group_id' | 'sort_order'
+        'id' | 'slug' | 'name' | 'short_name' | 'version_group_id' | 'dlc_version_group_id' | 'sort_order'
       >
-    >('pokedexes', ['id', 'name', 'short_name', 'version_group_id', 'dlc_version_group_id', 'sort_order'], {
-      order: ['id'],
-    }),
+    >(
+      'pokedexes',
+      ['id', 'slug', 'name', 'short_name', 'version_group_id', 'dlc_version_group_id', 'sort_order'],
+      {
+        order: ['id'],
+      },
+    ),
     selectReferenceRows<Row<'pokedex_entries', 'pokedex_id' | 'species_id' | 'entry_number'>>(
       'pokedex_entries',
       ['pokedex_id', 'species_id', 'entry_number'],
@@ -290,6 +294,7 @@ async function fetchReferenceData(): Promise<ReferenceData> {
       shortName: row.short_name ?? row.name,
       versionGroupId: row.version_group_id,
       isDlc: row.dlc_version_group_id !== null,
+      isNational: row.slug.endsWith('-national'),
       sortOrder: row.sort_order,
     })),
     dexNumbers,

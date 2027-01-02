@@ -183,14 +183,14 @@ isOneToOne: false
                   ]
                 },"home_registrations": {
                   Row: {
-                    "created_at": string,"form_id": number,"id": string,"is_shiny": boolean,"origin_game_id": number | null,"user_id": string
+                    "created_at": string,"form_id": number,"id": string,"is_shiny": boolean,"origin_dex_national": boolean,"origin_game_id": number | null,"origin_pokedex_id": number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"form_id": number,"id"?: string,"is_shiny"?: boolean,"origin_game_id"?: number | null,"user_id"?: string
+                    "created_at"?: string,"form_id": number,"id"?: string,"is_shiny"?: boolean,"origin_dex_national"?: boolean,"origin_game_id"?: number | null,"origin_pokedex_id"?: number | null,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"form_id"?: number,"id"?: string,"is_shiny"?: boolean,"origin_game_id"?: number | null,"user_id"?: string
+                    "created_at"?: string,"form_id"?: number,"id"?: string,"is_shiny"?: boolean,"origin_dex_national"?: boolean,"origin_game_id"?: number | null,"origin_pokedex_id"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -204,6 +204,12 @@ isOneToOne: false
       columns: ["origin_game_id"]
 isOneToOne: false
       referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "home_registrations_origin_pokedex_id_fkey"
+      columns: ["origin_pokedex_id"]
+isOneToOne: false
+      referencedRelation: "pokedexes"
       referencedColumns: ["id"]
     }
                   ]

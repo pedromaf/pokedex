@@ -360,7 +360,7 @@ export const remoteBackend: Backend = {
       const rows = await fetchAll((from, to) =>
         supabase
           .from('home_registrations')
-          .select('id, form_id, is_shiny, origin_game_id')
+          .select('id, form_id, is_shiny, origin_game_id, origin_pokedex_id, origin_dex_national')
           .order('id')
           .range(from, to),
       );
@@ -369,6 +369,8 @@ export const remoteBackend: Backend = {
         formId: row.form_id,
         isShiny: row.is_shiny,
         originGameId: row.origin_game_id,
+        originPokedexId: row.origin_pokedex_id,
+        originDexNational: row.origin_dex_national,
       }));
     },
     async remove(ids) {

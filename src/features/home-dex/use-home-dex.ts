@@ -6,13 +6,13 @@ import { homeBoxIds, useOwnedPokemon, useStorages } from '@/data/storage';
 import {
   type HomeDexEntry,
   type HomeDexId,
+  homeDexResolver,
   homeRegistry,
   nationalEntries,
   NATIONAL_DEX,
   pokedexEntries,
   type RegisteredSpecies,
   registryFor,
-  sharedGroupIds,
   speciesRegistrationIds,
   withRegistrations,
 } from '@/domain/home-dex';
@@ -26,42 +26,25 @@ export function useHomeDex(record: DexRecord) {
 
   const lookups = useMemo(() => {
     if (!reference.data) return null;
-    const { forms, games, pokedexes } = reference.data;
-    const shared = sharedGroupIds(games);
-    const groupOfGame = new Map(
-      games.map((game) => [game.id, shared.get(game.versionGroupId) ?? game.versionGroupId]),
-    );
+    const { forms, games, pokedexes, dexNumbers } = reference.data;
     return {
       speciesOf: (formId: number) => forms.get(formId)?.speciesId,
-      groupOfGame: (gameId: number) => groupOfGame.get(gameId),
-      dexGroups: new Map(
-        pokedexes.map((dex) => [dex.id, shared.get(dex.versionGroupId) ?? dex.versionGroupId]),
-      ),
+      dexOf: homeDexResolver(games, pokedexes, dexNumbers),
     };
   }, [reference.data]);
 
   const registry = useMemo(() => {
     if (!lookups || !pokemon.data || !storages.data) return null;
-    const stored = homeRegistry(
-      pokemon.data,
-      homeBoxIds(storages.data),
-      lookups.speciesOf,
-      lookups.groupOfGame,
-    );
+    const stored = homeRegistry(pokemon.data, homeBoxIds(storages.data), lookups.speciesOf, lookups.dexOf);
     if (record === 'stored') return stored;
     if (!registrations.data) return null;
-    return withRegistrations(stored, registrations.data, lookups.speciesOf, lookups.groupOfGame);
+    return withRegistrations(stored, registrations.data, lookups.speciesOf, lookups.dexOf);
   }, [lookups, pokemon.data, storages.data, record, registrations.data]);
-
-  const groupOf = useCallback(
-    (id: HomeDexId) => (id === NATIONAL_DEX ? null : (lookups?.dexGroups.get(id) ?? -1)),
-    [lookups],
-  );
 
   const registryOf = useCallback(
     (id: HomeDexId): ReadonlyMap<number, RegisteredSpecies> | null =>
-      registry ? registryFor(registry, groupOf(id)) : null,
-    [registry, groupOf],
+      registry ? registryFor(registry, id === NATIONAL_DEX ? null : id) : null,
+    [registry],
   );
 
   const registrationIdsOf = useCallback(
@@ -71,11 +54,11 @@ export function useHomeDex(record: DexRecord) {
             registrations.data,
             speciesId,
             lookups.speciesOf,
-            lookups.groupOfGame,
-            groupOf(id),
+            lookups.dexOf,
+            id === NATIONAL_DEX ? null : id,
           )
         : [],
-    [lookups, registrations.data, groupOf],
+    [lookups, registrations.data],
   );
 
   const national = useMemo(
