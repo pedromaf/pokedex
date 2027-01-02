@@ -8,6 +8,7 @@ import { LoadingState } from '@/components/loading-state';
 import { LoadError } from '@/components/load-error';
 import { Notice, useNotice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { getAddTemplate, setAddTemplate } from '@/data/add-templates';
 import { setBoxFilter, setShowResults, useBoxFilter } from '@/data/box-filter';
 import { getBoxWorkspace, setBoxWorkspace, useBoxWorkspace } from '@/data/box-workspace';
 import { type LayoutDraft, useApplyDraft, useCreateDraft, useDeleteDraft } from '@/data/layout-drafts';
@@ -19,6 +20,7 @@ import {
   useStartTransferSession,
   useTransferSession,
 } from '@/data/transfer-session';
+import { usePokedataCommon } from '@/data/pokedata';
 import { useReferenceData } from '@/data/reference';
 import {
   type Box,
@@ -57,6 +59,7 @@ import {
   syncConnection,
   tabCount,
 } from '@/domain/box-workspace';
+import { templateDetails, templateFrom } from '@/domain/add-template';
 import { defaultBallId } from '@/domain/balls';
 import { moveBoxes } from '@/domain/box-order';
 import { isFilterActive, searchStorage } from '@/domain/box-search';
@@ -159,6 +162,8 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const [adding, setAdding] = useState<AddTarget | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [freshId, setFreshId] = useState<string | null>(null);
+  const pokedataCommon = usePokedataCommon();
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
   const [pendingGroup, setPendingGroup] = useState<GroupMove | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
@@ -1116,6 +1121,29 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           if (!adding) return;
           const save = adding.storage.save;
           const speciesId = referenceData.forms.get(formId)?.speciesId;
+          const form = referenceData.forms.get(formId);
+          const template = getAddTemplate(adding.storage.id);
+          const remembered =
+            template && form
+              ? templateDetails(template, {
+                  form: {
+                    id: form.id,
+                    speciesId: form.speciesId,
+                    regional: form.kind === 'regional',
+                    gender: form.gender,
+                  },
+                  genderRate: referenceData.species.get(form.speciesId)?.genderRate ?? -1,
+                  saveGame: addingGame ?? null,
+                  games: referenceData.games,
+                  pokedexes: referenceData.pokedexes,
+                  dexNumbers: referenceData.dexNumbers,
+                  availability: {
+                    formGroups: referenceData.formGroups,
+                    dexedGroups: referenceData.dexedGroups,
+                    catchable: pokedataCommon.data?.catchable ?? null,
+                  },
+                })
+              : {};
           const saveDex =
             addingGame && speciesId !== undefined
               ? originDexOptions(
@@ -1133,6 +1161,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
               level: DEFAULT_LEVEL,
               ballId: defaultBallId(referenceData.balls),
               ...(addingGame ? { originGameId: addingGame.id, originPokedexId: saveDex?.id ?? null } : {}),
+              ...remembered,
               ...(save
                 ? {
                     otName: save.trainerName,
@@ -1141,7 +1170,10 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
                 : {}),
             },
             {
-              onSuccess: (created) => setSelectedId(created.id),
+              onSuccess: (created) => {
+                setSelectedId(created.id);
+                setFreshId(created.id);
+              },
               onError: (error) => notice.show(blockMessage(moveBlockFromHint(errorHint(error)))),
             },
           );
@@ -1160,6 +1192,9 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
         lockedNote={session ? t('boxes.session.sheetLocked') : undefined}
         onSave={(details) => {
           if (!selected) return;
+          if (selected.id === freshId && selectedStorage) {
+            setAddTemplate(selectedStorage.id, templateFrom(details));
+          }
           updatePokemon.mutate(
             { id: selected.id, ...details },
             { onError: (error) => notice.show(blockMessage(moveBlockFromHint(errorHint(error)))) },

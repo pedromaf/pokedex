@@ -92,7 +92,7 @@ async function addPokemon(slot: string, query: string, speciesId: number) {
   await pickSpecies(query, speciesId);
 }
 
-async function pickSpecies(query: string, speciesId: number) {
+async function pickSpecies(query: string, speciesId: number, keepOpen = false) {
   await page.getByTestId('add-pokemon-search').fill(query);
   await page.getByTestId(`add-species-${speciesId}`).click();
   const sheet = page.getByTestId('pokemon-sheet');
@@ -103,7 +103,7 @@ async function pickSpecies(query: string, speciesId: number) {
     await confirm.click();
   }
   await sheet.waitFor({ timeout: 15000 });
-  await page.getByTestId('pokemon-sheet-close').click();
+  if (!keepOpen) await page.getByTestId('pokemon-sheet-close').click();
 }
 
 async function acceptConfirm() {
@@ -654,6 +654,29 @@ try {
   const created = await pokemonStorage(25);
   if (created.otName !== 'Boxes' || created.otId !== '54321') {
     failures.push(`save boxes: OT not filled from the save (${created.otName} / ${created.otId})`);
+  }
+  await page.getByTestId('save-slot-1').click();
+  await pickSpecies('fuecoco', 909, true);
+  await page.getByTestId('pokemon-level').fill('37');
+  await page.getByTestId('pokemon-gender-female').click();
+  await page.getByTestId('pokemon-save').click();
+  await page.getByTestId('pokemon-sheet').waitFor({ state: 'hidden' });
+  await page.getByTestId('save-slot-2').click();
+  await pickSpecies('quaxly', 912, true);
+  const rememberedLevel = await page.getByTestId('pokemon-level').inputValue();
+  if (rememberedLevel !== '37') {
+    failures.push(`save boxes: a new Pokémon did not reuse the last level (${rememberedLevel})`);
+  }
+  const quaxly = await admin.from('owned_pokemon').select('gender').eq('user_id', await userId()).eq('form_id', 912).single();
+  if (quaxly.data?.gender !== 'female') {
+    failures.push(`save boxes: a new Pokémon did not reuse the last gender (${quaxly.data?.gender})`);
+  }
+  await page.getByTestId('pokemon-sheet-close').click();
+  for (const slot of ['save-slot-1', 'save-slot-2']) {
+    await page.getByTestId(slot).click();
+    await page.getByTestId('pokemon-delete').click();
+    await page.getByTestId('pokemon-confirm-delete').click();
+    await expectAttribute(page.getByTestId(slot), 'aria-label', `Espaço ${slot === 'save-slot-1' ? 2 : 3} vazio`);
   }
   await page.goto(saveUrl, { waitUntil: 'networkidle' });
   await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
