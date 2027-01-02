@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
+import { useBackToTop } from '@/components/back-to-top';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { FilterMenu } from '@/components/filter-menu';
@@ -53,6 +54,8 @@ const filters: LivingDexFilter[] = ['all', 'missing', 'incomplete'];
 export function LivingDexView() {
   const { t } = useTranslation();
   const { desktop, contentWidth, padding } = useLayout();
+  const list = useRef<FlatList<DexEntry>>(null);
+  const backToTop = useBackToTop(list, !desktop);
   const reference = useReferenceData();
   const settings = useLivingDexSettings();
   const pokemonQuery = useOwnedPokemon();
@@ -233,13 +236,19 @@ export function LivingDexView() {
   return (
     <View style={styles.page}>
       <FlatList
+        ref={list}
+        onScroll={backToTop.onScroll}
+        scrollEventThrottle={backToTop.scrollEventThrottle}
         key={columns}
         data={visible}
         numColumns={columns}
         keyExtractor={(entry) => String(entry.speciesId)}
         ListHeaderComponent={top}
         style={styles.page}
-        contentContainerStyle={[styles.pageContent, { padding }]}
+        contentContainerStyle={[
+          styles.pageContent,
+          { padding, paddingBottom: padding + backToTop.bottomInset },
+        ]}
         initialNumToRender={columns * 6}
         windowSize={7}
         ListEmptyComponent={<EmptyState message={t('dex.emptyFilter')} />}
@@ -263,6 +272,7 @@ export function LivingDexView() {
           );
         }}
       />
+      {backToTop.button}
       <LivingFormsSheet
         entry={openEntry}
         speciesName={openEntry ? (species.get(openEntry.speciesId)?.name ?? '') : ''}

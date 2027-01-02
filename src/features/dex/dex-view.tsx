@@ -1,7 +1,8 @@
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useBackToTop } from '@/components/back-to-top';
 import { FilterMenu } from '@/components/filter-menu';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
@@ -58,6 +59,8 @@ type DexViewProps = {
 export function DexView({ saveId, source, record, header }: DexViewProps) {
   const { t } = useTranslation();
   const { desktop, contentWidth, padding } = useLayout();
+  const list = useRef<FlatList<DexEntry>>(null);
+  const backToTop = useBackToTop(list, !desktop);
   const reference = useReferenceData();
   const mega = source.kind === 'mega';
   const dex = useDexEntries(source.kind === 'dex' ? source.pokedexIds : NO_DEXES);
@@ -251,13 +254,19 @@ export function DexView({ saveId, source, record, header }: DexViewProps) {
   return (
     <View style={styles.page}>
       <FlatList
+        ref={list}
+        onScroll={backToTop.onScroll}
+        scrollEventThrottle={backToTop.scrollEventThrottle}
         key={columns}
         data={visible}
         numColumns={columns}
         keyExtractor={(entry) => String(entry.speciesId)}
         ListHeaderComponent={top}
         style={styles.page}
-        contentContainerStyle={[styles.pageContent, { padding }]}
+        contentContainerStyle={[
+          styles.pageContent,
+          { padding, paddingBottom: padding + backToTop.bottomInset },
+        ]}
         initialNumToRender={columns * 6}
         windowSize={7}
         ListEmptyComponent={<EmptyState message={t('dex.emptyFilter')} />}
@@ -290,6 +299,7 @@ export function DexView({ saveId, source, record, header }: DexViewProps) {
           );
         }}
       />
+      {backToTop.button}
       <SpeciesFormsSheet
         entry={openEntry}
         speciesName={openEntry ? nameOf(openEntry) : ''}

@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
+import { useBackToTop } from '@/components/back-to-top';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingState } from '@/components/loading-state';
@@ -17,6 +18,7 @@ import { type DexEntry } from '@/domain/dex';
 import { GENERATION_NUMERALS } from '@/domain/generations';
 import {
   filterHomeDexEntries,
+  type HomeDexEntry,
   type HomeDexFilter,
   type HomeDexId,
   homeDexProgress,
@@ -46,6 +48,8 @@ type HomeDexViewProps = {
 export function HomeDexView({ dexId, originName, header }: HomeDexViewProps) {
   const { t } = useTranslation();
   const { desktop, contentWidth, padding } = useLayout();
+  const list = useRef<FlatList<HomeDexEntry>>(null);
+  const backToTop = useBackToTop(list, !desktop);
   const [record, setRecord] = useDexRecord('registered');
   const { registryOf, registrationIdsOf, entriesOf, reference, error } = useHomeDex(record);
   const removeRegistrations = useRemoveRegistrations();
@@ -164,13 +168,19 @@ export function HomeDexView({ dexId, originName, header }: HomeDexViewProps) {
   return (
     <View style={styles.page}>
       <FlatList
+        ref={list}
+        onScroll={backToTop.onScroll}
+        scrollEventThrottle={backToTop.scrollEventThrottle}
         key={columns}
         data={visible}
         numColumns={columns}
         keyExtractor={(entry) => String(entry.speciesId)}
         ListHeaderComponent={top}
         style={styles.page}
-        contentContainerStyle={[styles.pageContent, { padding }]}
+        contentContainerStyle={[
+          styles.pageContent,
+          { padding, paddingBottom: padding + backToTop.bottomInset },
+        ]}
         initialNumToRender={columns * 6}
         windowSize={7}
         ListEmptyComponent={<EmptyState message={t('dex.emptyFilter')} />}
@@ -194,6 +204,7 @@ export function HomeDexView({ dexId, originName, header }: HomeDexViewProps) {
           );
         }}
       />
+      {backToTop.button}
       <HomeDexSpeciesSheet
         entry={openEntry}
         speciesName={openEntry ? (species.get(openEntry.speciesId)?.name ?? '') : ''}

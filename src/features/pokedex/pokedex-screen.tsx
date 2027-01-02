@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useBackToTop } from '@/components/back-to-top';
 import { EmptyState } from '@/components/empty-state';
 import { FilterMenu } from '@/components/filter-menu';
 import { LoadError } from '@/components/load-error';
@@ -32,6 +33,8 @@ export function nationalLabel(speciesId: number): string {
 export function PokedexScreen() {
   const { t } = useTranslation();
   const { desktop, contentWidth, padding } = useLayout();
+  const list = useRef<FlatList<ListRow>>(null);
+  const backToTop = useBackToTop(list, !desktop);
   const reference = useReferenceData();
   const [query, setQuery] = useState('');
   const [generation, setGeneration] = useState<number | null>(null);
@@ -123,9 +126,12 @@ export function PokedexScreen() {
   return (
     <Screen title={t('tabs.pokedex')} flush>
       <FlatList
+        ref={list}
+        onScroll={backToTop.onScroll}
+        scrollEventThrottle={backToTop.scrollEventThrottle}
         data={rows}
         keyExtractor={(row) => row.key}
-        contentContainerStyle={{ padding, gap }}
+        contentContainerStyle={{ padding, paddingBottom: padding + backToTop.bottomInset, gap }}
         initialNumToRender={8}
         windowSize={7}
         ListHeaderComponent={
@@ -175,6 +181,7 @@ export function PokedexScreen() {
           )
         }
       />
+      {backToTop.button}
     </Screen>
   );
 }
