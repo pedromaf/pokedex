@@ -80,12 +80,12 @@ export function DexView({ saveId, source, record, header, onSearchBoxes }: DexVi
 
   const boxed = useMemo(() => {
     const storage = storagesQuery.data?.find((candidate) => candidate.save?.id === saveId);
-    if (!readOnly || !storage || !pokemonQuery.data) return undefined;
+    if (mega || !storage || !pokemonQuery.data) return undefined;
     const stored = pokemonInStorage(storage, pokemonQuery.data);
     return storedProgress(
       pokedexId === null ? stored : stored.filter((entry) => entry.originPokedexId === pokedexId),
     );
-  }, [readOnly, storagesQuery.data, pokemonQuery.data, saveId, pokedexId]);
+  }, [mega, storagesQuery.data, pokemonQuery.data, saveId, pokedexId]);
   const progress = readOnly ? boxed : progressQuery.data;
   const referenceForms = reference.data?.forms;
   const baseEntries = mega ? megaDex.data?.entries : dex.entries;
@@ -206,6 +206,7 @@ export function DexView({ saveId, source, record, header, onSearchBoxes }: DexVi
       entries={visible}
       progress={progress}
       mode={mode}
+      stored={boxed}
       onApply={(changes) => setFormsProgress.mutate(changes)}
     />
   );
@@ -345,6 +346,7 @@ const styles = StyleSheet.create({
   },
   filterRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.sm,
   },
@@ -362,7 +364,8 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   menu: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 140,
   },
   page: {
     flex: 1,

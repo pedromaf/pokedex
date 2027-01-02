@@ -255,7 +255,9 @@
         "markSeen": "Marcar como vistos",
         "markCaught": "Marcar como capturados",
         "unmarkSeen": "Desmarcar vistos",
-        "unmarkCaught": "Desmarcar capturados"
+        "unmarkCaught": "Desmarcar capturados",
+        "mirrorAdd": "Registrar o que está guardado",
+        "mirrorExact": "Espelhar os guardados exatamente"
       },
       "confirm": {
         "markSeen_one": "{{count}} Pokémon será marcado como visto na lista {{list}}.",
@@ -265,7 +267,11 @@
         "unmarkSeen_one": "{{count}} Pokémon perderá as marcas de visto e capturado na lista {{list}}.",
         "unmarkSeen_other": "{{count}} Pokémon perderão as marcas de visto e capturado na lista {{list}}.",
         "unmarkCaught_one": "{{count}} Pokémon deixará de ser capturado e ficará como visto na lista {{list}}.",
-        "unmarkCaught_other": "{{count}} Pokémon deixarão de ser capturados e ficarão como vistos na lista {{list}}."
+        "unmarkCaught_other": "{{count}} Pokémon deixarão de ser capturados e ficarão como vistos na lista {{list}}.",
+        "mirrorAdd_one": "{{count}} Pokémon guardado nas caixas deste save será marcado como capturado na lista {{list}}. As outras marcas continuam.",
+        "mirrorAdd_other": "{{count}} Pokémon guardados nas caixas deste save serão marcados como capturados na lista {{list}}. As outras marcas continuam.",
+        "mirrorExact_one": "A lista {{list}} ficará igual aos guardados nas caixas deste save: {{count}} Pokémon muda. Marcas de visto e capturado do que não está nas caixas serão removidas.",
+        "mirrorExact_other": "A lista {{list}} ficará igual aos guardados nas caixas deste save: {{count}} Pokémon mudam. Marcas de visto e capturado do que não está nas caixas serão removidas."
       },
       "button": "{{action}} · {{count}} Pokémon na lista {{list}}"
     },
