@@ -1190,6 +1190,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           !drafting && !homeSessionActive && selected !== null && facts(selected).current?.kind === 'bank'
         }
         lockedNote={session ? t('boxes.session.sheetLocked') : undefined}
+        startEditing={selected !== null && selected.id === freshId}
         onSave={(details) => {
           if (!selected) return;
           if (selected.id === freshId && selectedStorage) {
@@ -1199,7 +1200,9 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
             { id: selected.id, ...details },
             { onError: (error) => notice.show(blockMessage(moveBlockFromHint(errorHint(error)))) },
           );
+          if (selected.id !== freshId) return;
           setSelectedId(null);
+          setFreshId(null);
         }}
         onSendToHome={() => {
           if (selected) void sendToHome(selected);
@@ -1209,7 +1212,10 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           deletePokemon.mutate(selected.id, { onError: () => notice.show(t('boxes.moveError')) });
           setSelectedId(null);
         }}
-        onClose={() => setSelectedId(null)}
+        onClose={() => {
+          setSelectedId(null);
+          setFreshId(null);
+        }}
       />
       <ConfirmDialog
         visible={pendingMove !== null}

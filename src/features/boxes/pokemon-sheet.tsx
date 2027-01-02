@@ -36,6 +36,8 @@ import { formLabel } from '@/features/dex/form-label';
 import { openPokedexDetail, PokedexLink } from '@/features/pokedex/pokedex-link';
 import { colors, fonts, radius, spacing } from '@/theme';
 
+import { PokemonSummary } from './pokemon-summary';
+
 type PokemonSheetProps = {
   pokemon: OwnedPokemon | null;
   location: string;
@@ -43,6 +45,7 @@ type PokemonSheetProps = {
   saveGame?: Game;
   canSendToHome: boolean;
   lockedNote?: string;
+  startEditing: boolean;
   onSave: (details: Partial<PokemonDetails>) => void;
   onSendToHome: () => void;
   onDelete: () => void;
@@ -53,7 +56,17 @@ export function PokemonSheet(props: PokemonSheetProps) {
   const { t } = useTranslation();
   const dirty = useRef(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const pendingDetails = useRef<(() => void) | null>(null);
+  const pokemonId = props.pokemon?.id ?? null;
+  const editing = pokemonId !== null && (props.startEditing || editingId === pokemonId);
+  const backToSummary = editing && !props.startEditing;
+
+  function leave() {
+    dirty.current = false;
+    if (backToSummary) setEditingId(null);
+    else props.onClose();
+  }
 
   function openDetails(go: () => void) {
     if (dirty.current) {
@@ -67,15 +80,18 @@ export function PokemonSheet(props: PokemonSheetProps) {
 
   function requestClose() {
     if (dirty.current) setConfirmingDiscard(true);
-    else props.onClose();
+    else leave();
   }
 
   function discard() {
     setConfirmingDiscard(false);
-    dirty.current = false;
-    props.onClose();
-    pendingDetails.current?.();
+    const go = pendingDetails.current;
     pendingDetails.current = null;
+    dirty.current = false;
+    if (go) {
+      props.onClose();
+      go();
+    } else leave();
   }
 
   return (
@@ -96,11 +112,30 @@ export function PokemonSheet(props: PokemonSheetProps) {
           }}
         />
       }>
-      {props.pokemon ? (
+      {props.pokemon && !editing ? (
+        <PokemonSummary
+          pokemon={props.pokemon}
+          location={props.location}
+          reference={props.reference}
+          saveGame={props.saveGame}
+          canSendToHome={props.canSendToHome}
+          lockedNote={props.lockedNote}
+          onEdit={() => setEditingId(props.pokemon?.id ?? null)}
+          onSendToHome={props.onSendToHome}
+          onOpenDetails={openDetails}
+          onClose={props.onClose}
+        />
+      ) : null}
+      {props.pokemon && editing ? (
         <PokemonDetailsForm
           key={props.pokemon.id}
           {...props}
           pokemon={props.pokemon}
+          onSave={(details) => {
+            dirty.current = false;
+            props.onSave(details);
+            if (backToSummary) setEditingId(null);
+          }}
           onClose={requestClose}
           onOpenDetails={openDetails}
           onDirtyChange={(value) => {

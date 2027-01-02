@@ -347,7 +347,10 @@
       "gigantamax": "Gigantamax Factor",
       "nationalDex": "National",
       "nationalDexNumber": "National · #{{number}}",
-      "noDex": "No dex"
+      "noDex": "No dex",
+      "edit": "Edit",
+      "place": "Location",
+      "levelShort": "Lv."
     },
     "openOverview": "Shows all boxes",
     "backToBox": "Back to the box",
