@@ -355,6 +355,13 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
     [t],
   );
 
+  const pokemonError = (error: unknown) => {
+    const hint = errorHint(error);
+    return hint === 'trainer_id_taken'
+      ? t('saveForm.trainerIdTakenElsewhere')
+      : blockMessage(moveBlockFromHint(hint));
+  };
+
   const facts = useCallback(
     (entry: OwnedPokemon): PlacementFacts => {
       const origin =
@@ -1183,7 +1190,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
                 setSelectedId(created.id);
                 setFreshId(created.id);
               },
-              onError: (error) => notice.show(blockMessage(moveBlockFromHint(errorHint(error)))),
+              onError: (error) => notice.show(pokemonError(error)),
             },
           );
           setAdding(null);
@@ -1207,7 +1214,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           }
           updatePokemon.mutate(
             { id: selected.id, ...details },
-            { onError: (error) => notice.show(blockMessage(moveBlockFromHint(errorHint(error)))) },
+            { onError: (error) => notice.show(pokemonError(error)) },
           );
           if (selected.id !== freshId) return;
           setSelectedId(null);

@@ -195,6 +195,8 @@
     "openBoxes": "Abrir caixas",
     "trainerNameTooLong": "Neste jogo o nome do treinador tem no máximo {{max}} caracteres.",
     "trainerIdOutOfRange": "Neste jogo o TID vai de 0 a 65535, com até 5 dígitos.",
+    "trainerIdTaken": "Este ID já pertence ao treinador {{name}}.",
+    "trainerIdTakenElsewhere": "Este ID já pertence a outro nome de treinador.",
     "game": "Jogo",
     "chooseGame": "Escolha o jogo",
     "trainerChange": {
