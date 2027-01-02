@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { readProgress, removeSave } from './saves';
+import { readProgress, removeSave, updateSave } from './saves';
 import {
   firstFreeSlot,
   listPokemon,
@@ -276,5 +276,18 @@ describe('local save boxes', () => {
     await removeSave(f.context, violet);
     expect(await listPokemon(f.context)).toHaveLength(0);
     expect((await listStorages(f.context)).some((storage) => storage.save?.id === violet)).toBe(false);
+  });
+});
+
+describe('local save trainer rename', () => {
+  it('updates the save Pokémon that carried the old trainer and nothing else', async () => {
+    const f = await fixture();
+    const own = await f.add(906, 'save:scarlet', 0, { otName: 'Ash', otId: '1' });
+    const traded = await f.add(909, 'save:scarlet', 1, { otName: 'Misty', otId: '1' });
+    const home = await f.add(25, 'home', 0, { otName: 'Ash', otId: '1' });
+    await updateSave(f.context, await f.saveOf('scarlet'), { trainerName: 'Ashe', trainerId: '2' });
+    expect(await f.pokemon(own)).toMatchObject({ otName: 'Ashe', otId: '2' });
+    expect(await f.pokemon(traded)).toMatchObject({ otName: 'Misty', otId: '1' });
+    expect(await f.pokemon(home)).toMatchObject({ otName: 'Ash', otId: '1' });
   });
 });
