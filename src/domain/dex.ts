@@ -228,6 +228,35 @@ export function bulkProgress(
   return { changes, species };
 }
 
+export type MirrorAction = 'mirrorAdd' | 'mirrorExact';
+
+export const MIRROR_ACTIONS: readonly MirrorAction[] = ['mirrorAdd', 'mirrorExact'];
+
+export function mirrorProgress(
+  entries: readonly DexEntry[],
+  progress: ProgressMap,
+  stored: ProgressMap,
+  mode: DexMode,
+  action: MirrorAction,
+): BulkResult {
+  const changes: FormChange[] = [];
+  let species = 0;
+  for (const entry of entries) {
+    let changed = false;
+    for (const formId of entry.formIds) {
+      const current = progress.get(formId);
+      const status = modeStatus(current, mode);
+      const boxed = modeStatus(stored.get(formId), mode) === 'caught';
+      const next = boxed ? 'caught' : action === 'mirrorExact' ? null : status;
+      if (next === status) continue;
+      changes.push({ formId, progress: withModeStatus(current, mode, next) });
+      changed = true;
+    }
+    if (changed) species += 1;
+  }
+  return { changes, species };
+}
+
 export function storedProgress(pokemon: Iterable<{ formId: number; isShiny: boolean }>): ProgressMap {
   const progress = new Map<number, FormProgress>();
   for (const entry of pokemon) {

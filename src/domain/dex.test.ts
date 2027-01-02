@@ -10,6 +10,7 @@ import {
   filterEntries,
   type FormProgress,
   groupFormsBySpecies,
+  mirrorProgress,
   nextQuickProgress,
   shinyEntries,
   storedProgress,
@@ -282,5 +283,46 @@ describe('storedProgress', () => {
     expect(progress.get(25)).toEqual({ status: 'caught', shinyStatus: 'caught' });
     expect(progress.get(4)).toEqual({ status: null, shinyStatus: 'caught' });
     expect(progress.has(1)).toBe(false);
+  });
+});
+
+describe('mirrorProgress', () => {
+  const registered = progress([
+    [194, seen],
+    [10422, caught],
+    [25, { status: 'caught', shinyStatus: 'seen' }],
+  ]);
+  const stored = progress([
+    [194, caught],
+    [10421, { status: null, shinyStatus: 'caught' }],
+  ]);
+  const entries = [wooper, pikachu, tauros];
+
+  it('marks stored forms as caught and keeps the other marks', () => {
+    expect(mirrorProgress(entries, registered, stored, 'normal', 'mirrorAdd')).toEqual({
+      changes: [{ formId: 194, progress: caught }],
+      species: 1,
+    });
+  });
+
+  it('makes the list match the stored forms exactly', () => {
+    expect(mirrorProgress(entries, registered, stored, 'normal', 'mirrorExact')).toEqual({
+      changes: [
+        { formId: 194, progress: caught },
+        { formId: 10422, progress: null },
+        { formId: 25, progress: { status: null, shinyStatus: 'seen' } },
+      ],
+      species: 2,
+    });
+  });
+
+  it('works on the shiny list only', () => {
+    expect(mirrorProgress(entries, registered, stored, 'shiny', 'mirrorExact')).toEqual({
+      changes: [
+        { formId: 25, progress: { status: 'caught', shinyStatus: null } },
+        { formId: 10421, progress: shiny },
+      ],
+      species: 2,
+    });
   });
 });
