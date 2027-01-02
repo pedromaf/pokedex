@@ -94,6 +94,9 @@ describe('local HOME registry', () => {
     await movePokemon(f.context, pikachu, null);
     await f.context.db.run('DELETE FROM home_registrations');
     await f.context.db.exec('DROP TABLE home_registrations');
+    await f.context.db.exec(
+      'ALTER TABLE living_dex_settings DROP COLUMN save_dex_other_games; ALTER TABLE living_dex_settings DROP COLUMN save_dex_every_dex;',
+    );
     await f.context.db.exec('PRAGMA user_version = 1');
     await migrate(f.context.db);
     expect(await registered()).toEqual([{ formId: 25, isShiny: false, originGameId: null }]);

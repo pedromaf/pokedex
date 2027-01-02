@@ -89,6 +89,18 @@
         "held_item": "Arceus, Silvally, Giratina…"
       }
     },
+    "saveDex": {
+      "title": "Save Pokédex",
+      "intro": "How the Pokémon of a save count in its Pokédex, both Registered and Stored.",
+      "otherGames": {
+        "label": "Count Pokémon from other games",
+        "hint": "Pokémon in the save boxes that came from another game also count in its Pokédex."
+      },
+      "everyDex": {
+        "label": "Count in every Pokédex of the save",
+        "hint": "A Pokémon stored or marked in one Pokédex of the save counts in every Pokédex of that save that lists the same form. When off, it counts only in its origin Pokédex."
+      }
+    },
     "backup": {
       "title": "Backup",
       "intro": "Export your saves, progress, Pokémon, boxes and living dex rules to a JSON file, and import that file whenever you need.",

@@ -89,6 +89,18 @@
         "held_item": "Arceus, Silvally, Giratina…"
       }
     },
+    "saveDex": {
+      "title": "Pokédex dos saves",
+      "intro": "Como os Pokémon de um save contam nos Pokédex dele, em Registrados e em Guardados.",
+      "otherGames": {
+        "label": "Contar Pokémon de outros jogos",
+        "hint": "Pokémon nas caixas do save que vieram de outro jogo também contam no Pokédex dele."
+      },
+      "everyDex": {
+        "label": "Contar em todos os Pokédex do save",
+        "hint": "Um Pokémon guardado ou marcado em um Pokédex do save conta em todos os Pokédex desse save que têm a mesma forma. Desligado, conta só no Pokédex de origem."
+      }
+    },
     "backup": {
       "title": "Backup",
       "intro": "Exporte seus saves, progresso, Pokémon, caixas e regras da living dex para um arquivo JSON, e importe esse arquivo quando precisar.",

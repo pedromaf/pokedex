@@ -1,4 +1,4 @@
-import type { LivingDexSettings } from '../backend/api';
+import type { LivingDexSettings, SaveDexSettings } from '../backend/api';
 import type { FormKind } from '../reference';
 import { type LocalContext } from './context';
 
@@ -21,4 +21,26 @@ export async function updateLivingDexSettings(
     JSON.stringify(kinds),
     context.now(),
   ]);
+}
+
+export async function readSaveDexSettings(context: LocalContext): Promise<SaveDexSettings | null> {
+  const row = await context.db.first<{ save_dex_other_games: number; save_dex_every_dex: number }>(
+    'SELECT save_dex_other_games, save_dex_every_dex FROM living_dex_settings WHERE id = 1',
+  );
+  return row ? { otherGames: row.save_dex_other_games === 1, everyDex: row.save_dex_every_dex === 1 } : null;
+}
+
+export async function updateSaveDexSettings(
+  context: LocalContext,
+  patch: Partial<SaveDexSettings>,
+): Promise<void> {
+  await context.db.run(
+    `UPDATE living_dex_settings SET save_dex_other_games = coalesce(?, save_dex_other_games),
+       save_dex_every_dex = coalesce(?, save_dex_every_dex), updated_at = ? WHERE id = 1`,
+    [flag(patch.otherGames), flag(patch.everyDex), context.now()],
+  );
+}
+
+function flag(value: boolean | undefined): number | null {
+  return value === undefined ? null : value ? 1 : 0;
 }

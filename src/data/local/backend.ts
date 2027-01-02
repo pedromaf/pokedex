@@ -3,7 +3,12 @@ import { exportBackup, importBackup } from './backup';
 import { type LocalContext } from './context';
 import { listHomeRegistrations, removeHomeRegistrations } from './home-registry';
 import { applyDraft, createDraft, listDrafts, removeDraft, updateDraft } from './drafts';
-import { readLivingDexSettings, updateLivingDexSettings } from './living-dex';
+import {
+  readLivingDexSettings,
+  readSaveDexSettings,
+  updateLivingDexSettings,
+  updateSaveDexSettings,
+} from './living-dex';
 import { createSave, listSaves, readProgress, removeSave, setProgress, touchSave, updateSave } from './saves';
 import {
   createPokemon,
@@ -53,6 +58,7 @@ export function createLocalBackend(open: () => Promise<LocalContext>): Backend {
     },
     homeRegistry: { list: run(listHomeRegistrations), remove: run(removeHomeRegistrations) },
     livingDex: { settings: run(readLivingDexSettings), update: run(updateLivingDexSettings) },
+    saveDex: { settings: run(readSaveDexSettings), update: run(updateSaveDexSettings) },
     drafts: {
       list: run(listDrafts),
       create: run(createDraft),

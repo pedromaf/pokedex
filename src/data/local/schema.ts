@@ -194,7 +194,12 @@ WHERE origin_pokedex_id IS NULL AND origin_dex_national = 0 AND EXISTS (
 );
 `;
 
-export const MIGRATIONS: readonly string[] = [V1, V2, V3, V4];
+const V5 = `
+ALTER TABLE living_dex_settings ADD COLUMN save_dex_other_games INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE living_dex_settings ADD COLUMN save_dex_every_dex INTEGER NOT NULL DEFAULT 0;
+`;
+
+export const MIGRATIONS: readonly string[] = [V1, V2, V3, V4, V5];
 
 export async function migrate(db: Database): Promise<number> {
   const row = await db.first<{ user_version: number }>('PRAGMA user_version');

@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { type LocalContext } from './context';
 import { RuleError } from './errors';
-import { readLivingDexSettings, updateLivingDexSettings } from './living-dex';
+import {
+  readLivingDexSettings,
+  readSaveDexSettings,
+  updateLivingDexSettings,
+  updateSaveDexSettings,
+} from './living-dex';
 import { createSave, listSaves, readProgress, removeSave, setProgress, touchSave, updateSave } from './saves';
 import { migrate } from './schema';
 import { createTestContext } from './test-context';
@@ -95,6 +100,9 @@ describe('local saves', () => {
          is_shiny INTEGER NOT NULL DEFAULT 0, origin_game_id INTEGER, created_at TEXT NOT NULL);
        CREATE UNIQUE INDEX home_registrations_unique ON home_registrations
          (form_id, is_shiny, ifnull(origin_game_id, 0));`,
+    );
+    await context.db.exec(
+      'ALTER TABLE living_dex_settings DROP COLUMN save_dex_other_games; ALTER TABLE living_dex_settings DROP COLUMN save_dex_every_dex;',
     );
     await context.db.exec('PRAGMA user_version = 2');
     await migrate(context.db);
@@ -194,6 +202,16 @@ describe('local saves', () => {
     const context = await createTestContext();
     await updateLivingDexSettings(context, 'shiny', ['default']);
     expect(await readLivingDexSettings(context)).toMatchObject({ shiny: ['default'] });
+    context.close();
+  });
+
+  it('reads and updates the save dex settings', async () => {
+    const context = await createTestContext();
+    expect(await readSaveDexSettings(context)).toEqual({ otherGames: true, everyDex: false });
+    await updateSaveDexSettings(context, { everyDex: true });
+    expect(await readSaveDexSettings(context)).toEqual({ otherGames: true, everyDex: true });
+    await updateSaveDexSettings(context, { otherGames: false });
+    expect(await readSaveDexSettings(context)).toEqual({ otherGames: false, everyDex: true });
     context.close();
   });
 });
