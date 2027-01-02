@@ -251,9 +251,14 @@ try {
   console.log('checked bulk actions');
 
   step = 'filters';
+  await page.getByTestId('dex-filter').click();
   await page.getByTestId('dex-filter-missing').click();
   await page.getByTestId('species-card-906').waitFor({ state: 'detached', timeout: 5000 });
   await page.getByTestId('species-card-909').waitFor({ timeout: 5000 });
+  await page.getByTestId('dex-filter').click();
+  await page.getByTestId('dex-filter-caught').click();
+  await page.getByTestId('species-card-909').waitFor({ state: 'detached', timeout: 5000 });
+  await page.getByTestId('species-card-906').waitFor({ timeout: 5000 });
   console.log('checked filters');
 
   step = 'games screen';
