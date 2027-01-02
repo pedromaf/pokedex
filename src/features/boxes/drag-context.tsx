@@ -90,7 +90,8 @@ const SCROLL_EDGE = 96;
 const SCROLL_MAX_STEP = 18;
 const SCROLL_TICK_MS = 16;
 
-export const DRAG_ACTIVATION = Platform.OS === 'web' ? { minDistance: 4 } : { activateAfterLongPress: 500 };
+export const DRAG_MIN_DISTANCE = Platform.OS === 'web' ? 4 : Number.MAX_SAFE_INTEGER;
+export const DRAG_HOLD_MS = Platform.OS === 'web' ? 0 : 500;
 
 type DragProviderProps = PropsWithChildren<{
   onDrop: (item: DragItem, target: DropTarget) => void;

@@ -13,7 +13,7 @@ import { colors, radius, spacing } from '@/theme';
 
 import { BOX_HEADER_HEIGHT, boxColumns } from './box-board';
 import { boxName } from './box-name';
-import { DRAG_ACTIVATION, useDragApi, useDragState } from './drag-context';
+import { DRAG_HOLD_MS, DRAG_MIN_DISTANCE, useDragApi, useDragState } from './drag-context';
 import { useAreaSelection } from './use-area-selection';
 
 const HOLD_TO_OPEN_MS = 1500;
@@ -405,7 +405,8 @@ const BoxTile = memo(function BoxTile({
   const { t } = useTranslation();
   const { hovered, hoverProps } = useHover();
   const pan = usePanGesture({
-    ...DRAG_ACTIVATION,
+    minDistance: DRAG_MIN_DISTANCE,
+    activateAfterLongPress: DRAG_HOLD_MS,
     runOnJS: true,
     enabled: box !== null || dragSource || selecting,
     onActivate: (event) => onGestureStart(box, offset, sourceKey, event.absoluteX, event.absoluteY),
