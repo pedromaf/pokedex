@@ -10,7 +10,7 @@ import { colors, radius } from '@/theme';
 import { ShinyIcon } from '@/components/shiny-icon';
 import { AlphaIcon, GigantamaxIcon } from '@/components/special-marks';
 
-import { DRAG_HOLD_MS } from './drag-context';
+import { DRAG_HOLD_MS, DRAG_MIN_DISTANCE } from './drag-context';
 
 const NAME_MIN_SIZE = 64;
 const BADGE_MIN_SIZE = 44;
@@ -67,7 +67,7 @@ function BoxSlotView({
   testID,
 }: BoxSlotProps) {
   const pan = usePanGesture({
-    minDistance: 4,
+    minDistance: DRAG_MIN_DISTANCE,
     activateAfterLongPress: DRAG_HOLD_MS,
     runOnJS: true,
     enabled: pokemon !== null || dragSource || selecting,
