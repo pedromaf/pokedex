@@ -125,5 +125,10 @@ export function useSetFormsProgress(saveId: string, list: ProgressList, pokedexI
       if (context?.previous) queryClient.setQueryData(key, context.previous);
       void queryClient.invalidateQueries({ queryKey: key });
     },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: [...saveProgressPrefix, saveId, list],
+        predicate: (query) => query.queryKey[3] !== pokedexId,
+      }),
   });
 }
