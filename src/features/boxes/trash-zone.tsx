@@ -9,7 +9,7 @@ import { useDragApi, useDragState } from './drag-context';
 
 export const TRASH_ZONE_ID = 'trash';
 
-export function TrashZone({ desktop }: { desktop: boolean }) {
+export function TrashZone() {
   const { t } = useTranslation();
   const drag = useDragApi();
   const { item, hover } = useDragState();
@@ -29,12 +29,7 @@ export function TrashZone({ desktop }: { desktop: boolean }) {
       pointerEvents="none"
       accessibilityElementsHidden={!visible}
       accessibilityLabel={t('boxes.trash')}
-      style={[
-        styles.zone,
-        desktop ? styles.desktop : styles.phone,
-        !visible && styles.hidden,
-        over && styles.over,
-      ]}
+      style={[styles.zone, !visible && styles.hidden, over && styles.over]}
       testID="trash-zone">
       {visible ? (
         <MaterialCommunityIcons
@@ -43,36 +38,25 @@ export function TrashZone({ desktop }: { desktop: boolean }) {
           color={over ? colors.onAccent : colors.accent}
         />
       ) : null}
-      {desktop ? null : <Text style={[styles.label, over && styles.labelOver]}>{t('boxes.trash')}</Text>}
+      {visible ? <Text style={[styles.label, over && styles.labelOver]}>{t('boxes.trash')}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   zone: {
-    position: 'absolute',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    height: 56,
+    height: 52,
+    marginTop: spacing.md,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: colors.accent,
     backgroundColor: colors.surfaceRaised,
-  },
-  desktop: {
-    right: spacing.md,
-    bottom: spacing.md,
-    width: 56,
-    paddingHorizontal: 0,
-  },
-  phone: {
-    left: spacing.lg,
-    right: spacing.lg,
-    bottom: spacing.md,
   },
   hidden: {
     opacity: 0,

@@ -1108,7 +1108,7 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           />
         ) : null}
         <View style={[styles.panes, styles.panesFill, split && styles.panesSplit]}>{panes}</View>
-        {drafting || session ? null : <TrashZone desktop={desktop} />}
+        {drafting || session ? null : <TrashZone />}
       </DragProvider>
       <AddPokemonSheet
         visible={adding !== null}
