@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { type ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { LoadingState } from '@/components/loading-state';
@@ -144,6 +144,8 @@ const REDIRECT_MS = 4000;
 export function StorageScreen({ scope }: { scope: BoxScope }) {
   const { t } = useTranslation();
   const { desktop } = useLayout();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollOffset = useRef(0);
   const ownStorageId = scopeStorageId(scope);
   const kind: Connection | null = ownStorageId === null ? (scope as Connection) : null;
   const savedWorkspace = useBoxWorkspace(scope);
@@ -1055,6 +1057,10 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
       title={current.save ? undefined : storageTitle}
       documentTitle={storageTitle}
       scroll={!desktop}
+      scrollRef={scrollRef}
+      onScroll={(event) => {
+        scrollOffset.current = event.nativeEvent.contentOffset.y;
+      }}
       actions={desktop && !current.save ? toolbar : null}>
       {current.save ? (
         <Breadcrumb
@@ -1095,7 +1101,10 @@ export function StorageScreen({ scope }: { scope: BoxScope }) {
           onOpenResults={() => setShowResults(scope, true)}
         />
       )}
-      <DragProvider onDrop={handleDrop}>
+      <DragProvider
+        onDrop={handleDrop}
+        scrollRef={desktop ? undefined : scrollRef}
+        scrollOffsetRef={scrollOffset}>
         {!desktop && connectedId !== undefined && !drafting ? (
           <SideSwitch
             labels={[storageTitle, storageById.get(connectedId)?.save?.name ?? '']}

@@ -1,8 +1,16 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
-import { type PropsWithChildren, type ReactNode } from 'react';
+import { type ComponentRef, type PropsWithChildren, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, type ContentSize, contentMaxWidth, fonts, radius, spacing, useLayout } from '@/theme';
@@ -20,6 +28,8 @@ type ScreenProps = PropsWithChildren<{
   scroll?: boolean;
   flush?: boolean;
   overlay?: ReactNode;
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
+  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }>;
 
 type ScreenHeaderProps = {
@@ -39,6 +49,8 @@ export function Screen({
   scroll = false,
   flush = false,
   overlay,
+  scrollRef,
+  onScroll,
   children,
 }: ScreenProps) {
   const { padding, desktop } = useLayout(size);
@@ -58,7 +70,12 @@ export function Screen({
       {flush ? (
         <View style={styles.frame}>{children}</View>
       ) : scroll ? (
-        <ScrollView style={styles.frame} contentContainerStyle={[styles.scrollContent, { padding }]}>
+        <ScrollView
+          ref={scrollRef}
+          onScroll={onScroll}
+          scrollEventThrottle={onScroll ? 16 : undefined}
+          style={styles.frame}
+          contentContainerStyle={[styles.scrollContent, { padding }]}>
           {body}
         </ScrollView>
       ) : (
