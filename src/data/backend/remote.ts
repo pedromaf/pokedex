@@ -131,7 +131,6 @@ function toDraft(
 
 const sessionColumns = 'save_id, storage_id, moves, renames, revision';
 const draftColumns = 'id, storage_id, name, base_layout_version, box_order, placements, updated_at';
-const progressTables = { dex: 'save_form_progress', mega: 'save_mega_progress' } as const;
 const DELETE_CHUNK = 200;
 
 export const remoteBackend: Backend = {
