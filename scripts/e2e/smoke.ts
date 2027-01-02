@@ -689,6 +689,16 @@ try {
   }
   await page.goto(saveUrl, { waitUntil: 'networkidle' });
   await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
+  await page.getByTestId('save-edit').click();
+  await page.getByTestId('save-trainer-name').fill('Boxer');
+  await page.getByTestId('save-submit').click();
+  await page.getByTestId('confirm-warning').waitFor({ timeout: 10000 });
+  await page.getByTestId('confirm-accept').click();
+  await page.getByTestId('save-modal').waitFor({ state: 'hidden' });
+  const renamed = await pokemonStorage(25);
+  if (renamed.otName !== 'Boxer' || renamed.otId !== '54321') {
+    failures.push(`save boxes: the save trainer change did not reach its Pokémon (${renamed.otName} / ${renamed.otId})`);
+  }
   await page.getByTestId('dex-record-stored').click();
   await page.waitForURL((url) => url.searchParams.get('record') === 'stored');
   await expectAttribute(page.getByTestId('species-card-25'), 'aria-label', 'Pikachu, Capturado');
