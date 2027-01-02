@@ -12,6 +12,7 @@ import { SearchField } from '@/components/search-field';
 import { useDexEntries } from '@/data/dex-entries';
 import { useReferenceData } from '@/data/reference';
 import { useMegaDex } from '@/data/mega-dex';
+import { useSaveDexSettings } from '@/data/save-dex-settings';
 import { useSaveProgress, useSetFormsProgress } from '@/data/saves';
 import { pokemonInStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import {
@@ -32,6 +33,7 @@ import {
 } from '@/domain/dex';
 import { type BoxFilter } from '@/domain/box-search';
 import { type DexRecord } from '@/domain/home-registry';
+import { countedInSaveDex } from '@/domain/save-dex';
 import { matchesSearch } from '@/domain/search';
 import { colors, spacing, useLayout } from '@/theme';
 
@@ -78,14 +80,23 @@ export function DexView({ saveId, source, record, header, onSearchBoxes }: DexVi
   const pokemonQuery = useOwnedPokemon();
   const readOnly = record === 'stored';
 
+  const saveDexSettings = useSaveDexSettings();
+  const referenceGames = reference.data?.games;
   const boxed = useMemo(() => {
     const storage = storagesQuery.data?.find((candidate) => candidate.save?.id === saveId);
-    if (mega || !storage || !pokemonQuery.data) return undefined;
-    const stored = pokemonInStorage(storage, pokemonQuery.data);
+    if (mega || !storage?.save || !pokemonQuery.data || !saveDexSettings.data || !referenceGames)
+      return undefined;
+    const groupOf = (gameId: number) => referenceGames.find((game) => game.id === gameId)?.versionGroupId;
+    const saveGroup = groupOf(storage.save.gameId);
     return storedProgress(
-      pokedexId === null ? stored : stored.filter((entry) => entry.originPokedexId === pokedexId),
+      countedInSaveDex(
+        pokemonInStorage(storage, pokemonQuery.data),
+        pokedexId,
+        saveDexSettings.data,
+        (gameId) => groupOf(gameId) === saveGroup,
+      ),
     );
-  }, [mega, storagesQuery.data, pokemonQuery.data, saveId, pokedexId]);
+  }, [mega, storagesQuery.data, pokemonQuery.data, saveId, pokedexId, saveDexSettings.data, referenceGames]);
   const progress = readOnly ? boxed : progressQuery.data;
   const referenceForms = reference.data?.forms;
   const baseEntries = mega ? megaDex.data?.entries : dex.entries;
