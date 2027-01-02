@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ModalBody, ModalCard, ModalFooter, ModalHeader } from '@/components/modal-card';
 import { SelectField, type SelectOption } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
 import { useReferenceData } from '@/data/reference';
 import { type Save, useCreateSave, useDeleteSave, useUpdateSave } from '@/data/saves';
-import { errorHint } from '@/data/storage';
+import { errorHint, type OwnedPokemon } from '@/data/storage';
 import {
   digitsOnly,
   MAX_SAVES_PER_GAME,
@@ -24,7 +25,7 @@ type SaveModalProps = {
   game: ModalGame | null;
   choices?: (SelectOption<number> & ModalGame)[];
   save?: Save;
-  boxedCount?: number;
+  boxed?: readonly OwnedPokemon[];
   connected?: boolean;
   onClose: () => void;
   onCreated?: (id: string) => void;
@@ -35,22 +36,47 @@ export function SaveModal({
   game,
   choices,
   save,
-  boxedCount = 0,
+  boxed = NO_POKEMON,
   connected = false,
   onClose,
   onCreated,
   onDeleted,
 }: SaveModalProps) {
   const { t } = useTranslation();
+  const [confirmingTrainer, setConfirmingTrainer] = useState<(() => void) | null>(null);
   return (
-    <ModalCard visible={game !== null || !!choices} onRequestClose={onClose} size="sm" testID="save-modal">
+    <ModalCard
+      visible={game !== null || !!choices}
+      onRequestClose={onClose}
+      size="sm"
+      testID="save-modal"
+      overlay={
+        <ConfirmDialog
+          visible={confirmingTrainer !== null}
+          tone="warning"
+          title={t('saveForm.trainerChange.title')}
+          message={t('saveForm.trainerChange.message', {
+            count: save ? trainerPokemon(boxed, save).length : 0,
+            name: save?.trainerName,
+            id: save?.trainerId,
+          })}
+          confirmLabel={t('saveForm.trainerChange.confirm')}
+          onConfirm={() => {
+            confirmingTrainer?.();
+            setConfirmingTrainer(null);
+          }}
+          onCancel={() => setConfirmingTrainer(null)}
+        />
+      }>
       {game || choices ? (
         <SaveModalContent
           key={save?.id ?? game?.id ?? 'choose'}
           game={game}
           choices={choices}
           save={save}
-          boxedCount={boxedCount}
+          boxedCount={boxed.length}
+          trainerPokemonCount={save ? trainerPokemon(boxed, save).length : 0}
+          onConfirmTrainer={(apply) => setConfirmingTrainer(() => apply)}
           connected={connected}
           onClose={onClose}
           onCreated={onCreated}
@@ -72,8 +98,12 @@ function SaveModalContent({
   onCreated,
   onDeleted,
   title,
-}: SaveModalProps & {
+  trainerPokemonCount,
+  onConfirmTrainer,
+}: Omit<SaveModalProps, 'boxed'> & {
   boxedCount: number;
+  trainerPokemonCount: number;
+  onConfirmTrainer: (apply: () => void) => void;
   connected: boolean;
   title: string;
 }) {
@@ -108,8 +138,12 @@ function SaveModalContent({
   function submit() {
     if (!valid || pending || !game) return;
     const input = { trainerName: trainerName.trim(), trainerId };
-    if (save) updateSave.mutate({ id: save.id, ...input }, { onSuccess: onClose });
-    else createSave.mutate({ gameId: game.id, ...input }, { onSuccess: (id) => onCreated?.(id) });
+    if (save) {
+      const apply = () => updateSave.mutate({ id: save.id, ...input }, { onSuccess: onClose });
+      const changed = input.trainerName !== save.trainerName || input.trainerId !== save.trainerId;
+      if (changed && trainerPokemonCount > 0) onConfirmTrainer(apply);
+      else apply();
+    } else createSave.mutate({ gameId: game.id, ...input }, { onSuccess: (id) => onCreated?.(id) });
   }
 
   return (
@@ -196,6 +230,12 @@ function SaveModalContent({
       </ModalFooter>
     </>
   );
+}
+
+const NO_POKEMON: readonly OwnedPokemon[] = [];
+
+function trainerPokemon(boxed: readonly OwnedPokemon[], save: Save): OwnedPokemon[] {
+  return boxed.filter((entry) => entry.otName === save.trainerName && entry.otId === save.trainerId);
 }
 
 const styles = StyleSheet.create({

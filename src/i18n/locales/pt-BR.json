@@ -195,7 +195,13 @@
     "trainerNameTooLong": "Neste jogo o nome do treinador tem no máximo {{max}} caracteres.",
     "trainerIdOutOfRange": "Neste jogo o TID vai de 0 a 65535, com até 5 dígitos.",
     "game": "Jogo",
-    "chooseGame": "Escolha o jogo"
+    "chooseGame": "Escolha o jogo",
+    "trainerChange": {
+      "title": "Atualizar o treinador dos Pokémon?",
+      "message_one": "{{count}} Pokémon nas caixas deste save tem OT {{name}} e ID {{id}}. Eles vão passar a ter o novo nome e ID.",
+      "message_other": "{{count}} Pokémon nas caixas deste save têm OT {{name}} e ID {{id}}. Todos vão passar a ter o novo nome e ID.",
+      "confirm": "Atualizar"
+    }
   },
   "dex": {
     "selectorLabel": "Pokédex:",

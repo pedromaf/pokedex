@@ -91,15 +91,28 @@ export async function updateSave(
   input: Omit<SaveInput, 'gameId'>,
 ): Promise<void> {
   await context.db.transaction(async (tx) => {
-    const save = await tx.first<{ game_id: number }>('SELECT game_id FROM saves WHERE id = ?', [id]);
+    const save = await tx.first<{ game_id: number; trainer_name: string; trainer_id: string }>(
+      'SELECT game_id, trainer_name, trainer_id FROM saves WHERE id = ?',
+      [id],
+    );
     if (!save) return;
     await checkTrainer(tx, save.game_id, input.trainerName, input.trainerId);
+    const now = context.now();
+    const trainerName = input.trainerName.trim();
     await tx.run('UPDATE saves SET trainer_name = ?, trainer_id = ?, updated_at = ? WHERE id = ?', [
-      input.trainerName.trim(),
+      trainerName,
       input.trainerId,
-      context.now(),
+      now,
       id,
     ]);
+    if (trainerName === save.trainer_name && input.trainerId === save.trainer_id) return;
+    await tx.run(
+      `UPDATE owned_pokemon SET ot_name = ?, ot_id = ?, updated_at = ?
+       WHERE ot_name IS ? AND ot_id IS ? AND box_id IN (
+         SELECT b.id FROM boxes b JOIN storages s ON s.id = b.storage_id WHERE s.save_id = ?
+       )`,
+      [trainerName, input.trainerId, now, save.trainer_name, save.trainer_id, id],
+    );
   });
 }
 

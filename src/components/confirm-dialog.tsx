@@ -1,3 +1,4 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -14,6 +15,7 @@ type ConfirmDialogProps = {
   onConfirm: () => void;
   onCancel: () => void;
   hideCancel?: boolean;
+  tone?: 'default' | 'warning';
 };
 
 export function ConfirmDialog({
@@ -24,13 +26,19 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   hideCancel = false,
+  tone = 'default',
 }: ConfirmDialogProps) {
   const { t } = useTranslation();
   if (!visible) return null;
   return (
     <ModalCard visible onRequestClose={onCancel} size="sm" testID="confirm-dialog">
       <View style={styles.dialog}>
-        <Text style={styles.title}>{title}</Text>
+        <View style={styles.heading}>
+          {tone === 'warning' ? (
+            <MaterialCommunityIcons name="alert" size={22} color={colors.partial} testID="confirm-warning" />
+          ) : null}
+          <Text style={styles.title}>{title}</Text>
+        </View>
         <Text style={styles.message}>{message}</Text>
         <View style={styles.actions}>
           {hideCancel ? null : (
@@ -58,7 +66,13 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.md,
   },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   title: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 18,
     fontWeight: '700',

@@ -195,7 +195,13 @@
     "trainerNameTooLong": "This game allows trainer names of up to {{max}} characters.",
     "trainerIdOutOfRange": "This game uses trainer IDs from 0 to 65535, up to 5 digits.",
     "game": "Game",
-    "chooseGame": "Choose the game"
+    "chooseGame": "Choose the game",
+    "trainerChange": {
+      "title": "Update the Pokémon trainer?",
+      "message_one": "{{count}} Pokémon in this save's boxes has OT {{name}} and ID {{id}}. It will take the new name and ID.",
+      "message_other": "{{count}} Pokémon in this save's boxes have OT {{name}} and ID {{id}}. They will all take the new name and ID.",
+      "confirm": "Update"
+    }
   },
   "dex": {
     "selectorLabel": "Pokédex:",

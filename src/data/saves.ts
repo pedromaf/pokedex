@@ -58,7 +58,7 @@ export function useUpdateSave() {
   return useMutation({
     mutationFn: ({ id, ...input }: Omit<SaveInput, 'gameId'> & { id: string }) =>
       backend.saves.update(id, input),
-    onSettled: () => refreshSaves(queryClient),
+    onSettled: () => refreshSaves(queryClient, true),
   });
 }
 
