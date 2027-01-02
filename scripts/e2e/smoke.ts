@@ -356,6 +356,7 @@ try {
   await expectAttribute(page.getByTestId('home-slot-8'), 'aria-label', 'Charmander');
   await page.getByTestId('home-select-pokemon').click();
   await page.getByTestId('home-slot-8').click();
+  await page.getByTestId('pokemon-edit').click();
   await page.getByTestId('pokemon-delete').click();
   await page.getByTestId('pokemon-confirm-delete').click();
   await expectAttribute(page.getByTestId('home-slot-8'), 'aria-label', 'Espaço 9 vazio');
@@ -409,6 +410,11 @@ try {
 
   step = 'delete pokemon';
   await page.getByTestId('home-slot-7').click();
+  await page.getByTestId('pokemon-summary-level').waitFor({ timeout: 10000 });
+  await page.getByTestId('pokemon-edit').click();
+  await page.getByTestId('pokemon-sheet-close').click();
+  await page.getByTestId('pokemon-summary-level').waitFor({ timeout: 10000 });
+  await page.getByTestId('pokemon-edit').click();
   await page.getByTestId('pokemon-delete').click();
   await page.getByTestId('pokemon-confirm-delete').click();
   await expectAttribute(page.getByTestId('home-slot-7'), 'aria-label', 'Espaço 8 vazio');
@@ -430,6 +436,7 @@ try {
   await page.getByTestId('home-slot-29').waitFor({ timeout: 15000 });
   await addPokemon('home-slot-29', 'ivys', 2);
   await page.getByTestId('home-slot-29').click();
+  await page.getByTestId('pokemon-edit').click();
   await page.getByTestId('pokemon-delete').click();
   await page.getByTestId('pokemon-confirm-delete').click();
   await expectAttribute(page.getByTestId('home-slot-29'), 'aria-label', 'Espaço 30 vazio');
@@ -462,6 +469,7 @@ try {
   const ivysaur = page.locator('[data-testid^="home-slot-"][aria-label="Ivysaur"]');
   await ivysaur.waitFor({ timeout: 15000 });
   await ivysaur.click();
+  await page.getByTestId('pokemon-edit').click();
   await page.getByTestId('pokemon-delete').click();
   await page.getByTestId('pokemon-confirm-delete').click();
   await ivysaur.waitFor({ state: 'detached', timeout: 15000 });
@@ -674,6 +682,7 @@ try {
   await page.getByTestId('pokemon-sheet-close').click();
   for (const slot of ['save-slot-1', 'save-slot-2']) {
     await page.getByTestId(slot).click();
+    await page.getByTestId('pokemon-edit').click();
     await page.getByTestId('pokemon-delete').click();
     await page.getByTestId('pokemon-confirm-delete').click();
     await expectAttribute(page.getByTestId(slot), 'aria-label', `Espaço ${slot === 'save-slot-1' ? 2 : 3} vazio`);
