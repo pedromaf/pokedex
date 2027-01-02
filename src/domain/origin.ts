@@ -4,6 +4,7 @@ export type OriginPokedex = {
   shortName: string;
   versionGroupId: number;
   isDlc: boolean;
+  isNational: boolean;
   sortOrder: number;
 };
 
@@ -23,7 +24,7 @@ export type ResolvedOrigin = {
   badge: string;
 };
 
-const byDexOrder = (a: OriginPokedex, b: OriginPokedex) =>
+export const byDexOrder = (a: OriginPokedex, b: OriginPokedex) =>
   Number(a.isDlc) - Number(b.isDlc) || a.sortOrder - b.sortOrder || a.id - b.id;
 
 export function originDexOptions(

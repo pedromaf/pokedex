@@ -4,10 +4,42 @@ import { type AddTemplate, templateDetails, type TemplateTarget, templateFrom } 
 import { type DexNumbers, type OriginPokedex } from './origin';
 
 const pokedexes: OriginPokedex[] = [
-  { id: 33, name: 'Blueberry', shortName: 'BB', versionGroupId: 25, isDlc: true, sortOrder: 9 },
-  { id: 32, name: 'Kitakami', shortName: 'KI', versionGroupId: 25, isDlc: true, sortOrder: 8 },
-  { id: 31, name: 'Paldea', shortName: 'PA', versionGroupId: 25, isDlc: false, sortOrder: 7 },
-  { id: 27, name: 'Galar', shortName: 'GA', versionGroupId: 20, isDlc: false, sortOrder: 1 },
+  {
+    id: 33,
+    name: 'Blueberry',
+    shortName: 'BB',
+    versionGroupId: 25,
+    isDlc: true,
+    isNational: false,
+    sortOrder: 9,
+  },
+  {
+    id: 32,
+    name: 'Kitakami',
+    shortName: 'KI',
+    versionGroupId: 25,
+    isDlc: true,
+    isNational: false,
+    sortOrder: 8,
+  },
+  {
+    id: 31,
+    name: 'Paldea',
+    shortName: 'PA',
+    versionGroupId: 25,
+    isDlc: false,
+    isNational: false,
+    sortOrder: 7,
+  },
+  {
+    id: 27,
+    name: 'Galar',
+    shortName: 'GA',
+    versionGroupId: 20,
+    isDlc: false,
+    isNational: false,
+    sortOrder: 1,
+  },
 ];
 
 const dexNumbers: DexNumbers = new Map([

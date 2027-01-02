@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { type CatalogGroup } from './catalog';
 import {
+  type DexOf,
   filterHomeDexEntries,
+  homeDexResolver,
   homeRegistry,
   homeDexProgress,
   mergeSharedGroups,
@@ -19,35 +21,91 @@ import {
 const speciesOf = (formId: number) => ({ 25: 25, 10001: 25, 26: 26, 1: 1 })[formId];
 const home = new Set(['home-box']);
 
+const origin = (
+  originGameId: number | null,
+  originPokedexId: number | null = null,
+  originDexNational = false,
+) => ({
+  originGameId,
+  originPokedexId,
+  originDexNational,
+});
+const dexOfStub: DexOf = (entry) => entry.originPokedexId ?? undefined;
+
 describe('homeRegistry', () => {
-  const groupOfGame = (gameId: number) => ({ 50: 25, 51: 25, 40: 20 })[gameId];
   const registry = homeRegistry(
     [
-      { formId: 10001, originGameId: 50, boxId: 'home-box' },
-      { formId: 25, originGameId: 51, boxId: 'home-box' },
-      { formId: 1, originGameId: 40, boxId: 'home-box' },
-      { formId: 26, originGameId: null, boxId: 'home-box' },
-      { formId: 26, originGameId: 50, boxId: 'bank-box' },
-      { formId: 1, originGameId: 50, boxId: null },
-      { formId: 999, originGameId: 50, boxId: 'home-box' },
+      { formId: 10001, ...origin(50, 31), boxId: 'home-box' },
+      { formId: 25, ...origin(51, 31), boxId: 'home-box' },
+      { formId: 1, ...origin(40, 27), boxId: 'home-box' },
+      { formId: 25, ...origin(50, 32), boxId: 'home-box' },
+      { formId: 26, ...origin(null, null, true), boxId: 'home-box' },
+      { formId: 26, ...origin(50, 31), boxId: 'bank-box' },
+      { formId: 1, ...origin(50, 31), boxId: null },
+      { formId: 999, ...origin(50, 31), boxId: 'home-box' },
     ],
     home,
     speciesOf,
-    groupOfGame,
+    dexOfStub,
   );
 
   it('registers every species in HOME for the National dex', () => {
     expect([...registryFor(registry, null)]).toEqual([
-      [25, { copies: 2 }],
+      [25, { copies: 3 }],
       [1, { copies: 1 }],
       [26, { copies: 1 }],
     ]);
   });
 
-  it('registers a species for a game dex only from copies that came from that game', () => {
-    expect([...registryFor(registry, 25)]).toEqual([[25, { copies: 2 }]]);
-    expect([...registryFor(registry, 20)]).toEqual([[1, { copies: 1 }]]);
+  it('registers a species for a game dex only from copies that came from that dex', () => {
+    expect([...registryFor(registry, 31)]).toEqual([[25, { copies: 2 }]]);
+    expect([...registryFor(registry, 32)]).toEqual([[25, { copies: 1 }]]);
+    expect([...registryFor(registry, 27)]).toEqual([[1, { copies: 1 }]]);
     expect(registryFor(registry, 7).size).toBe(0);
+  });
+});
+
+describe('homeDexResolver', () => {
+  const dex = (id: number, versionGroupId: number, isNational = false, isDlc = false) => ({
+    id,
+    name: String(id),
+    shortName: String(id),
+    versionGroupId,
+    isDlc,
+    isNational,
+    sortOrder: id,
+  });
+  const dexOf = homeDexResolver(
+    [
+      { id: 50, versionGroupId: 25, versionGroupSlug: 'scarlet-violet' },
+      { id: 60, versionGroupId: 8, versionGroupSlug: 'diamond-pearl' },
+      { id: 1, versionGroupId: 1, versionGroupSlug: 'red-blue' },
+      { id: 3, versionGroupId: 2, versionGroupSlug: 'yellow' },
+    ],
+    [dex(32, 25, false, true), dex(31, 25), dex(212, 8, true), dex(105, 8), dex(2, 1), dex(201, 2)],
+    new Map([
+      [31, new Map([[194, 1]])],
+      [32, new Map([[194, 2]])],
+    ]),
+  );
+
+  it('uses the origin dex of the Pokémon', () => {
+    expect(dexOf(origin(50, 32), 194)).toBe(32);
+    expect(dexOf(origin(50, 31), 194)).toBe(31);
+  });
+
+  it('maps a shared Kanto dex to the one shown', () => {
+    expect(dexOf(origin(3, 201), 25)).toBe(2);
+  });
+
+  it('counts a National origin in the national dex of its game, if the game has one', () => {
+    expect(dexOf(origin(60, null, true), 25)).toBe(212);
+    expect(dexOf(origin(50, null, true), 194)).toBeUndefined();
+    expect(dexOf(origin(null, null, true), 194)).toBeUndefined();
+  });
+
+  it('puts an origin without a dex in the first dex of its game that lists the species', () => {
+    expect(dexOf(origin(50), 194)).toBe(31);
   });
 });
 
@@ -160,31 +218,33 @@ describe('shared dex groups', () => {
 
 describe('registered HOME dex', () => {
   const speciesOf = (formId: number) => (formId === 10 ? 1 : formId);
-  const groupOfGame = (gameId: number) => gameId * 10;
   const stored = homeRegistry(
-    [{ formId: 1, originGameId: 1, boxId: 'home' }],
+    [{ formId: 1, ...origin(1, 10), boxId: 'home' }],
     new Set(['home']),
     speciesOf,
-    groupOfGame,
+    dexOfStub,
   );
   const rows = [
-    { id: 'a', formId: 10, originGameId: 2 },
-    { id: 'b', formId: 4, originGameId: null },
-    { id: 'c', formId: 4, originGameId: 1 },
+    { id: 'a', formId: 10, ...origin(2, 20) },
+    { id: 'b', formId: 4, ...origin(null, null, true) },
+    { id: 'c', formId: 4, ...origin(1, 10) },
+    { id: 'd', formId: 4, ...origin(1, 11) },
   ];
 
   it('adds registered species without copies to what is stored', () => {
-    const registry = withRegistrations(stored, rows, speciesOf, groupOfGame);
+    const registry = withRegistrations(stored, rows, speciesOf, dexOfStub);
     expect(registry.national.get(1)).toEqual({ copies: 1 });
     expect(registry.national.get(4)).toEqual({ copies: 0 });
     expect(registryFor(registry, 10).get(4)).toEqual({ copies: 0 });
+    expect(registryFor(registry, 11).get(4)).toEqual({ copies: 0 });
     expect(registryFor(registry, 20).get(1)).toEqual({ copies: 0 });
+    expect(registryFor(registry, 11).has(1)).toBe(false);
     expect(stored.national.has(4)).toBe(false);
   });
 
   it('finds the registrations of a species in one dex or in all', () => {
-    expect(speciesRegistrationIds(rows, 4, speciesOf, groupOfGame, null)).toEqual(['b', 'c']);
-    expect(speciesRegistrationIds(rows, 4, speciesOf, groupOfGame, 10)).toEqual(['c']);
-    expect(speciesRegistrationIds(rows, 1, speciesOf, groupOfGame, 20)).toEqual(['a']);
+    expect(speciesRegistrationIds(rows, 4, speciesOf, dexOfStub, null)).toEqual(['b', 'c', 'd']);
+    expect(speciesRegistrationIds(rows, 4, speciesOf, dexOfStub, 10)).toEqual(['c']);
+    expect(speciesRegistrationIds(rows, 1, speciesOf, dexOfStub, 20)).toEqual(['a']);
   });
 });
