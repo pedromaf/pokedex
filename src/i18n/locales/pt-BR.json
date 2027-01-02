@@ -277,6 +277,8 @@
       "registered": "Registrados",
       "stored": "Guardados"
     },
+    "searchForm": "Mostrar nas caixas",
+    "searchSpecies": "Buscar todos da espécie nas caixas",
     "boxed": {
       "in": "Guardado nas caixas deste save",
       "out": "Não está nas caixas deste save"

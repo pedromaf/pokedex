@@ -30,6 +30,7 @@ import {
   toggleEntryStatus,
   withModeStatus,
 } from '@/domain/dex';
+import { type BoxFilter } from '@/domain/box-search';
 import { type DexRecord } from '@/domain/home-registry';
 import { matchesSearch } from '@/domain/search';
 import { colors, spacing, useLayout } from '@/theme';
@@ -54,9 +55,10 @@ type DexViewProps = {
   source: DexSource;
   record: DexRecord;
   header?: ReactNode;
+  onSearchBoxes?: (filter: Partial<BoxFilter>) => void;
 };
 
-export function DexView({ saveId, source, record, header }: DexViewProps) {
+export function DexView({ saveId, source, record, header, onSearchBoxes }: DexViewProps) {
   const { t } = useTranslation();
   const { desktop, contentWidth, padding } = useLayout();
   const list = useRef<FlatList<DexEntry>>(null);
@@ -132,15 +134,33 @@ export function DexView({ saveId, source, record, header }: DexViewProps) {
 
   const onPress = useCallback(
     (entry: DexEntry) => {
-      if (entry.formIds.length > 1) {
+      if (entry.formIds.length > 1 || readOnly) {
         setOpenSpeciesId(entry.speciesId);
         return;
       }
-      if (readOnly) return;
       const formId = entry.formIds[0];
       change(formId, nextQuickProgress(progress?.get(formId), mode));
     },
     [change, progress, mode, readOnly],
+  );
+
+  const searchSpecies = useCallback(
+    (speciesId: number) => {
+      setOpenSpeciesId(null);
+      onSearchBoxes?.({ speciesId });
+    },
+    [onSearchBoxes],
+  );
+  const searchForm = useCallback(
+    (formId: number) => {
+      setOpenSpeciesId(null);
+      onSearchBoxes?.({
+        speciesId: referenceForms?.get(formId)?.speciesId ?? null,
+        formId,
+        shiny: mode === 'shiny' ? true : null,
+      });
+    },
+    [onSearchBoxes, referenceForms, mode],
   );
 
   const onLongPress = useCallback(
@@ -310,6 +330,8 @@ export function DexView({ saveId, source, record, header }: DexViewProps) {
         onChange={change}
         onCatchAll={catchAll}
         onClose={() => setOpenSpeciesId(null)}
+        onSearchSpecies={readOnly && onSearchBoxes ? searchSpecies : undefined}
+        onSearchForm={readOnly && onSearchBoxes ? searchForm : undefined}
       />
     </View>
   );

@@ -14,6 +14,9 @@ import { useCatalog } from '@/data/catalog';
 import { useSaves, useTouchSave } from '@/data/saves';
 import { pokemonInStorage, useOwnedPokemon, useStorages } from '@/data/storage';
 import { useTransferSession } from '@/data/transfer-session';
+import { setBoxFilter } from '@/data/box-filter';
+import { type BoxFilter, EMPTY_FILTER } from '@/domain/box-search';
+import { saveScope } from '@/domain/box-workspace';
 import { findGroupByGame } from '@/domain/catalog';
 import { useDexMode, useDexModeTabs } from '@/features/dex/dex-mode';
 import { DexRecordToggle, useDexRecord } from '@/features/dex/dex-record';
@@ -82,6 +85,11 @@ export default function SaveScreen() {
 
   const openBoxes = () =>
     connected ? setWarning(true) : router.navigate({ pathname: '/games/boxes', params: { id: save.id } });
+  const searchBoxes = (patch: Partial<BoxFilter>) => {
+    if (saveStorage)
+      setBoxFilter(saveScope(saveStorage.id), { ...EMPTY_FILTER, ...patch }, { showResults: true });
+    openBoxes();
+  };
   const tabs = [
     ...dexes.map((dex) => ({
       value: dex.id as DexSelection,
@@ -136,6 +144,7 @@ export default function SaveScreen() {
         source={source}
         record={current === 'mega' ? 'registered' : record}
         header={header}
+        onSearchBoxes={searchBoxes}
       />
       <SaveModal
         game={editing && game ? game : null}
