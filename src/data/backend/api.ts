@@ -124,8 +124,13 @@ export type Backend = {
     create(input: SaveInput): Promise<string>;
     update(id: string, input: Omit<SaveInput, 'gameId'>): Promise<void>;
     remove(id: string): Promise<void>;
-    progress(saveId: string, list: ProgressList): Promise<ProgressMap>;
-    setProgress(saveId: string, list: ProgressList, changes: ProgressChange[]): Promise<void>;
+    progress(saveId: string, list: ProgressList, pokedexId: number | null): Promise<ProgressMap>;
+    setProgress(
+      saveId: string,
+      list: ProgressList,
+      pokedexId: number | null,
+      changes: ProgressChange[],
+    ): Promise<void>;
   };
   homeRegistry: {
     list(): Promise<HomeRegistration[]>;

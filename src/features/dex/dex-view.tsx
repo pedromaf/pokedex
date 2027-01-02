@@ -62,8 +62,9 @@ export function DexView({ saveId, source, record, header }: DexViewProps) {
   const mega = source.kind === 'mega';
   const dex = useDexEntries(source.kind === 'dex' ? source.pokedexIds : NO_DEXES);
   const megaDex = useMegaDex(mega);
-  const progressQuery = useSaveProgress(saveId, source.kind);
-  const setFormsProgress = useSetFormsProgress(saveId, source.kind);
+  const pokedexId = source.kind === 'dex' ? (source.pokedexIds[0] ?? null) : null;
+  const progressQuery = useSaveProgress(saveId, source.kind, pokedexId);
+  const setFormsProgress = useSetFormsProgress(saveId, source.kind, pokedexId);
   const [filter, setFilter] = useState<DexFilter>('all');
   const [query, setQuery] = useState('');
   const [openSpeciesId, setOpenSpeciesId] = useState<number | null>(null);
@@ -75,8 +76,11 @@ export function DexView({ saveId, source, record, header }: DexViewProps) {
   const boxed = useMemo(() => {
     const storage = storagesQuery.data?.find((candidate) => candidate.save?.id === saveId);
     if (!readOnly || !storage || !pokemonQuery.data) return undefined;
-    return storedProgress(pokemonInStorage(storage, pokemonQuery.data));
-  }, [readOnly, storagesQuery.data, pokemonQuery.data, saveId]);
+    const stored = pokemonInStorage(storage, pokemonQuery.data);
+    return storedProgress(
+      pokedexId === null ? stored : stored.filter((entry) => entry.originPokedexId === pokedexId),
+    );
+  }, [readOnly, storagesQuery.data, pokemonQuery.data, saveId, pokedexId]);
   const progress = readOnly ? boxed : progressQuery.data;
   const referenceForms = reference.data?.forms;
   const baseEntries = mega ? megaDex.data?.entries : dex.entries;

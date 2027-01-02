@@ -1,4 +1,4 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { saveScope } from '@/domain/box-workspace';
@@ -15,8 +15,8 @@ export type { ProgressChange, ProgressList, Save, SaveInput } from './backend/ap
 
 const savesKey = ['saves'] as const;
 export const saveProgressPrefix = ['save-progress'] as const;
-const progressKey = (saveId: string, list: ProgressList = 'dex') =>
-  [...saveProgressPrefix, saveId, list] as const;
+const progressKey = (saveId: string, list: ProgressList, pokedexId: number | null) =>
+  [...saveProgressPrefix, saveId, list, pokedexId] as const;
 
 function refreshSaves(queryClient: QueryClient, removedPokemon = false) {
   void queryClient.invalidateQueries({ queryKey: storagesKey });
@@ -82,20 +82,34 @@ export function useDeleteSave() {
   });
 }
 
-export function useSaveProgress(saveId: string, list: ProgressList = 'dex') {
+export function useSaveProgress(saveId: string, list: ProgressList, pokedexId: number | null) {
   return useQuery({
-    queryKey: progressKey(saveId, list),
-    queryFn: (): Promise<ProgressMap> => backend.saves.progress(saveId, list),
+    queryKey: progressKey(saveId, list, pokedexId),
+    queryFn: (): Promise<ProgressMap> => backend.saves.progress(saveId, list, pokedexId),
     structuralSharing: false,
   });
 }
 
-export function useSetFormsProgress(saveId: string, list: ProgressList = 'dex') {
+export function useDexProgresses(saveId: string, pokedexIds: readonly number[]) {
+  return useQueries({
+    queries: pokedexIds.map((pokedexId) => ({
+      queryKey: progressKey(saveId, 'dex', pokedexId),
+      queryFn: (): Promise<ProgressMap> => backend.saves.progress(saveId, 'dex', pokedexId),
+      structuralSharing: false,
+    })),
+    combine: (results) =>
+      results.every((result) => result.data !== undefined)
+        ? results.map((result) => result.data as ProgressMap)
+        : undefined,
+  });
+}
+
+export function useSetFormsProgress(saveId: string, list: ProgressList, pokedexId: number | null) {
   const queryClient = useQueryClient();
-  const key = progressKey(saveId, list);
+  const key = progressKey(saveId, list, pokedexId);
   return useMutation({
     scope: { id: `save-progress-${saveId}-${list}` },
-    mutationFn: (changes: ProgressChange[]) => backend.saves.setProgress(saveId, list, changes),
+    mutationFn: (changes: ProgressChange[]) => backend.saves.setProgress(saveId, list, pokedexId, changes),
     onMutate: async (changes) => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<ProgressMap>(key);

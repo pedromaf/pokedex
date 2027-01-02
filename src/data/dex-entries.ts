@@ -51,12 +51,15 @@ export function useDexEntries(pokedexIds: readonly number[]) {
   });
 
   const formOrder = reference.data?.formOrder;
+  const lists = useMemo<DexEntry[][] | undefined>(
+    () => (rows && formOrder ? rows.map((dexRows) => groupFormsBySpecies(dexRows, formOrder)) : undefined),
+    [rows, formOrder],
+  );
   const entries = useMemo<DexEntry[] | undefined>(() => {
-    if (!rows || !formOrder) return undefined;
-    const dexes = rows.map((dexRows) => groupFormsBySpecies(dexRows, formOrder));
-    return dexes.length === 1 ? dexes[0] : combineDexEntries(dexes, formOrder);
-  }, [rows, formOrder]);
+    if (!lists || !formOrder) return undefined;
+    return lists.length === 1 ? lists[0] : combineDexEntries(lists, formOrder);
+  }, [lists, formOrder]);
 
   const error = reference.error ?? rowsError;
-  return { entries, error, isLoading: entries === undefined && !error };
+  return { entries, lists, error, isLoading: entries === undefined && !error };
 }
