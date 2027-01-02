@@ -188,13 +188,27 @@ describe('local save boxes', () => {
     await f.add(16, 'home', 1);
     const banked = await f.add(25, 'bank', 0);
     await updatePokemon(f.context, pikachu, { originGameId: await lookup(f.context, 'games', 'scarlet') });
-    expect((await readProgress(f.context, scarletSave, 'dex')).size).toBe(0);
+    expect(
+      (await readProgress(f.context, scarletSave, 'dex', await lookup(f.context, 'pokedexes', 'paldea')))
+        .size,
+    ).toBe(0);
 
     expect(await outcome(f.put(pikachu, 'save:scarlet', 0))).toBe('ok');
-    expect((await readProgress(f.context, scarletSave, 'dex')).get(25)?.status).toBe('caught');
+    expect(
+      (await readProgress(f.context, scarletSave, 'dex', await lookup(f.context, 'pokedexes', 'paldea'))).get(
+        25,
+      )?.status,
+    ).toBe('caught');
 
-    await f.add(906, 'save:scarlet', 20, { isShiny: true });
-    expect((await readProgress(f.context, scarletSave, 'dex')).get(906)).toEqual({
+    await f.add(906, 'save:scarlet', 20, {
+      isShiny: true,
+      originPokedexId: await lookup(f.context, 'pokedexes', 'paldea'),
+    });
+    expect(
+      (await readProgress(f.context, scarletSave, 'dex', await lookup(f.context, 'pokedexes', 'paldea'))).get(
+        906,
+      ),
+    ).toEqual({
       status: null,
       shinyStatus: 'caught',
     });
@@ -223,7 +237,11 @@ describe('local save boxes', () => {
     expect(await outcome(f.add(25, 'bank', 2, { originGameId: fireRed }))).toBe('origin_not_in_bank');
 
     await removePokemon(f.context, [pikachu]);
-    expect((await readProgress(f.context, scarletSave, 'dex')).get(25)?.status).toBe('caught');
+    expect(
+      (await readProgress(f.context, scarletSave, 'dex', await lookup(f.context, 'pokedexes', 'paldea'))).get(
+        25,
+      )?.status,
+    ).toBe('caught');
   });
 
   it('fixes the origin dex when a Pokémon enters a save', async () => {
@@ -289,5 +307,17 @@ describe('local save trainer rename', () => {
     expect(await f.pokemon(own)).toMatchObject({ otName: 'Ashe', otId: '2' });
     expect(await f.pokemon(traded)).toMatchObject({ otName: 'Misty', otId: '1' });
     expect(await f.pokemon(home)).toMatchObject({ otName: 'Ash', otId: '1' });
+  });
+});
+
+describe('local save dex per origin', () => {
+  it('marks only the dex the Pokémon came from', async () => {
+    const f = await fixture();
+    const save = await f.saveOf('scarlet');
+    const kitakami = await lookup(f.context, 'pokedexes', 'kitakami');
+    const paldea = await lookup(f.context, 'pokedexes', 'paldea');
+    await f.add(194, 'save:scarlet', 0, { originPokedexId: kitakami });
+    expect((await readProgress(f.context, save, 'dex', kitakami)).get(194)?.status).toBe('caught');
+    expect((await readProgress(f.context, save, 'dex', paldea)).get(194)).toBeUndefined();
   });
 });

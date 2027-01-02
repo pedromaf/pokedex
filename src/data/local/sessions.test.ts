@@ -11,7 +11,7 @@ import {
   setBoxOrder,
   updatePokemon,
 } from './storage';
-import { fixture, outcome } from './test-fixture';
+import { fixture, lookup, outcome } from './test-fixture';
 import { cancelSession, commitSession, currentSession, startSession, updateSession } from './transfer';
 
 describe('local transfer sessions', () => {
@@ -36,13 +36,18 @@ describe('local transfer sessions', () => {
     expect(await outcome(updateSession(f.context, moves, {}, 0))).toBe('session_stale');
     expect((await currentSession(f.context))?.revision).toBe(1);
     expect((await f.pokemon(fromHome)).boxId).toBe(home);
-    expect((await readProgress(f.context, save, 'dex')).get(25)).toBeUndefined();
+    expect(
+      (await readProgress(f.context, save, 'dex', await lookup(f.context, 'pokedexes', 'paldea'))).get(25),
+    ).toBeUndefined();
 
     expect(await outcome(commitSession(f.context, 0))).toBe('session_stale');
     await commitSession(f.context, 1);
     expect(await f.pokemon(fromHome)).toMatchObject({ boxId: saveBox, slot: 0 });
     expect(await f.pokemon(fromSave)).toMatchObject({ boxId: home, slot: 0, reachedHome: true });
-    expect((await readProgress(f.context, save, 'dex')).get(25)?.status).toBe('caught');
+    expect(
+      (await readProgress(f.context, save, 'dex', await lookup(f.context, 'pokedexes', 'paldea'))).get(25)
+        ?.status,
+    ).toBe('caught');
     const storages = await listStorages(f.context);
     const saveStorage = storages.find((storage) => storage.save?.id === save);
     expect(saveStorage?.boxes[0]?.name).toBe('Swapped');

@@ -139,19 +139,28 @@ export async function readProgress(
   context: LocalContext,
   saveId: string,
   list: ProgressList,
+  pokedexId: number | null,
 ): Promise<ProgressMap> {
+  const byDex = list === 'dex';
   const rows = await context.db.all<{
     form_id: number;
     status: 'seen' | 'caught' | null;
     shiny_status: 'seen' | 'caught' | null;
   }>(
-    `SELECT form_id, status, shiny_status FROM ${PROGRESS_TABLES[list]} WHERE save_id = ? ORDER BY form_id`,
-    [saveId],
+    `SELECT form_id, status, shiny_status FROM ${PROGRESS_TABLES[list]}
+     WHERE save_id = ?${byDex ? ' AND pokedex_id = ?' : ''} ORDER BY form_id`,
+    byDex ? [saveId, pokedexId ?? -1] : [saveId],
   );
   return new Map(rows.map((row) => [row.form_id, { status: row.status, shinyStatus: row.shiny_status }]));
 }
 
-async function checkProgressForms(tx: Sql, saveId: string, list: ProgressList, formIds: number[]) {
+async function checkProgressForms(
+  tx: Sql,
+  saveId: string,
+  list: ProgressList,
+  pokedexId: number | null,
+  formIds: number[],
+) {
   if (formIds.length === 0) return;
   if (list === 'mega') {
     const za = await tx.first(
@@ -168,12 +177,12 @@ async function checkProgressForms(tx: Sql, saveId: string, list: ProgressList, f
      JOIN ref.games g ON g.id = s.game_id
      JOIN ref.pokedexes p ON p.version_group_id = g.version_group_id
      JOIN ref.pokedex_entry_forms ef ON ef.pokedex_id = p.id
-     WHERE s.id = ?`,
-    [saveId],
+     WHERE s.id = ? AND p.id = ?`,
+    [saveId, pokedexId ?? -1],
   );
   const forms = new Set(allowed.map((row) => row.form_id));
   const outside = formIds.find((formId) => !forms.has(formId));
-  if (outside !== undefined) rule(`Form ${outside} is not in any dex of the game`, null, '23514');
+  if (outside !== undefined) rule(`Form ${outside} is not in dex ${pokedexId} of the game`, null, '23514');
 }
 
 export async function writeProgress(
@@ -181,6 +190,7 @@ export async function writeProgress(
   context: LocalContext,
   saveId: string,
   list: ProgressList,
+  pokedexId: number | null,
   changes: ProgressChange[],
 ): Promise<void> {
   const table = PROGRESS_TABLES[list];
@@ -189,18 +199,25 @@ export async function writeProgress(
     tx,
     saveId,
     list,
+    pokedexId,
     changes.filter((change) => change.progress).map((change) => change.formId),
   );
+  const dexColumn = list === 'dex' ? 'pokedex_id, ' : '';
+  const dexKey = list === 'dex' ? [pokedexId ?? -1] : [];
   for (const { formId, progress } of changes) {
     if (!progress || (progress.status === null && progress.shinyStatus === null)) {
-      await tx.run(`DELETE FROM ${table} WHERE save_id = ? AND form_id = ?`, [saveId, formId]);
+      await tx.run(
+        `DELETE FROM ${table} WHERE save_id = ?${list === 'dex' ? ' AND pokedex_id = ?' : ''} AND form_id = ?`,
+        [saveId, ...dexKey, formId],
+      );
       continue;
     }
     await tx.run(
-      `INSERT INTO ${table} (save_id, form_id, status, shiny_status, updated_at) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (save_id, form_id) DO UPDATE SET status = excluded.status,
+      `INSERT INTO ${table} (save_id, ${dexColumn}form_id, status, shiny_status, updated_at)
+       VALUES (?, ${list === 'dex' ? '?, ' : ''}?, ?, ?, ?)
+       ON CONFLICT (save_id, ${dexColumn}form_id) DO UPDATE SET status = excluded.status,
          shiny_status = excluded.shiny_status, updated_at = excluded.updated_at`,
-      [saveId, formId, progress.status, progress.shinyStatus, now],
+      [saveId, ...dexKey, formId, progress.status, progress.shinyStatus, now],
     );
   }
 }
@@ -209,7 +226,8 @@ export function setProgress(
   context: LocalContext,
   saveId: string,
   list: ProgressList,
+  pokedexId: number | null,
   changes: ProgressChange[],
 ): Promise<void> {
-  return context.db.transaction((tx) => writeProgress(tx, context, saveId, list, changes));
+  return context.db.transaction((tx) => writeProgress(tx, context, saveId, list, pokedexId, changes));
 }

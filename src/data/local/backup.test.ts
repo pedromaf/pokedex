@@ -31,7 +31,7 @@ describe('local backup', () => {
     await source.add(1, 'bank', 0);
     await source.add(906, 'save:scarlet', 2);
     await source.add(4, null);
-    await setProgress(source.context, save, 'dex', [
+    await setProgress(source.context, save, 'dex', await lookup(source.context, 'pokedexes', 'blueberry'), [
       { formId: 1, progress: { status: 'seen', shinyStatus: null } },
     ]);
     await updateLivingDexSettings(source.context, 'shiny', ['default']);
