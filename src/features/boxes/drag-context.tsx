@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { type BoxMoveMode } from '@/domain/box-order';
@@ -86,6 +86,8 @@ const DragApiContext = createContext<DragApi | null>(null);
 const FLIP_DELAY_MS = 550;
 const CLICK_GUARD_MS = 300;
 const OVERLAY_SIZE = 72;
+
+export const DRAG_HOLD_MS = Platform.OS === 'web' ? undefined : 500;
 
 type DragProviderProps = PropsWithChildren<{
   onDrop: (item: DragItem, target: DropTarget) => void;
