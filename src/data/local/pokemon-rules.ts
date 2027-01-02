@@ -364,6 +364,13 @@ async function beforeWrite(
   await validate(sql, old, row);
 }
 
+async function countsOtherGames(sql: Sql): Promise<boolean> {
+  const row = await sql.first<{ save_dex_other_games: number }>(
+    'SELECT save_dex_other_games FROM living_dex_settings WHERE id = 1',
+  );
+  return (row?.save_dex_other_games ?? 1) === 1;
+}
+
 async function markSaveDex(
   sql: Sql,
   context: LocalContext,
@@ -398,6 +405,16 @@ async function markSaveDex(
     [storage.save_id, row.origin_pokedex_id, row.form_id],
   );
   if (!listed) return;
+  if (row.origin_game_id !== null && !(await countsOtherGames(sql))) {
+    const ownGame = await sql.first(
+      `SELECT 1 FROM saves s
+       JOIN ref.games g ON g.id = s.game_id
+       JOIN ref.games origin ON origin.version_group_id = g.version_group_id
+       WHERE s.id = ? AND origin.id = ?`,
+      [storage.save_id, row.origin_game_id],
+    );
+    if (!ownGame) return;
+  }
   const column = row.is_shiny ? 'shiny_status' : 'status';
   await sql.run(
     `INSERT INTO save_form_progress (save_id, pokedex_id, form_id, ${column}, updated_at)

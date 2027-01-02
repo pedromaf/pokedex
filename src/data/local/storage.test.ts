@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { updateSaveDexSettings } from './living-dex';
 import { createSave, readProgress, removeSave, updateSave } from './saves';
 import {
   firstFreeSlot,
@@ -350,6 +351,25 @@ describe('local trainer ID owner', () => {
 });
 
 describe('local save dex per origin', () => {
+  it('leaves Pokémon from other games out of the save dex when asked', async () => {
+    const f = await fixture();
+    const save = await f.saveOf('scarlet');
+    const paldea = await lookup(f.context, 'pokedexes', 'paldea');
+    const sword = await lookup(f.context, 'games', 'sword');
+    const violet = await lookup(f.context, 'games', 'violet');
+    await updateSaveDexSettings(f.context, { otherGames: false });
+    await f.add(25, 'save:scarlet', 0, { originGameId: sword, originPokedexId: paldea });
+    await f.add(906, 'save:scarlet', 1, { originGameId: violet, originPokedexId: paldea });
+    let progress = await readProgress(f.context, save, 'dex', paldea);
+    expect(progress.get(25)).toBeUndefined();
+    expect(progress.get(906)?.status).toBe('caught');
+    await updateSaveDexSettings(f.context, { otherGames: true });
+    await f.add(25, 'save:scarlet', 2, { originGameId: sword, originPokedexId: paldea });
+    progress = await readProgress(f.context, save, 'dex', paldea);
+    expect(progress.get(25)?.status).toBe('caught');
+  });
+
+
   it('marks only the dex the Pokémon came from', async () => {
     const f = await fixture();
     const save = await f.saveOf('scarlet');
