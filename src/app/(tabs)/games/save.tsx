@@ -71,7 +71,7 @@ export default function SaveScreen() {
 
   const game = group.games.find((candidate) => candidate.id === save.gameId);
   const saveStorage = storages.data?.find((storage) => storage.save?.id === save.id);
-  const boxedCount = saveStorage && owned.data ? pokemonInStorage(saveStorage, owned.data).length : 0;
+  const boxed = saveStorage && owned.data ? pokemonInStorage(saveStorage, owned.data) : [];
   const connected = session.data?.saveId === save.id;
   const connection = saveStorage?.connection ?? 'home';
   const storageName = t(connection === 'bank' ? 'boxes.bank' : 'boxes.home');
@@ -140,7 +140,7 @@ export default function SaveScreen() {
       <SaveModal
         game={editing && game ? game : null}
         save={save}
-        boxedCount={boxedCount}
+        boxed={boxed}
         connected={connected}
         onClose={() => setEditing(false)}
         onDeleted={() => router.dismissTo('/games')}
