@@ -152,10 +152,19 @@ export async function exportBackup(context: LocalContext): Promise<unknown> {
         a.pokemon.created_at.localeCompare(b.pokemon.created_at) || a.pokemon.id.localeCompare(b.pokemon.id)
       );
     });
-  const registry = await sql.all<{ form_id: number; is_shiny: number; origin: string | null }>(
-    `SELECT r.form_id, r.is_shiny, g.slug AS origin FROM home_registrations r
+  const registry = await sql.all<{
+    form_id: number;
+    is_shiny: number;
+    origin: string | null;
+    origin_dex: string | null;
+    origin_dex_national: number;
+  }>(
+    `SELECT r.form_id, r.is_shiny, g.slug AS origin, dex.slug AS origin_dex, r.origin_dex_national
+     FROM home_registrations r
      LEFT JOIN ref.games g ON g.id = r.origin_game_id
-     ORDER BY r.form_id, r.is_shiny, g.slug IS NOT NULL, g.slug`,
+     LEFT JOIN ref.pokedexes dex ON dex.id = r.origin_pokedex_id
+     ORDER BY r.form_id, r.is_shiny, g.slug IS NOT NULL, g.slug, dex.slug IS NOT NULL, dex.slug,
+       r.origin_dex_national`,
   );
   return {
     format: BACKUP_FORMAT,
@@ -170,6 +179,8 @@ export async function exportBackup(context: LocalContext): Promise<unknown> {
       form: row.form_id,
       isShiny: row.is_shiny === 1,
       origin: row.origin,
+      originDex: row.origin_dex,
+      originDexNational: row.origin_dex_national === 1,
     })),
     pokemon: sorted.map(({ row, pokemon }) => ({
       form: pokemon.form_id,
@@ -329,8 +340,15 @@ async function importPokemon(
 
 async function importRegistry(tx: Sql, context: LocalContext, listed: unknown): Promise<void> {
   if (!Array.isArray(listed)) {
-    const reached = await tx.all<{ form_id: number; is_shiny: number; origin_game_id: number | null }>(
-      'SELECT DISTINCT form_id, is_shiny, origin_game_id FROM owned_pokemon WHERE reached_home = 1',
+    const reached = await tx.all<{
+      form_id: number;
+      is_shiny: number;
+      origin_game_id: number | null;
+      origin_pokedex_id: number | null;
+      origin_dex_national: number;
+    }>(
+      `SELECT DISTINCT form_id, is_shiny, origin_game_id, origin_pokedex_id, origin_dex_national
+       FROM owned_pokemon WHERE reached_home = 1`,
     );
     await addRegistrations(
       tx,
@@ -339,6 +357,8 @@ async function importRegistry(tx: Sql, context: LocalContext, listed: unknown): 
         formId: row.form_id,
         isShiny: row.is_shiny === 1,
         originGameId: row.origin_game_id,
+        originPokedexId: row.origin_pokedex_id,
+        originDexNational: row.origin_dex_national === 1,
       })),
     );
     return;
@@ -349,6 +369,13 @@ async function importRegistry(tx: Sql, context: LocalContext, listed: unknown): 
       game.id,
     ]),
   );
+  const dexes = new Map(
+    (
+      await tx.all<{ id: number; slug: string; game: string }>(
+        'SELECT d.id, d.slug, g.slug AS game FROM ref.pokedexes d JOIN ref.games g ON g.version_group_id = d.version_group_id',
+      )
+    ).map((dex) => [`${dex.game}/${dex.slug}`, dex.id]),
+  );
   await addRegistrations(
     tx,
     context,
@@ -356,11 +383,14 @@ async function importRegistry(tx: Sql, context: LocalContext, listed: unknown): 
       const formId = integer(entry.form);
       if (formId === null) return [];
       const origin = text(entry.origin);
+      const originDex = text(entry.originDex);
       return [
         {
           formId,
           isShiny: flag(entry.isShiny, false),
           originGameId: origin ? (games.get(origin) ?? null) : null,
+          originPokedexId: origin && originDex ? (dexes.get(`${origin}/${originDex}`) ?? null) : null,
+          originDexNational: flag(entry.originDexNational, false),
         },
       ];
     }),

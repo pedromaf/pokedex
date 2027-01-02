@@ -43,6 +43,25 @@ describe('local HOME registry', () => {
     ]);
   });
 
+  it('registers each origin dex apart and keeps it in the backup', async () => {
+    const scarlet = await lookup(f.context, 'games', 'scarlet');
+    const paldea = await lookup(f.context, 'pokedexes', 'paldea');
+    const kitakami = await lookup(f.context, 'pokedexes', 'kitakami');
+    await f.add(194, 'home', 0, { originGameId: scarlet, originPokedexId: kitakami });
+    await f.add(194, 'home', 1, { originGameId: scarlet, originPokedexId: paldea });
+    await f.add(194, 'home', 2, { originGameId: scarlet });
+    const dexes = async () =>
+      (await listHomeRegistrations(f.context))
+        .map((row) => (row.originDexNational ? 'national' : String(row.originPokedexId)))
+        .sort();
+    const expected = ['national', String(paldea), String(kitakami)].sort();
+    expect(await dexes()).toEqual(expected);
+
+    const backup = (await exportBackup(f.context)) as Record<string, unknown>;
+    await importBackup(f.context, backup);
+    expect(await dexes()).toEqual(expected);
+  });
+
   it('removes registrations by hand', async () => {
     await f.add(4, 'home', 0);
     const [row] = await listHomeRegistrations(f.context);
@@ -57,8 +76,8 @@ describe('local HOME registry', () => {
     await removePokemon(f.context, [pikachu]);
     const backup = (await exportBackup(f.context)) as Record<string, unknown>;
     expect(backup.homeRegistry).toEqual([
-      { form: 4, isShiny: false, origin: null },
-      { form: 25, isShiny: false, origin: 'x' },
+      { form: 4, isShiny: false, origin: null, originDex: null, originDexNational: true },
+      { form: 25, isShiny: false, origin: 'x', originDex: null, originDexNational: true },
     ]);
 
     await importBackup(f.context, backup);

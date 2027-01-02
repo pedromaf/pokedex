@@ -162,7 +162,39 @@ DROP TABLE save_form_progress;
 ALTER TABLE save_form_progress_by_dex RENAME TO save_form_progress;
 `;
 
-export const MIGRATIONS: readonly string[] = [V1, V2, V3];
+const V4 = `
+ALTER TABLE home_registrations ADD COLUMN origin_pokedex_id INTEGER;
+ALTER TABLE home_registrations ADD COLUMN origin_dex_national INTEGER NOT NULL DEFAULT 0;
+DROP INDEX home_registrations_unique;
+CREATE UNIQUE INDEX home_registrations_unique ON home_registrations (
+  form_id, is_shiny, ifnull(origin_game_id, 0), ifnull(origin_pokedex_id, 0), origin_dex_national
+);
+
+INSERT OR IGNORE INTO home_registrations (
+  id, form_id, is_shiny, origin_game_id, origin_pokedex_id, origin_dex_national, created_at
+)
+SELECT
+  lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-'
+    || substr('89ab', 1 + abs(random()) % 4, 1) || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))),
+  form_id, is_shiny, origin_game_id, origin_pokedex_id, origin_dex_national, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+FROM (
+  SELECT DISTINCT o.form_id, o.is_shiny, o.origin_game_id, o.origin_pokedex_id, o.origin_dex_national
+  FROM owned_pokemon o
+  JOIN boxes b ON b.id = o.box_id
+  JOIN storages s ON s.id = b.storage_id
+  WHERE s.kind = 'home' AND s.save_id IS NULL
+);
+
+DELETE FROM home_registrations
+WHERE origin_pokedex_id IS NULL AND origin_dex_national = 0 AND EXISTS (
+  SELECT 1 FROM home_registrations r
+  WHERE r.form_id = home_registrations.form_id AND r.is_shiny = home_registrations.is_shiny
+    AND r.origin_game_id IS home_registrations.origin_game_id
+    AND (r.origin_pokedex_id IS NOT NULL OR r.origin_dex_national = 1)
+);
+`;
+
+export const MIGRATIONS: readonly string[] = [V1, V2, V3, V4];
 
 export async function migrate(db: Database): Promise<number> {
   const row = await db.first<{ user_version: number }>('PRAGMA user_version');
