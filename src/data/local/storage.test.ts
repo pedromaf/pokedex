@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { updateSaveDexSettings } from './living-dex';
-import { createSave, readProgress, removeSave, updateSave } from './saves';
+import { createSave, readProgress, removeSave, setProgress, updateSave } from './saves';
 import {
   firstFreeSlot,
   listPokemon,
@@ -369,7 +369,6 @@ describe('local save dex per origin', () => {
     expect(progress.get(25)?.status).toBe('caught');
   });
 
-
   it('marks only the dex the Pokémon came from', async () => {
     const f = await fixture();
     const save = await f.saveOf('scarlet');
@@ -378,5 +377,55 @@ describe('local save dex per origin', () => {
     await f.add(194, 'save:scarlet', 0, { originPokedexId: kitakami });
     expect((await readProgress(f.context, save, 'dex', kitakami)).get(194)?.status).toBe('caught');
     expect((await readProgress(f.context, save, 'dex', paldea)).get(194)).toBeUndefined();
+  });
+});
+
+describe('local save dex in every dex', () => {
+  it('spreads marks to every dex of the save that lists the form', async () => {
+    const f = await fixture();
+    const save = await f.saveOf('scarlet');
+    const dex = async (slug: string) => lookup(f.context, 'pokedexes', slug);
+    const [paldea, kitakami, blueberry] = [
+      await dex('paldea'),
+      await dex('kitakami'),
+      await dex('blueberry'),
+    ];
+    const marks = async (pokedexId: number, formId: number) =>
+      (await readProgress(f.context, save, 'dex', pokedexId)).get(formId) ?? null;
+
+    await setProgress(f.context, save, 'dex', paldea, [
+      { formId: 602, progress: { status: 'caught', shinyStatus: null } },
+    ]);
+    expect(await marks(kitakami, 602)).toBeNull();
+
+    await updateSaveDexSettings(f.context, { everyDex: true });
+    expect(await marks(kitakami, 602)).toEqual({ status: 'caught', shinyStatus: null });
+    expect(await marks(blueberry, 602)).toEqual({ status: 'caught', shinyStatus: null });
+
+    await setProgress(f.context, save, 'dex', kitakami, [
+      { formId: 603, progress: { status: 'seen', shinyStatus: null } },
+    ]);
+    await setProgress(f.context, save, 'dex', blueberry, [
+      { formId: 603, progress: { status: 'seen', shinyStatus: 'caught' } },
+    ]);
+    expect(await marks(paldea, 603)).toEqual({ status: 'seen', shinyStatus: 'caught' });
+    await setProgress(f.context, save, 'dex', paldea, [{ formId: 603, progress: null }]);
+    expect(await marks(kitakami, 603)).toBeNull();
+    expect(await marks(blueberry, 603)).toBeNull();
+
+    await f.add(604, 'save:scarlet', 0, { originPokedexId: paldea });
+    expect(await marks(kitakami, 604)).toEqual({ status: 'caught', shinyStatus: null });
+    expect(await marks(blueberry, 604)).toEqual({ status: 'caught', shinyStatus: null });
+
+    await setProgress(f.context, save, 'dex', paldea, [
+      { formId: 39, progress: { status: 'caught', shinyStatus: null } },
+    ]);
+    expect(await marks(kitakami, 39)).toBeNull();
+
+    await updateSaveDexSettings(f.context, { everyDex: false });
+    await setProgress(f.context, save, 'dex', paldea, [
+      { formId: 602, progress: { status: 'seen', shinyStatus: null } },
+    ]);
+    expect(await marks(kitakami, 602)).toEqual({ status: 'caught', shinyStatus: null });
   });
 });

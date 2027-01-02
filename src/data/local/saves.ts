@@ -6,6 +6,7 @@ import { type LocalContext } from './context';
 import { rule } from './errors';
 import { gameInfo } from './games';
 import { type Sql } from './sql';
+import { everyDexOn, readMarks, spreadMarks } from './save-dex';
 import { checkTrainerIdOwner } from './trainers';
 
 type SaveRow = {
@@ -207,7 +208,15 @@ export async function writeProgress(
   );
   const dexColumn = list === 'dex' ? 'pokedex_id, ' : '';
   const dexKey = list === 'dex' ? [pokedexId ?? -1] : [];
+  const spread = list === 'dex' && pokedexId !== null && (await everyDexOn(tx));
   for (const { formId, progress } of changes) {
+    if (spread && pokedexId !== null) {
+      const before = await readMarks(tx, saveId, pokedexId, formId);
+      await spreadMarks(tx, now, saveId, pokedexId, formId, before, {
+        status: progress?.status ?? null,
+        shiny_status: progress?.shinyStatus ?? null,
+      });
+    }
     if (!progress || (progress.status === null && progress.shinyStatus === null)) {
       await tx.run(
         `DELETE FROM ${table} WHERE save_id = ?${list === 'dex' ? ' AND pokedex_id = ?' : ''} AND form_id = ?`,
