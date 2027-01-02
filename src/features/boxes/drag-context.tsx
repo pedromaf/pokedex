@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, type ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { type BoxMoveMode } from '@/domain/box-order';
@@ -86,12 +86,23 @@ const DragApiContext = createContext<DragApi | null>(null);
 const FLIP_DELAY_MS = 550;
 const CLICK_GUARD_MS = 300;
 const OVERLAY_SIZE = 72;
+const SCROLL_EDGE = 96;
+const SCROLL_MAX_STEP = 18;
+const SCROLL_TICK_MS = 16;
+
+export const DRAG_HOLD_MS = Platform.OS === 'web' ? undefined : 500;
 
 type DragProviderProps = PropsWithChildren<{
   onDrop: (item: DragItem, target: DropTarget) => void;
+  scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>;
+  scrollOffsetRef?: RefObject<number>;
 }>;
 
-export function DragProvider({ onDrop, children }: DragProviderProps) {
+function shifted(frame: Frame, dy: number): Frame {
+  return { ...frame, y: frame.y + dy };
+}
+
+export function DragProvider({ onDrop, scrollRef, scrollOffsetRef, children }: DragProviderProps) {
   const [state, setState] = useState<DragState>({ item: null, hover: null });
   const zones = useRef(new Map<string, Zone>());
   const flipZones = useRef(new Map<string, FlipZone>());
@@ -104,6 +115,11 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
   const item = useRef<DragItem | null>(null);
   const hover = useRef<DropTarget | null>(null);
   const onDropRef = useRef(onDrop);
+  const pointer = useRef({ x: 0, y: 0 });
+  const rootFrame = useRef<Frame | null>(null);
+  const viewport = useRef<Frame | null>(null);
+  const scrolled = useRef(0);
+  const scrollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const pointerX = useSharedValue(0);
   const pointerY = useSharedValue(0);
   const rootX = useSharedValue(0);
@@ -114,18 +130,31 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
   }, [onDrop]);
 
   const measureAll = useCallback(async () => {
-    const [root, zoneFrames, flipZoneFrames] = await Promise.all([
+    const before = scrolled.current;
+    const [root, view, zoneFrames, flipZoneFrames] = await Promise.all([
       measure(rootRef.current),
-      Promise.all([...zones.current].map(async ([id, zone]) => [id, await measure(zone.ref.current)] as const)),
-      Promise.all([...flipZones.current].map(async ([id, zone]) => [id, await measure(zone.ref.current)] as const)),
+      measure(scrollRef?.current ?? null),
+      Promise.all(
+        [...zones.current].map(async ([id, zone]) => [id, await measure(zone.ref.current)] as const),
+      ),
+      Promise.all(
+        [...flipZones.current].map(async ([id, zone]) => [id, await measure(zone.ref.current)] as const),
+      ),
     ]);
+    const drift = before - scrolled.current;
+    viewport.current = view;
     if (root) {
+      rootFrame.current = shifted(root, drift);
       rootX.set(root.x);
-      rootY.set(root.y);
+      rootY.set(root.y + drift);
     }
-    frames.current = new Map(zoneFrames.filter((entry): entry is [string, Frame] => entry[1] !== null));
-    flipFrames.current = new Map(flipZoneFrames.filter((entry): entry is [string, Frame] => entry[1] !== null));
-  }, [rootX, rootY]);
+    frames.current = new Map(
+      zoneFrames.flatMap(([id, frame]) => (frame ? [[id, shifted(frame, drift)] as const] : [])),
+    );
+    flipFrames.current = new Map(
+      flipZoneFrames.flatMap(([id, frame]) => (frame ? [[id, shifted(frame, drift)] as const] : [])),
+    );
+  }, [rootX, rootY, scrollRef]);
 
   const targetAt = useCallback((x: number, y: number): DropTarget | null => {
     const type = item.current?.type;
@@ -176,6 +205,40 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
     setState((previous) => ({ ...previous, hover: next }));
   }, []);
 
+  const stopScroll = useCallback(() => {
+    if (scrollTimer.current) clearInterval(scrollTimer.current);
+    scrollTimer.current = null;
+  }, []);
+
+  useEffect(() => stopScroll, [stopScroll]);
+
+  const autoScroll = useCallback(() => {
+    const view = viewport.current;
+    const root = rootFrame.current;
+    const scroller = scrollRef?.current;
+    if (!item.current || !view || !root || !scroller || !scrollOffsetRef) return;
+    const { x, y } = pointer.current;
+    const bottom = view.y + view.height;
+    let step = 0;
+    if (y > bottom - SCROLL_EDGE) {
+      step = Math.ceil(SCROLL_MAX_STEP * Math.min(1, (y - bottom + SCROLL_EDGE) / SCROLL_EDGE));
+      step = Math.min(step, Math.max(0, Math.floor(root.y + root.height - bottom)));
+    } else if (y < view.y + SCROLL_EDGE) {
+      step = -Math.ceil(SCROLL_MAX_STEP * Math.min(1, (view.y + SCROLL_EDGE - y) / SCROLL_EDGE));
+      step = Math.max(step, -scrollOffsetRef.current);
+    }
+    if (step === 0) return;
+    scrollOffsetRef.current += step;
+    scroller.scrollTo({ y: scrollOffsetRef.current, animated: false });
+    scrolled.current += step;
+    rootFrame.current = shifted(root, -step);
+    rootY.set(rootY.get() - step);
+    frames.current = new Map([...frames.current].map(([id, frame]) => [id, shifted(frame, -step)]));
+    flipFrames.current = new Map([...flipFrames.current].map(([id, frame]) => [id, shifted(frame, -step)]));
+    setHover(targetAt(x, y));
+    trackFlip(x, y);
+  }, [rootY, scrollOffsetRef, scrollRef, setHover, targetAt, trackFlip]);
+
   const api = useMemo<DragApi>(
     () => ({
       registerZone: (id, zone) => {
@@ -196,14 +259,18 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
       },
       begin: (next, x, y) => {
         item.current = next;
+        pointer.current = { x, y };
         pointerX.set(x);
         pointerY.set(y);
         hover.current = null;
         setState({ item: next, hover: null });
         void measureAll();
+        stopScroll();
+        if (scrollRef?.current) scrollTimer.current = setInterval(autoScroll, SCROLL_TICK_MS);
       },
       update: (x, y) => {
         if (!item.current) return;
+        pointer.current = { x, y };
         pointerX.set(x);
         pointerY.set(y);
         setHover(targetAt(x, y));
@@ -213,6 +280,7 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
         const dragged = item.current;
         const target = canceled || !dragged ? null : targetAt(x, y);
         clearFlip();
+        stopScroll();
         item.current = null;
         hover.current = null;
         endedAt.current = Date.now();
@@ -227,7 +295,18 @@ export function DragProvider({ onDrop, children }: DragProviderProps) {
         return Date.now() - endedAt.current < CLICK_GUARD_MS;
       },
     }),
-    [clearFlip, measureAll, pointerX, pointerY, setHover, targetAt, trackFlip],
+    [
+      autoScroll,
+      clearFlip,
+      measureAll,
+      pointerX,
+      pointerY,
+      scrollRef,
+      setHover,
+      stopScroll,
+      targetAt,
+      trackFlip,
+    ],
   );
 
   const overlayStyle = useAnimatedStyle(() => ({
